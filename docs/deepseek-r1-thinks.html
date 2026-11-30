@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- 2026-05-29 Fri 10:11 -->
+<!-- 2026-11-30 Mon 19:56 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Thoughts of Deepseek R1</title>
@@ -55,6 +55,7 @@
   pre.src-asymptote:before { content: 'Asymptote'; }
   pre.src-awk:before { content: 'Awk'; }
   pre.src-authinfo::before { content: 'Authinfo'; }
+  pre.src-c:before { content: 'C'; }
   pre.src-C:before { content: 'C'; }
   /* pre.src-C++ doesn't work in CSS */
   pre.src-clojure:before { content: 'Clojure'; }
@@ -69,7 +70,7 @@
   pre.src-haskell:before { content: 'Haskell'; }
   pre.src-hledger:before { content: 'hledger'; }
   pre.src-java:before { content: 'Java'; }
-  pre.src-js:before { content: 'Javascript'; }
+  pre.src-js:before { content: 'JavaScript'; }
   pre.src-latex:before { content: 'LaTeX'; }
   pre.src-ledger:before { content: 'Ledger'; }
   pre.src-lisp:before { content: 'Lisp'; }
@@ -235,36 +236,36 @@
 <h2>Table of Contents</h2>
 <div id="text-table-of-contents" role="doc-toc">
 <ul>
-<li><a href="#org49385c0">1. Overview</a></li>
-<li><a href="#org45a24ca">2. Methodology</a>
+<li><a href="#org2df57ea">1. Overview</a></li>
+<li><a href="#org41c88f6">2. Methodology</a>
 <ul>
-<li><a href="#orgb3de846">2.1. RL algorithm: GRPO (Group Relative Policy Optimization)</a></li>
-<li><a href="#org1d59da6">2.2. Reward Model</a></li>
-<li><a href="#orgfffad9c">2.3. Prompts during RL</a></li>
-<li><a href="#org4241295">2.4. Test-time Scaling can be Automatically Learned during RL; "Self-evolution Process"</a></li>
-<li><a href="#org1ee8194">2.5. "Aha Moment"</a></li>
-<li><a href="#org4be9bc6">2.6. R1's training-stage I: cold start</a></li>
-<li><a href="#org3b5ff85">2.7. R1's training-stage II: another SFT to enhance model's general-purpose abilities</a></li>
-<li><a href="#org33a9c2f">2.8. R1's final further RL</a></li>
-<li><a href="#orgf5f635a">2.9. Distillation</a></li>
+<li><a href="#org7d90a36">2.1. RL algorithm: GRPO (Group Relative Policy Optimization)</a></li>
+<li><a href="#org9e4417f">2.2. Reward Model</a></li>
+<li><a href="#org85f65d5">2.3. Prompts during RL</a></li>
+<li><a href="#org8480a01">2.4. Test-time Scaling can be Automatically Learned during RL; "Self-evolution Process"</a></li>
+<li><a href="#orga87f895">2.5. "Aha Moment"</a></li>
+<li><a href="#org84b5008">2.6. R1's training-stage I: cold start</a></li>
+<li><a href="#orga71172f">2.7. R1's training-stage II: another SFT to enhance model's general-purpose abilities</a></li>
+<li><a href="#org8c01fcc">2.8. R1's final further RL</a></li>
+<li><a href="#org4be1f45">2.9. Distillation</a></li>
 </ul>
 </li>
-<li><a href="#org35875cc">3. Unsuccessful Attempts</a></li>
-<li><a href="#orgb718cdb">4. Source Code Reading: HF's Open R1</a>
+<li><a href="#org77c041d">3. Unsuccessful Attempts</a></li>
+<li><a href="#orgb992f49">4. Source Code Reading: HF's Open R1</a>
 <ul>
-<li><a href="#orgd182689">4.1. Accuracy Reward</a></li>
-<li><a href="#orgd029bc0">4.2. Format Reward</a></li>
-<li><a href="#org69674b0">4.3. Step by Step reward. (NOT USED in the PAPER)</a></li>
-<li><a href="#org9ddbae5">4.4. Len Reward (NOT USED in the PAPER, it is kimi 1.5's.)</a></li>
-<li><a href="#orgc57092f">4.5. Cosine Scaled Reward (NOT USED in the PAPER)</a></li>
-<li><a href="#org8684003">4.6. Repetition Penalty Reward (NOT Used in the Paper, but promising)</a></li>
+<li><a href="#orga2487c9">4.1. Accuracy Reward</a></li>
+<li><a href="#org428c87e">4.2. Format Reward</a></li>
+<li><a href="#org5ee71bf">4.3. Step by Step reward. (NOT USED in the PAPER)</a></li>
+<li><a href="#org6ba439c">4.4. Len Reward (NOT USED in the PAPER, it is kimi 1.5's.)</a></li>
+<li><a href="#org9e1ed24">4.5. Cosine Scaled Reward (NOT USED in the PAPER)</a></li>
+<li><a href="#org241ef17">4.6. Repetition Penalty Reward (NOT Used in the Paper, but promising)</a></li>
 </ul>
 </li>
 </ul>
 </div>
 </div>
-<div id="outline-container-org49385c0" class="outline-2">
-<h2 id="org49385c0"><span class="section-number-2">1.</span> Overview</h2>
+<div id="outline-container-org2df57ea" class="outline-2">
+<h2 id="org2df57ea"><span class="section-number-2">1.</span> Overview</h2>
 <div class="outline-text-2" id="text-1">
 <ul class="org-ul">
 <li>R1-Zero: a model only with RL but <i>without</i> SFT.</li>
@@ -300,12 +301,12 @@ RL algorithm: GRPO.
 </p>
 </div>
 </div>
-<div id="outline-container-org45a24ca" class="outline-2">
-<h2 id="org45a24ca"><span class="section-number-2">2.</span> Methodology</h2>
+<div id="outline-container-org41c88f6" class="outline-2">
+<h2 id="org41c88f6"><span class="section-number-2">2.</span> Methodology</h2>
 <div class="outline-text-2" id="text-2">
 </div>
-<div id="outline-container-orgb3de846" class="outline-3">
-<h3 id="orgb3de846"><span class="section-number-3">2.1.</span> RL algorithm: GRPO (Group Relative Policy Optimization)</h3>
+<div id="outline-container-org7d90a36" class="outline-3">
+<h3 id="org7d90a36"><span class="section-number-3">2.1.</span> RL algorithm: GRPO (Group Relative Policy Optimization)</h3>
 <div class="outline-text-3" id="text-2-1">
 <p>
 Motivation:
@@ -321,7 +322,7 @@ Objective Formula (to maximize):
 </p>
 
 
-<div id="org1492818" class="figure">
+<div id="org3a4d9f1" class="figure">
 <p><img src="./images/screenshot_20250216_112842.png" alt="screenshot_20250216_112842.png">
 </p>
 </div>
@@ -349,7 +350,7 @@ A's formular:
 </p>
 
 
-<div id="org10ba6d2" class="figure">
+<div id="orga9c6bcb" class="figure">
 <p><img src="./images/screenshot_20250216_113518.png" alt="screenshot_20250216_113518.png">
 </p>
 </div>
@@ -360,8 +361,8 @@ A's formular:
 </p>
 </div>
 </div>
-<div id="outline-container-org1d59da6" class="outline-3">
-<h3 id="org1d59da6"><span class="section-number-3">2.2.</span> Reward Model</h3>
+<div id="outline-container-org9e4417f" class="outline-3">
+<h3 id="org9e4417f"><span class="section-number-3">2.2.</span> Reward Model</h3>
 <div class="outline-text-3" id="text-2-2">
 <p>
 There is no trained reward model for R1, with the following reasons:
@@ -382,8 +383,8 @@ Reward model used here:
 </ul>
 </div>
 </div>
-<div id="outline-container-orgfffad9c" class="outline-3">
-<h3 id="orgfffad9c"><span class="section-number-3">2.3.</span> Prompts during RL</h3>
+<div id="outline-container-org85f65d5" class="outline-3">
+<h3 id="org85f65d5"><span class="section-number-3">2.3.</span> Prompts during RL</h3>
 <div class="outline-text-3" id="text-2-3">
 <blockquote>
 <p>
@@ -396,28 +397,28 @@ where <code>prompt</code> where be replaced with corresponding reasoning prompts
 </p>
 </div>
 </div>
-<div id="outline-container-org4241295" class="outline-3">
-<h3 id="org4241295"><span class="section-number-3">2.4.</span> Test-time Scaling can be Automatically Learned during RL; "Self-evolution Process"</h3>
+<div id="outline-container-org8480a01" class="outline-3">
+<h3 id="org8480a01"><span class="section-number-3">2.4.</span> Test-time Scaling can be Automatically Learned during RL; "Self-evolution Process"</h3>
 <div class="outline-text-3" id="text-2-4">
 <p>
 During RL training, the increase of performance is consistent with the increase of average response length, as shown below:
 </p>
 
 
-<div id="org96d16e0" class="figure">
+<div id="orgfdf251e" class="figure">
 <p><img src="./images/screenshot_20250216_114913.png" alt="screenshot_20250216_114913.png">
 </p>
 </div>
 
 
-<div id="orgcb46889" class="figure">
+<div id="orgf656950" class="figure">
 <p><img src="./images/screenshot_20250216_114925.png" alt="screenshot_20250216_114925.png">
 </p>
 </div>
 </div>
 </div>
-<div id="outline-container-org1ee8194" class="outline-3">
-<h3 id="org1ee8194"><span class="section-number-3">2.5.</span> "Aha Moment"</h3>
+<div id="outline-container-orga87f895" class="outline-3">
+<h3 id="orga87f895"><span class="section-number-3">2.5.</span> "Aha Moment"</h3>
 <div class="outline-text-3" id="text-2-5">
 <p>
 Aha Moment denotes the moment when "a LLM learns to re-evaluate its initial approach so that it will allocate more thinking time to a problem".
@@ -428,14 +429,14 @@ An example here:
 </p>
 
 
-<div id="org32b91b0" class="figure">
+<div id="org393f0bc" class="figure">
 <p><img src="./images/screenshot_20250216_115420.png" alt="screenshot_20250216_115420.png">
 </p>
 </div>
 </div>
 </div>
-<div id="outline-container-org4be9bc6" class="outline-3">
-<h3 id="org4be9bc6"><span class="section-number-3">2.6.</span> R1's training-stage I: cold start</h3>
+<div id="outline-container-org84b5008" class="outline-3">
+<h3 id="org84b5008"><span class="section-number-3">2.6.</span> R1's training-stage I: cold start</h3>
 <div class="outline-text-3" id="text-2-6">
 <p>
 method: collecting <b>thousands of</b> SFT samples.
@@ -455,12 +456,12 @@ Besides, during cold start:
 </p>
 <ul class="org-ul">
 <li>Readability: they use a readable pattern to ensure <b>the thinking procedure follows a markdown format</b>.</li>
-<li>Language Mixing: add a reward about the diversity of language during reasoning to reduce the language mixing phenomenon.  &#x2013;&gt; will result in a slight performance degradation.</li>
+<li>Language Mixing: add a reward about the diversity of language during reasoning to reduce the language mixing phenomenon.  &ndash;&gt; will result in a slight performance degradation.</li>
 </ul>
 </div>
 </div>
-<div id="outline-container-org3b5ff85" class="outline-3">
-<h3 id="org3b5ff85"><span class="section-number-3">2.7.</span> R1's training-stage II: another SFT to enhance model's general-purpose abilities</h3>
+<div id="outline-container-orga71172f" class="outline-3">
+<h3 id="orga71172f"><span class="section-number-3">2.7.</span> R1's training-stage II: another SFT to enhance model's general-purpose abilities</h3>
 <div class="outline-text-3" id="text-2-7">
 <p>
 For reasoning data:
@@ -473,7 +474,7 @@ For reasoning data:
 
 
 <p>
-For non-reasoning data (e.g, writing, factual QA, self-cognition, translation, &#x2026;):
+For non-reasoning data (e.g, writing, factual QA, self-cognition, translation, &hellip;):
 </p>
 <ul class="org-ul">
 <li>the same as V3</li>
@@ -481,16 +482,16 @@ For non-reasoning data (e.g, writing, factual QA, self-cognition, translation, &
 </ul>
 </div>
 </div>
-<div id="outline-container-org33a9c2f" class="outline-3">
-<h3 id="org33a9c2f"><span class="section-number-3">2.8.</span> R1's final further RL</h3>
+<div id="outline-container-org8c01fcc" class="outline-3">
+<h3 id="org8c01fcc"><span class="section-number-3">2.8.</span> R1's final further RL</h3>
 <div class="outline-text-3" id="text-2-8">
 <p>
 blablabla, to enable its diversity, and reduce risks.
 </p>
 </div>
 </div>
-<div id="outline-container-orgf5f635a" class="outline-3">
-<h3 id="orgf5f635a"><span class="section-number-3">2.9.</span> Distillation</h3>
+<div id="outline-container-org4be1f45" class="outline-3">
+<h3 id="org4be1f45"><span class="section-number-3">2.9.</span> Distillation</h3>
 <div class="outline-text-3" id="text-2-9">
 <p>
 They use the 800k high-quality SFT data (described in R1's two trianing-stage) to distill a series of open source models, leveraging RL on these models as future work.
@@ -501,15 +502,15 @@ The results are impressive:
 </p>
 
 
-<div id="org2d4a93a" class="figure">
+<div id="orgb1f7909" class="figure">
 <p><img src="./images/screenshot_20250216_122632.png" alt="screenshot_20250216_122632.png">
 </p>
 </div>
 </div>
 </div>
 </div>
-<div id="outline-container-org35875cc" class="outline-2">
-<h2 id="org35875cc"><span class="section-number-2">3.</span> Unsuccessful Attempts</h2>
+<div id="outline-container-org77c041d" class="outline-2">
+<h2 id="org77c041d"><span class="section-number-2">3.</span> Unsuccessful Attempts</h2>
 <div class="outline-text-2" id="text-3">
 <ul class="org-ul">
 <li>Process reward model. This demonstrates that we cannot explicitly define the reward for the "thinking procedure".</li>
@@ -517,77 +518,77 @@ The results are impressive:
 </ul>
 </div>
 </div>
-<div id="outline-container-orgb718cdb" class="outline-2">
-<h2 id="orgb718cdb"><span class="section-number-2">4.</span> Source Code Reading: HF's Open R1</h2>
+<div id="outline-container-orgb992f49" class="outline-2">
+<h2 id="orgb992f49"><span class="section-number-2">4.</span> Source Code Reading: HF's Open R1</h2>
 <div class="outline-text-2" id="text-4">
 <p>
 GRPO: use <code>trl</code>'s standard implementation.
 </p>
 </div>
-<div id="outline-container-orgd182689" class="outline-3">
-<h3 id="orgd182689"><span class="section-number-3">4.1.</span> Accuracy Reward</h3>
+<div id="outline-container-orga2487c9" class="outline-3">
+<h3 id="orga2487c9"><span class="section-number-3">4.1.</span> Accuracy Reward</h3>
 <div class="outline-text-3" id="text-4-1">
 <div class="org-src-container">
-<pre class="src src-python"><span style="color: #c770ff; font-weight: bold;">def</span> <span style="color: #24f6d9;">accuracy_reward</span><span style="color: #24f6d9;">(</span>completions, solution, <span style="color: #24f6d9;">**</span>kwargs<span style="color: #24f6d9;">)</span>:
-    <span style="color: #8ca391; font-style: italic;">"""Reward function that checks if the completion is the same as the ground truth."""</span>
-    <span style="color: #62ff94;">contents</span> <span style="color: #24f6d9;">=</span> <span style="color: #24f6d9;">[</span>completion<span style="color: #c770ff;">[</span>0<span style="color: #c770ff;">][</span><span style="color: #1cc24b;">"content"</span><span style="color: #c770ff;">]</span> <span style="color: #c770ff; font-weight: bold;">for</span> completion <span style="color: #c770ff; font-weight: bold;">in</span> completions<span style="color: #24f6d9;">]</span>
-    <span style="color: #62ff94;">rewards</span> <span style="color: #24f6d9;">=</span> <span style="color: #24f6d9;">[]</span>
-    <span style="color: #c770ff; font-weight: bold;">for</span> content, sol <span style="color: #c770ff; font-weight: bold;">in</span> <span style="color: #30b3ff;">zip</span><span style="color: #24f6d9;">(</span>contents, solution<span style="color: #24f6d9;">)</span>:
-        <span style="color: #62ff94;">gold_parsed</span> <span style="color: #24f6d9;">=</span> parse<span style="color: #24f6d9;">(</span>
+<pre class="src src-python"><code><span style="color: #B49ADD;">def</span> <span style="color: #79B8D1;">accuracy_reward</span><span style="color: #82A7E8;">(</span>completions, solution, <span style="color: #9AA2B1;">**</span>kwargs<span style="color: #82A7E8;">)</span>:
+    <span style="color: #9AA2B1;">"""Reward function that checks if the completion is the same as the ground truth."""</span>
+    <span style="color: #D6D9E0;">contents</span> <span style="color: #9AA2B1;">=</span> <span style="color: #82A7E8;">[</span>completion<span style="color: #B49ADD;">[</span>0<span style="color: #B49ADD;">][</span><span style="color: #8FBE83;">"content"</span><span style="color: #B49ADD;">]</span> <span style="color: #B49ADD;">for</span> completion <span style="color: #B49ADD;">in</span> completions<span style="color: #82A7E8;">]</span>
+    <span style="color: #D6D9E0;">rewards</span> <span style="color: #9AA2B1;">=</span> <span style="color: #82A7E8;">[]</span>
+    <span style="color: #B49ADD;">for</span> content, sol <span style="color: #B49ADD;">in</span> <span style="color: #79B8D1;">zip</span><span style="color: #82A7E8;">(</span>contents, solution<span style="color: #82A7E8;">)</span>:
+        <span style="color: #D6D9E0;">gold_parsed</span> <span style="color: #9AA2B1;">=</span> parse<span style="color: #82A7E8;">(</span>
             sol,
-            extraction_mode<span style="color: #24f6d9;">=</span><span style="color: #1cc24b;">"first_match"</span>,
-            extraction_config<span style="color: #24f6d9;">=</span><span style="color: #c770ff;">[</span>LatexExtractionConfig<span style="color: #e6ff57;">()</span><span style="color: #c770ff;">]</span>,
-        <span style="color: #24f6d9;">)</span>
-        <span style="color: #c770ff; font-weight: bold;">if</span> <span style="color: #30b3ff;">len</span><span style="color: #24f6d9;">(</span>gold_parsed<span style="color: #24f6d9;">)</span> <span style="color: #24f6d9;">!=</span> 0:
-            <span style="color: #8ca391;"># </span><span style="color: #8ca391; font-style: italic;">We require the answer to be provided in correct latex (no malformed operators)
-</span>            <span style="color: #62ff94;">answer_parsed</span> <span style="color: #24f6d9;">=</span> parse<span style="color: #24f6d9;">(</span>
+            extraction_mode<span style="color: #9AA2B1;">=</span><span style="color: #8FBE83;">"first_match"</span>,
+            extraction_config<span style="color: #9AA2B1;">=</span><span style="color: #B49ADD;">[</span>LatexExtractionConfig<span style="color: #77BEB7;">()</span><span style="color: #B49ADD;">]</span>,
+        <span style="color: #82A7E8;">)</span>
+        <span style="color: #B49ADD;">if</span> <span style="color: #79B8D1;">len</span><span style="color: #82A7E8;">(</span>gold_parsed<span style="color: #82A7E8;">)</span> <span style="color: #9AA2B1;">!=</span> 0:
+            <span style="color: #697282;"># </span><span style="color: #9AA2B1; font-style: italic;">We require the answer to be provided in correct latex (no malformed operators)
+</span>            <span style="color: #D6D9E0;">answer_parsed</span> <span style="color: #9AA2B1;">=</span> parse<span style="color: #82A7E8;">(</span>
                 content,
-                extraction_config<span style="color: #24f6d9;">=</span><span style="color: #c770ff;">[</span>
-                    LatexExtractionConfig<span style="color: #e6ff57;">(</span>
-                        normalization_config<span style="color: #24f6d9;">=</span>NormalizationConfig<span style="color: #30b3ff;">(</span>
-                            nits<span style="color: #24f6d9;">=</span><span style="color: #ffa83d;">False</span>,
-                            malformed_operators<span style="color: #24f6d9;">=</span><span style="color: #ffa83d;">False</span>,
-                            basic_latex<span style="color: #24f6d9;">=</span><span style="color: #ffa83d;">True</span>,
-                            equations<span style="color: #24f6d9;">=</span><span style="color: #ffa83d;">True</span>,
-                            boxed<span style="color: #24f6d9;">=</span><span style="color: #1cc24b;">"all"</span>,
-                            units<span style="color: #24f6d9;">=</span><span style="color: #ffa83d;">True</span>,
-                        <span style="color: #30b3ff;">)</span>,
-                        <span style="color: #8ca391;"># </span><span style="color: #8ca391; font-style: italic;">Ensures that boxed is tried first
-</span>                        boxed_match_priority<span style="color: #24f6d9;">=</span>0,
-                        try_extract_without_anchor<span style="color: #24f6d9;">=</span><span style="color: #ffa83d;">False</span>,
-                    <span style="color: #e6ff57;">)</span>
-                <span style="color: #c770ff;">]</span>,
-                extraction_mode<span style="color: #24f6d9;">=</span><span style="color: #1cc24b;">"first_match"</span>,
-            <span style="color: #24f6d9;">)</span>
-            <span style="color: #8ca391;"># </span><span style="color: #8ca391; font-style: italic;">Reward 1 if the content is the same as the ground truth, 0 otherwise
-</span>            <span style="color: #62ff94;">reward</span> <span style="color: #24f6d9;">=</span> <span style="color: #30b3ff;">float</span><span style="color: #24f6d9;">(</span>verify<span style="color: #c770ff;">(</span>answer_parsed, gold_parsed<span style="color: #c770ff;">)</span><span style="color: #24f6d9;">)</span>
-        <span style="color: #c770ff; font-weight: bold;">else</span>:
-            <span style="color: #8ca391;"># </span><span style="color: #8ca391; font-style: italic;">If the gold solution is not parseable, we reward 1 to skip this example
-</span>            <span style="color: #62ff94;">reward</span> <span style="color: #24f6d9;">=</span> 1.0
-            <span style="color: #30b3ff;">print</span><span style="color: #24f6d9;">(</span><span style="color: #1cc24b;">"Failed to parse gold solution: "</span>, sol<span style="color: #24f6d9;">)</span>
-        rewards.append<span style="color: #24f6d9;">(</span>reward<span style="color: #24f6d9;">)</span>
+                extraction_config<span style="color: #9AA2B1;">=</span><span style="color: #B49ADD;">[</span>
+                    LatexExtractionConfig<span style="color: #77BEB7;">(</span>
+                        normalization_config<span style="color: #9AA2B1;">=</span>NormalizationConfig<span style="color: #D8BE7B;">(</span>
+                            nits<span style="color: #9AA2B1;">=</span><span style="color: #D5A06B;">False</span>,
+                            malformed_operators<span style="color: #9AA2B1;">=</span><span style="color: #D5A06B;">False</span>,
+                            basic_latex<span style="color: #9AA2B1;">=</span><span style="color: #D5A06B;">True</span>,
+                            equations<span style="color: #9AA2B1;">=</span><span style="color: #D5A06B;">True</span>,
+                            boxed<span style="color: #9AA2B1;">=</span><span style="color: #8FBE83;">"all"</span>,
+                            units<span style="color: #9AA2B1;">=</span><span style="color: #D5A06B;">True</span>,
+                        <span style="color: #D8BE7B;">)</span>,
+                        <span style="color: #697282;"># </span><span style="color: #9AA2B1; font-style: italic;">Ensures that boxed is tried first
+</span>                        boxed_match_priority<span style="color: #9AA2B1;">=</span>0,
+                        try_extract_without_anchor<span style="color: #9AA2B1;">=</span><span style="color: #D5A06B;">False</span>,
+                    <span style="color: #77BEB7;">)</span>
+                <span style="color: #B49ADD;">]</span>,
+                extraction_mode<span style="color: #9AA2B1;">=</span><span style="color: #8FBE83;">"first_match"</span>,
+            <span style="color: #82A7E8;">)</span>
+            <span style="color: #697282;"># </span><span style="color: #9AA2B1; font-style: italic;">Reward 1 if the content is the same as the ground truth, 0 otherwise
+</span>            <span style="color: #D6D9E0;">reward</span> <span style="color: #9AA2B1;">=</span> <span style="color: #79B8D1;">float</span><span style="color: #82A7E8;">(</span>verify<span style="color: #B49ADD;">(</span>answer_parsed, gold_parsed<span style="color: #B49ADD;">)</span><span style="color: #82A7E8;">)</span>
+        <span style="color: #B49ADD;">else</span>:
+            <span style="color: #697282;"># </span><span style="color: #9AA2B1; font-style: italic;">If the gold solution is not parseable, we reward 1 to skip this example
+</span>            <span style="color: #D6D9E0;">reward</span> <span style="color: #9AA2B1;">=</span> 1.0
+            <span style="color: #79B8D1;">print</span><span style="color: #82A7E8;">(</span><span style="color: #8FBE83;">"Failed to parse gold solution: "</span>, sol<span style="color: #82A7E8;">)</span>
+        rewards.append<span style="color: #82A7E8;">(</span>reward<span style="color: #82A7E8;">)</span>
 
-    <span style="color: #c770ff; font-weight: bold;">return</span> rewards
-</pre>
+    <span style="color: #B49ADD;">return</span> rewards
+</code></pre>
 </div>
 </div>
 </div>
-<div id="outline-container-orgd029bc0" class="outline-3">
-<h3 id="orgd029bc0"><span class="section-number-3">4.2.</span> Format Reward</h3>
+<div id="outline-container-org428c87e" class="outline-3">
+<h3 id="org428c87e"><span class="section-number-3">4.2.</span> Format Reward</h3>
 <div class="outline-text-3" id="text-4-2">
 <div class="org-src-container">
-<pre class="src src-python"><span style="color: #c770ff; font-weight: bold;">def</span> <span style="color: #24f6d9;">format_reward</span><span style="color: #24f6d9;">(</span>completions, <span style="color: #24f6d9;">**</span>kwargs<span style="color: #24f6d9;">)</span>:
-    <span style="color: #8ca391; font-style: italic;">"""Reward function that checks if the completion has a specific format."""</span>
-    <span style="color: #62ff94;">pattern</span> <span style="color: #24f6d9;">=</span> r<span style="color: #1cc24b;">"^&lt;think&gt;.*?&lt;/think&gt;\s*&lt;answer&gt;.*?&lt;/answer&gt;$"</span>
-    <span style="color: #62ff94;">completion_contents</span> <span style="color: #24f6d9;">=</span> <span style="color: #24f6d9;">[</span>completion<span style="color: #c770ff;">[</span>0<span style="color: #c770ff;">][</span><span style="color: #1cc24b;">"content"</span><span style="color: #c770ff;">]</span> <span style="color: #c770ff; font-weight: bold;">for</span> completion <span style="color: #c770ff; font-weight: bold;">in</span> completions<span style="color: #24f6d9;">]</span>
-    <span style="color: #62ff94;">matches</span> <span style="color: #24f6d9;">=</span> <span style="color: #24f6d9;">[</span>re.<span style="color: #c770ff; font-weight: bold;">match</span><span style="color: #c770ff;">(</span>pattern, content, re.DOTALL <span style="color: #24f6d9;">|</span> re.MULTILINE<span style="color: #c770ff;">)</span> <span style="color: #c770ff; font-weight: bold;">for</span> content <span style="color: #c770ff; font-weight: bold;">in</span> completion_contents<span style="color: #24f6d9;">]</span>
-    <span style="color: #c770ff; font-weight: bold;">return</span> <span style="color: #24f6d9;">[</span>1.0 <span style="color: #c770ff; font-weight: bold;">if</span> <span style="color: #c770ff; font-weight: bold;">match</span> <span style="color: #c770ff; font-weight: bold;">else</span> 0.0 <span style="color: #c770ff; font-weight: bold;">for</span> <span style="color: #c770ff; font-weight: bold;">match</span> <span style="color: #c770ff; font-weight: bold;">in</span> matches<span style="color: #24f6d9;">]</span>
-</pre>
+<pre class="src src-python"><code><span style="color: #B49ADD;">def</span> <span style="color: #79B8D1;">format_reward</span><span style="color: #82A7E8;">(</span>completions, <span style="color: #9AA2B1;">**</span>kwargs<span style="color: #82A7E8;">)</span>:
+    <span style="color: #9AA2B1;">"""Reward function that checks if the completion has a specific format."""</span>
+    <span style="color: #D6D9E0;">pattern</span> <span style="color: #9AA2B1;">=</span> r<span style="color: #8FBE83;">"^&lt;think&gt;.*?&lt;/think&gt;\s*&lt;answer&gt;.*?&lt;/answer&gt;$"</span>
+    <span style="color: #D6D9E0;">completion_contents</span> <span style="color: #9AA2B1;">=</span> <span style="color: #82A7E8;">[</span>completion<span style="color: #B49ADD;">[</span>0<span style="color: #B49ADD;">][</span><span style="color: #8FBE83;">"content"</span><span style="color: #B49ADD;">]</span> <span style="color: #B49ADD;">for</span> completion <span style="color: #B49ADD;">in</span> completions<span style="color: #82A7E8;">]</span>
+    <span style="color: #D6D9E0;">matches</span> <span style="color: #9AA2B1;">=</span> <span style="color: #82A7E8;">[</span>re.<span style="color: #B49ADD;">match</span><span style="color: #B49ADD;">(</span>pattern, content, re.DOTALL <span style="color: #9AA2B1;">|</span> re.MULTILINE<span style="color: #B49ADD;">)</span> <span style="color: #B49ADD;">for</span> content <span style="color: #B49ADD;">in</span> completion_contents<span style="color: #82A7E8;">]</span>
+    <span style="color: #B49ADD;">return</span> <span style="color: #82A7E8;">[</span>1.0 <span style="color: #B49ADD;">if</span> <span style="color: #B49ADD;">match</span> <span style="color: #B49ADD;">else</span> 0.0 <span style="color: #B49ADD;">for</span> <span style="color: #B49ADD;">match</span> <span style="color: #B49ADD;">in</span> matches<span style="color: #82A7E8;">]</span>
+</code></pre>
 </div>
 </div>
 </div>
-<div id="outline-container-org69674b0" class="outline-3">
-<h3 id="org69674b0"><span class="section-number-3">4.3.</span> Step by Step reward. (NOT USED in the PAPER)</h3>
+<div id="outline-container-org5ee71bf" class="outline-3">
+<h3 id="org5ee71bf"><span class="section-number-3">4.3.</span> Step by Step reward. (NOT USED in the PAPER)</h3>
 <div class="outline-text-3" id="text-4-3">
 <p>
 "whether the model can provide a clear thinking procedure or not".
@@ -596,8 +597,8 @@ GRPO: use <code>trl</code>'s standard implementation.
 
 
 <div class="org-src-container">
-<pre class="src src-python"><span style="color: #c770ff; font-weight: bold;">def</span> <span style="color: #24f6d9;">reasoning_steps_reward</span><span style="color: #24f6d9;">(</span>completions, <span style="color: #24f6d9;">**</span>kwargs<span style="color: #24f6d9;">)</span>:
-    r<span style="color: #8ca391; font-style: italic;">"""Reward function that checks for clear step-by-step reasoning.
+<pre class="src src-python"><code><span style="color: #B49ADD;">def</span> <span style="color: #79B8D1;">reasoning_steps_reward</span><span style="color: #82A7E8;">(</span>completions, <span style="color: #9AA2B1;">**</span>kwargs<span style="color: #82A7E8;">)</span>:
+    r<span style="color: #9AA2B1;">"""Reward function that checks for clear step-by-step reasoning.
     Regex pattern:
         Step \d+: - matches "Step 1:", "Step 2:", etc.
         ^\d+\. - matches numbered lists like "1.", "2.", etc. at start of line
@@ -605,26 +606,26 @@ GRPO: use <code>trl</code>'s standard implementation.
         \n\* - matches bullet points with asterisks
         First,|Second,|Next,|Finally, - matches transition words
     """</span>
-    <span style="color: #62ff94;">pattern</span> <span style="color: #24f6d9;">=</span> r<span style="color: #1cc24b;">"(Step \d+:|^\d+\.|\n-|\n\*|First,|Second,|Next,|Finally,)"</span>
-    <span style="color: #62ff94;">completion_contents</span> <span style="color: #24f6d9;">=</span> <span style="color: #24f6d9;">[</span>completion<span style="color: #c770ff;">[</span>0<span style="color: #c770ff;">][</span><span style="color: #1cc24b;">"content"</span><span style="color: #c770ff;">]</span> <span style="color: #c770ff; font-weight: bold;">for</span> completion <span style="color: #c770ff; font-weight: bold;">in</span> completions<span style="color: #24f6d9;">]</span>
-    <span style="color: #62ff94;">matches</span> <span style="color: #24f6d9;">=</span> <span style="color: #24f6d9;">[</span><span style="color: #30b3ff;">len</span><span style="color: #c770ff;">(</span>re.findall<span style="color: #e6ff57;">(</span>pattern, content<span style="color: #e6ff57;">)</span><span style="color: #c770ff;">)</span> <span style="color: #c770ff; font-weight: bold;">for</span> content <span style="color: #c770ff; font-weight: bold;">in</span> completion_contents<span style="color: #24f6d9;">]</span>
+    <span style="color: #D6D9E0;">pattern</span> <span style="color: #9AA2B1;">=</span> r<span style="color: #8FBE83;">"(Step \d+:|^\d+\.|\n-|\n\*|First,|Second,|Next,|Finally,)"</span>
+    <span style="color: #D6D9E0;">completion_contents</span> <span style="color: #9AA2B1;">=</span> <span style="color: #82A7E8;">[</span>completion<span style="color: #B49ADD;">[</span>0<span style="color: #B49ADD;">][</span><span style="color: #8FBE83;">"content"</span><span style="color: #B49ADD;">]</span> <span style="color: #B49ADD;">for</span> completion <span style="color: #B49ADD;">in</span> completions<span style="color: #82A7E8;">]</span>
+    <span style="color: #D6D9E0;">matches</span> <span style="color: #9AA2B1;">=</span> <span style="color: #82A7E8;">[</span><span style="color: #79B8D1;">len</span><span style="color: #B49ADD;">(</span>re.findall<span style="color: #77BEB7;">(</span>pattern, content<span style="color: #77BEB7;">)</span><span style="color: #B49ADD;">)</span> <span style="color: #B49ADD;">for</span> content <span style="color: #B49ADD;">in</span> completion_contents<span style="color: #82A7E8;">]</span>
 
-    <span style="color: #8ca391;"># </span><span style="color: #8ca391; font-style: italic;">Magic nubmer 3 to encourage 3 steps and more, otherwise partial reward
-</span>    <span style="color: #c770ff; font-weight: bold;">return</span> <span style="color: #24f6d9;">[</span><span style="color: #30b3ff;">min</span><span style="color: #c770ff;">(</span>1.0, count <span style="color: #24f6d9;">/</span> 3<span style="color: #c770ff;">)</span> <span style="color: #c770ff; font-weight: bold;">for</span> count <span style="color: #c770ff; font-weight: bold;">in</span> matches<span style="color: #24f6d9;">]</span>
-</pre>
+    <span style="color: #697282;"># </span><span style="color: #9AA2B1; font-style: italic;">Magic nubmer 3 to encourage 3 steps and more, otherwise partial reward
+</span>    <span style="color: #B49ADD;">return</span> <span style="color: #82A7E8;">[</span><span style="color: #79B8D1;">min</span><span style="color: #B49ADD;">(</span>1.0, count <span style="color: #9AA2B1;">/</span> 3<span style="color: #B49ADD;">)</span> <span style="color: #B49ADD;">for</span> count <span style="color: #B49ADD;">in</span> matches<span style="color: #82A7E8;">]</span>
+</code></pre>
 </div>
 </div>
 </div>
-<div id="outline-container-org9ddbae5" class="outline-3">
-<h3 id="org9ddbae5"><span class="section-number-3">4.4.</span> Len Reward (NOT USED in the PAPER, it is kimi 1.5's.)</h3>
+<div id="outline-container-org6ba439c" class="outline-3">
+<h3 id="org6ba439c"><span class="section-number-3">4.4.</span> Len Reward (NOT USED in the PAPER, it is kimi 1.5's.)</h3>
 <div class="outline-text-3" id="text-4-4">
 <p>
 constrain the length of chain-of-thought.
 </p>
 
 <div class="org-src-container">
-<pre class="src src-python"><span style="color: #c770ff; font-weight: bold;">def</span> <span style="color: #24f6d9;">len_reward</span><span style="color: #24f6d9;">(</span>completions: <span style="color: #30b3ff;">list</span><span style="color: #c770ff;">[</span>Dict<span style="color: #e6ff57;">[</span><span style="color: #30b3ff;">str</span>, <span style="color: #30b3ff;">str</span><span style="color: #e6ff57;">]</span><span style="color: #c770ff;">]</span>, solutions: <span style="color: #30b3ff;">list</span><span style="color: #c770ff;">[</span><span style="color: #30b3ff;">str</span><span style="color: #c770ff;">]</span>, <span style="color: #24f6d9;">**</span>kwargs<span style="color: #24f6d9;">)</span> <span style="color: #24f6d9;">-&gt;</span> <span style="color: #30b3ff;">float</span>:
-    <span style="color: #8ca391; font-style: italic;">"""Compute length-based rewards to discourage overthinking and promote token efficiency.
+<pre class="src src-python"><code><span style="color: #B49ADD;">def</span> <span style="color: #79B8D1;">len_reward</span><span style="color: #82A7E8;">(</span>completions: <span style="color: #79B8D1;">list</span><span style="color: #B49ADD;">[</span>Dict<span style="color: #77BEB7;">[</span><span style="color: #79B8D1;">str</span>, <span style="color: #79B8D1;">str</span><span style="color: #77BEB7;">]</span><span style="color: #B49ADD;">]</span>, solutions: <span style="color: #79B8D1;">list</span><span style="color: #B49ADD;">[</span><span style="color: #79B8D1;">str</span><span style="color: #B49ADD;">]</span>, <span style="color: #9AA2B1;">**</span>kwargs<span style="color: #82A7E8;">)</span> <span style="color: #9AA2B1;">-&gt;</span> <span style="color: #79B8D1;">float</span>:
+    <span style="color: #9AA2B1;">"""Compute length-based rewards to discourage overthinking and promote token efficiency.
 
     Taken from from the Kimi 1.5 tech report: https://arxiv.org/abs/2501.12599
 
@@ -637,69 +638,69 @@ constrain the length of chain-of-thought.
         - For correct answers: reward = 0.5 - (len - min_len)/(max_len - min_len)
         - For incorrect answers: reward = min(0, 0.5 - (len - min_len)/(max_len - min_len))
     """</span>
-    <span style="color: #62ff94;">contents</span> <span style="color: #24f6d9;">=</span> <span style="color: #24f6d9;">[</span>completion<span style="color: #c770ff;">[</span>0<span style="color: #c770ff;">][</span><span style="color: #1cc24b;">"content"</span><span style="color: #c770ff;">]</span> <span style="color: #c770ff; font-weight: bold;">for</span> completion <span style="color: #c770ff; font-weight: bold;">in</span> completions<span style="color: #24f6d9;">]</span>
+    <span style="color: #D6D9E0;">contents</span> <span style="color: #9AA2B1;">=</span> <span style="color: #82A7E8;">[</span>completion<span style="color: #B49ADD;">[</span>0<span style="color: #B49ADD;">][</span><span style="color: #8FBE83;">"content"</span><span style="color: #B49ADD;">]</span> <span style="color: #B49ADD;">for</span> completion <span style="color: #B49ADD;">in</span> completions<span style="color: #82A7E8;">]</span>
 
-    <span style="color: #8ca391;"># </span><span style="color: #8ca391; font-style: italic;">First check correctness of answers
-</span>    <span style="color: #62ff94;">correctness</span> <span style="color: #24f6d9;">=</span> <span style="color: #24f6d9;">[]</span>
-    <span style="color: #c770ff; font-weight: bold;">for</span> content, sol <span style="color: #c770ff; font-weight: bold;">in</span> <span style="color: #30b3ff;">zip</span><span style="color: #24f6d9;">(</span>contents, solutions<span style="color: #24f6d9;">)</span>:
-        <span style="color: #62ff94;">gold_parsed</span> <span style="color: #24f6d9;">=</span> parse<span style="color: #24f6d9;">(</span>
+    <span style="color: #697282;"># </span><span style="color: #9AA2B1; font-style: italic;">First check correctness of answers
+</span>    <span style="color: #D6D9E0;">correctness</span> <span style="color: #9AA2B1;">=</span> <span style="color: #82A7E8;">[]</span>
+    <span style="color: #B49ADD;">for</span> content, sol <span style="color: #B49ADD;">in</span> <span style="color: #79B8D1;">zip</span><span style="color: #82A7E8;">(</span>contents, solutions<span style="color: #82A7E8;">)</span>:
+        <span style="color: #D6D9E0;">gold_parsed</span> <span style="color: #9AA2B1;">=</span> parse<span style="color: #82A7E8;">(</span>
             sol,
-            extraction_mode<span style="color: #24f6d9;">=</span><span style="color: #1cc24b;">"first_match"</span>,
-            extraction_config<span style="color: #24f6d9;">=</span><span style="color: #c770ff;">[</span>LatexExtractionConfig<span style="color: #e6ff57;">()</span><span style="color: #c770ff;">]</span>,
-        <span style="color: #24f6d9;">)</span>
-        <span style="color: #c770ff; font-weight: bold;">if</span> <span style="color: #30b3ff;">len</span><span style="color: #24f6d9;">(</span>gold_parsed<span style="color: #24f6d9;">)</span> <span style="color: #24f6d9;">==</span> 0:
-            <span style="color: #8ca391;"># </span><span style="color: #8ca391; font-style: italic;">Skip unparseable examples
-</span>            correctness.append<span style="color: #24f6d9;">(</span><span style="color: #ffa83d;">True</span><span style="color: #24f6d9;">)</span>  <span style="color: #8ca391;"># </span><span style="color: #8ca391; font-style: italic;">Treat as correct to avoid penalizing
-</span>            <span style="color: #30b3ff;">print</span><span style="color: #24f6d9;">(</span><span style="color: #1cc24b;">"Failed to parse gold solution: "</span>, sol<span style="color: #24f6d9;">)</span>
-            <span style="color: #c770ff; font-weight: bold;">continue</span>
+            extraction_mode<span style="color: #9AA2B1;">=</span><span style="color: #8FBE83;">"first_match"</span>,
+            extraction_config<span style="color: #9AA2B1;">=</span><span style="color: #B49ADD;">[</span>LatexExtractionConfig<span style="color: #77BEB7;">()</span><span style="color: #B49ADD;">]</span>,
+        <span style="color: #82A7E8;">)</span>
+        <span style="color: #B49ADD;">if</span> <span style="color: #79B8D1;">len</span><span style="color: #82A7E8;">(</span>gold_parsed<span style="color: #82A7E8;">)</span> <span style="color: #9AA2B1;">==</span> 0:
+            <span style="color: #697282;"># </span><span style="color: #9AA2B1; font-style: italic;">Skip unparseable examples
+</span>            correctness.append<span style="color: #82A7E8;">(</span><span style="color: #D5A06B;">True</span><span style="color: #82A7E8;">)</span>  <span style="color: #697282;"># </span><span style="color: #9AA2B1; font-style: italic;">Treat as correct to avoid penalizing
+</span>            <span style="color: #79B8D1;">print</span><span style="color: #82A7E8;">(</span><span style="color: #8FBE83;">"Failed to parse gold solution: "</span>, sol<span style="color: #82A7E8;">)</span>
+            <span style="color: #B49ADD;">continue</span>
 
-        <span style="color: #62ff94;">answer_parsed</span> <span style="color: #24f6d9;">=</span> parse<span style="color: #24f6d9;">(</span>
+        <span style="color: #D6D9E0;">answer_parsed</span> <span style="color: #9AA2B1;">=</span> parse<span style="color: #82A7E8;">(</span>
             content,
-            extraction_config<span style="color: #24f6d9;">=</span><span style="color: #c770ff;">[</span>
-                LatexExtractionConfig<span style="color: #e6ff57;">(</span>
-                    normalization_config<span style="color: #24f6d9;">=</span>NormalizationConfig<span style="color: #30b3ff;">(</span>
-                        nits<span style="color: #24f6d9;">=</span><span style="color: #ffa83d;">False</span>,
-                        malformed_operators<span style="color: #24f6d9;">=</span><span style="color: #ffa83d;">False</span>,
-                        basic_latex<span style="color: #24f6d9;">=</span><span style="color: #ffa83d;">True</span>,
-                        equations<span style="color: #24f6d9;">=</span><span style="color: #ffa83d;">True</span>,
-                        boxed<span style="color: #24f6d9;">=</span><span style="color: #ffa83d;">True</span>,
-                        units<span style="color: #24f6d9;">=</span><span style="color: #ffa83d;">True</span>,
-                    <span style="color: #30b3ff;">)</span>,
-                    boxed_match_priority<span style="color: #24f6d9;">=</span>0,
-                    try_extract_without_anchor<span style="color: #24f6d9;">=</span><span style="color: #ffa83d;">False</span>,
-                <span style="color: #e6ff57;">)</span>
-            <span style="color: #c770ff;">]</span>,
-            extraction_mode<span style="color: #24f6d9;">=</span><span style="color: #1cc24b;">"first_match"</span>,
-        <span style="color: #24f6d9;">)</span>
-        correctness.append<span style="color: #24f6d9;">(</span>verify<span style="color: #c770ff;">(</span>answer_parsed, gold_parsed<span style="color: #c770ff;">)</span><span style="color: #24f6d9;">)</span>
+            extraction_config<span style="color: #9AA2B1;">=</span><span style="color: #B49ADD;">[</span>
+                LatexExtractionConfig<span style="color: #77BEB7;">(</span>
+                    normalization_config<span style="color: #9AA2B1;">=</span>NormalizationConfig<span style="color: #D8BE7B;">(</span>
+                        nits<span style="color: #9AA2B1;">=</span><span style="color: #D5A06B;">False</span>,
+                        malformed_operators<span style="color: #9AA2B1;">=</span><span style="color: #D5A06B;">False</span>,
+                        basic_latex<span style="color: #9AA2B1;">=</span><span style="color: #D5A06B;">True</span>,
+                        equations<span style="color: #9AA2B1;">=</span><span style="color: #D5A06B;">True</span>,
+                        boxed<span style="color: #9AA2B1;">=</span><span style="color: #D5A06B;">True</span>,
+                        units<span style="color: #9AA2B1;">=</span><span style="color: #D5A06B;">True</span>,
+                    <span style="color: #D8BE7B;">)</span>,
+                    boxed_match_priority<span style="color: #9AA2B1;">=</span>0,
+                    try_extract_without_anchor<span style="color: #9AA2B1;">=</span><span style="color: #D5A06B;">False</span>,
+                <span style="color: #77BEB7;">)</span>
+            <span style="color: #B49ADD;">]</span>,
+            extraction_mode<span style="color: #9AA2B1;">=</span><span style="color: #8FBE83;">"first_match"</span>,
+        <span style="color: #82A7E8;">)</span>
+        correctness.append<span style="color: #82A7E8;">(</span>verify<span style="color: #B49ADD;">(</span>answer_parsed, gold_parsed<span style="color: #B49ADD;">)</span><span style="color: #82A7E8;">)</span>
 
-    <span style="color: #8ca391;"># </span><span style="color: #8ca391; font-style: italic;">Calculate lengths
-</span>    <span style="color: #62ff94;">lengths</span> <span style="color: #24f6d9;">=</span> <span style="color: #24f6d9;">[</span><span style="color: #30b3ff;">len</span><span style="color: #c770ff;">(</span>content<span style="color: #c770ff;">)</span> <span style="color: #c770ff; font-weight: bold;">for</span> content <span style="color: #c770ff; font-weight: bold;">in</span> contents<span style="color: #24f6d9;">]</span>
-    <span style="color: #62ff94;">min_len</span> <span style="color: #24f6d9;">=</span> <span style="color: #30b3ff;">min</span><span style="color: #24f6d9;">(</span>lengths<span style="color: #24f6d9;">)</span>
-    <span style="color: #62ff94;">max_len</span> <span style="color: #24f6d9;">=</span> <span style="color: #30b3ff;">max</span><span style="color: #24f6d9;">(</span>lengths<span style="color: #24f6d9;">)</span>
+    <span style="color: #697282;"># </span><span style="color: #9AA2B1; font-style: italic;">Calculate lengths
+</span>    <span style="color: #D6D9E0;">lengths</span> <span style="color: #9AA2B1;">=</span> <span style="color: #82A7E8;">[</span><span style="color: #79B8D1;">len</span><span style="color: #B49ADD;">(</span>content<span style="color: #B49ADD;">)</span> <span style="color: #B49ADD;">for</span> content <span style="color: #B49ADD;">in</span> contents<span style="color: #82A7E8;">]</span>
+    <span style="color: #D6D9E0;">min_len</span> <span style="color: #9AA2B1;">=</span> <span style="color: #79B8D1;">min</span><span style="color: #82A7E8;">(</span>lengths<span style="color: #82A7E8;">)</span>
+    <span style="color: #D6D9E0;">max_len</span> <span style="color: #9AA2B1;">=</span> <span style="color: #79B8D1;">max</span><span style="color: #82A7E8;">(</span>lengths<span style="color: #82A7E8;">)</span>
 
-    <span style="color: #8ca391;"># </span><span style="color: #8ca391; font-style: italic;">If all responses have the same length, return zero rewards
-</span>    <span style="color: #c770ff; font-weight: bold;">if</span> max_len <span style="color: #24f6d9;">==</span> min_len:
-        <span style="color: #c770ff; font-weight: bold;">return</span> <span style="color: #24f6d9;">[</span>0.0<span style="color: #24f6d9;">]</span> <span style="color: #24f6d9;">*</span> <span style="color: #30b3ff;">len</span><span style="color: #24f6d9;">(</span>completions<span style="color: #24f6d9;">)</span>
+    <span style="color: #697282;"># </span><span style="color: #9AA2B1; font-style: italic;">If all responses have the same length, return zero rewards
+</span>    <span style="color: #B49ADD;">if</span> max_len <span style="color: #9AA2B1;">==</span> min_len:
+        <span style="color: #B49ADD;">return</span> <span style="color: #82A7E8;">[</span>0.0<span style="color: #82A7E8;">]</span> <span style="color: #9AA2B1;">*</span> <span style="color: #79B8D1;">len</span><span style="color: #82A7E8;">(</span>completions<span style="color: #82A7E8;">)</span>
 
-    <span style="color: #62ff94;">rewards</span> <span style="color: #24f6d9;">=</span> <span style="color: #24f6d9;">[]</span>
-    <span style="color: #c770ff; font-weight: bold;">for</span> length, is_correct <span style="color: #c770ff; font-weight: bold;">in</span> <span style="color: #30b3ff;">zip</span><span style="color: #24f6d9;">(</span>lengths, correctness<span style="color: #24f6d9;">)</span>:
-        <span style="color: #62ff94;">lambda_val</span> <span style="color: #24f6d9;">=</span> 0.5 <span style="color: #24f6d9;">-</span> <span style="color: #24f6d9;">(</span>length <span style="color: #24f6d9;">-</span> min_len<span style="color: #24f6d9;">)</span> <span style="color: #24f6d9;">/</span> <span style="color: #24f6d9;">(</span>max_len <span style="color: #24f6d9;">-</span> min_len<span style="color: #24f6d9;">)</span>
+    <span style="color: #D6D9E0;">rewards</span> <span style="color: #9AA2B1;">=</span> <span style="color: #82A7E8;">[]</span>
+    <span style="color: #B49ADD;">for</span> length, is_correct <span style="color: #B49ADD;">in</span> <span style="color: #79B8D1;">zip</span><span style="color: #82A7E8;">(</span>lengths, correctness<span style="color: #82A7E8;">)</span>:
+        <span style="color: #D6D9E0;">lambda_val</span> <span style="color: #9AA2B1;">=</span> 0.5 <span style="color: #9AA2B1;">-</span> <span style="color: #82A7E8;">(</span>length <span style="color: #9AA2B1;">-</span> min_len<span style="color: #82A7E8;">)</span> <span style="color: #9AA2B1;">/</span> <span style="color: #82A7E8;">(</span>max_len <span style="color: #9AA2B1;">-</span> min_len<span style="color: #82A7E8;">)</span>
 
-        <span style="color: #c770ff; font-weight: bold;">if</span> is_correct:
-            <span style="color: #62ff94;">reward</span> <span style="color: #24f6d9;">=</span> lambda_val
-        <span style="color: #c770ff; font-weight: bold;">else</span>:
-            <span style="color: #62ff94;">reward</span> <span style="color: #24f6d9;">=</span> <span style="color: #30b3ff;">min</span><span style="color: #24f6d9;">(</span>0, lambda_val<span style="color: #24f6d9;">)</span>
+        <span style="color: #B49ADD;">if</span> is_correct:
+            <span style="color: #D6D9E0;">reward</span> <span style="color: #9AA2B1;">=</span> lambda_val
+        <span style="color: #B49ADD;">else</span>:
+            <span style="color: #D6D9E0;">reward</span> <span style="color: #9AA2B1;">=</span> <span style="color: #79B8D1;">min</span><span style="color: #82A7E8;">(</span>0, lambda_val<span style="color: #82A7E8;">)</span>
 
-        rewards.append<span style="color: #24f6d9;">(</span><span style="color: #30b3ff;">float</span><span style="color: #c770ff;">(</span>reward<span style="color: #c770ff;">)</span><span style="color: #24f6d9;">)</span>
+        rewards.append<span style="color: #82A7E8;">(</span><span style="color: #79B8D1;">float</span><span style="color: #B49ADD;">(</span>reward<span style="color: #B49ADD;">)</span><span style="color: #82A7E8;">)</span>
 
-    <span style="color: #c770ff; font-weight: bold;">return</span> rewards
-</pre>
+    <span style="color: #B49ADD;">return</span> rewards
+</code></pre>
 </div>
 </div>
 </div>
-<div id="outline-container-orgc57092f" class="outline-3">
-<h3 id="orgc57092f"><span class="section-number-3">4.5.</span> Cosine Scaled Reward (NOT USED in the PAPER)</h3>
+<div id="outline-container-org9e1ed24" class="outline-3">
+<h3 id="org9e1ed24"><span class="section-number-3">4.5.</span> Cosine Scaled Reward (NOT USED in the PAPER)</h3>
 <div class="outline-text-3" id="text-4-5">
 <p>
 Reward function that scales based on completion length using a cosine schedule.
@@ -708,16 +709,16 @@ Longer incorrect solutions are penalized less than shorter ones.
 </p>
 
 <div class="org-src-container">
-<pre class="src src-python">
-<span style="color: #c770ff; font-weight: bold;">def</span> <span style="color: #24f6d9;">get_cosine_scaled_reward</span><span style="color: #24f6d9;">(</span>
-    min_value_wrong: <span style="color: #30b3ff;">float</span> <span style="color: #24f6d9;">=</span> <span style="color: #24f6d9;">-</span>1.0,
-    max_value_wrong: <span style="color: #30b3ff;">float</span> <span style="color: #24f6d9;">=</span> <span style="color: #24f6d9;">-</span>0.5,
-    min_value_correct: <span style="color: #30b3ff;">float</span> <span style="color: #24f6d9;">=</span> 0.5,
-    max_value_correct: <span style="color: #30b3ff;">float</span> <span style="color: #24f6d9;">=</span> 1.0,
-    max_len: <span style="color: #30b3ff;">int</span> <span style="color: #24f6d9;">=</span> 1000,
-<span style="color: #24f6d9;">)</span>:
-    <span style="color: #c770ff; font-weight: bold;">def</span> <span style="color: #24f6d9;">cosine_scaled_reward</span><span style="color: #24f6d9;">(</span>completions, solution, <span style="color: #24f6d9;">**</span>kwargs<span style="color: #24f6d9;">)</span>:
-        <span style="color: #8ca391; font-style: italic;">"""Reward function that scales based on completion length using a cosine schedule.
+<pre class="src src-python"><code>
+<span style="color: #B49ADD;">def</span> <span style="color: #79B8D1;">get_cosine_scaled_reward</span><span style="color: #82A7E8;">(</span>
+    min_value_wrong: <span style="color: #79B8D1;">float</span> <span style="color: #9AA2B1;">=</span> <span style="color: #9AA2B1;">-</span>1.0,
+    max_value_wrong: <span style="color: #79B8D1;">float</span> <span style="color: #9AA2B1;">=</span> <span style="color: #9AA2B1;">-</span>0.5,
+    min_value_correct: <span style="color: #79B8D1;">float</span> <span style="color: #9AA2B1;">=</span> 0.5,
+    max_value_correct: <span style="color: #79B8D1;">float</span> <span style="color: #9AA2B1;">=</span> 1.0,
+    max_len: <span style="color: #79B8D1;">int</span> <span style="color: #9AA2B1;">=</span> 1000,
+<span style="color: #82A7E8;">)</span>:
+    <span style="color: #B49ADD;">def</span> <span style="color: #79B8D1;">cosine_scaled_reward</span><span style="color: #82A7E8;">(</span>completions, solution, <span style="color: #9AA2B1;">**</span>kwargs<span style="color: #82A7E8;">)</span>:
+        <span style="color: #9AA2B1;">"""Reward function that scales based on completion length using a cosine schedule.
 
         Shorter correct solutions are rewarded more than longer ones.
         Longer incorrect solutions are penalized less than shorter ones.
@@ -733,66 +734,66 @@ Longer incorrect solutions are penalized less than shorter ones.
             max_value_correct: Maximum reward for correct answers
             max_len: Maximum length for scaling
         """</span>
-        <span style="color: #62ff94;">contents</span> <span style="color: #24f6d9;">=</span> <span style="color: #24f6d9;">[</span>completion<span style="color: #c770ff;">[</span>0<span style="color: #c770ff;">][</span><span style="color: #1cc24b;">"content"</span><span style="color: #c770ff;">]</span> <span style="color: #c770ff; font-weight: bold;">for</span> completion <span style="color: #c770ff; font-weight: bold;">in</span> completions<span style="color: #24f6d9;">]</span>
-        <span style="color: #62ff94;">rewards</span> <span style="color: #24f6d9;">=</span> <span style="color: #24f6d9;">[]</span>
+        <span style="color: #D6D9E0;">contents</span> <span style="color: #9AA2B1;">=</span> <span style="color: #82A7E8;">[</span>completion<span style="color: #B49ADD;">[</span>0<span style="color: #B49ADD;">][</span><span style="color: #8FBE83;">"content"</span><span style="color: #B49ADD;">]</span> <span style="color: #B49ADD;">for</span> completion <span style="color: #B49ADD;">in</span> completions<span style="color: #82A7E8;">]</span>
+        <span style="color: #D6D9E0;">rewards</span> <span style="color: #9AA2B1;">=</span> <span style="color: #82A7E8;">[]</span>
 
-        <span style="color: #c770ff; font-weight: bold;">for</span> content, sol <span style="color: #c770ff; font-weight: bold;">in</span> <span style="color: #30b3ff;">zip</span><span style="color: #24f6d9;">(</span>contents, solution<span style="color: #24f6d9;">)</span>:
-            <span style="color: #62ff94;">gold_parsed</span> <span style="color: #24f6d9;">=</span> parse<span style="color: #24f6d9;">(</span>sol, extraction_mode<span style="color: #24f6d9;">=</span><span style="color: #1cc24b;">"first_match"</span>, extraction_config<span style="color: #24f6d9;">=</span><span style="color: #c770ff;">[</span>LatexExtractionConfig<span style="color: #e6ff57;">()</span><span style="color: #c770ff;">]</span><span style="color: #24f6d9;">)</span>
-            <span style="color: #c770ff; font-weight: bold;">if</span> <span style="color: #30b3ff;">len</span><span style="color: #24f6d9;">(</span>gold_parsed<span style="color: #24f6d9;">)</span> <span style="color: #24f6d9;">==</span> 0:
-                rewards.append<span style="color: #24f6d9;">(</span>1.0<span style="color: #24f6d9;">)</span>  <span style="color: #8ca391;"># </span><span style="color: #8ca391; font-style: italic;">Skip unparseable examples
-</span>                <span style="color: #30b3ff;">print</span><span style="color: #24f6d9;">(</span><span style="color: #1cc24b;">"Failed to parse gold solution: "</span>, sol<span style="color: #24f6d9;">)</span>
-                <span style="color: #c770ff; font-weight: bold;">continue</span>
+        <span style="color: #B49ADD;">for</span> content, sol <span style="color: #B49ADD;">in</span> <span style="color: #79B8D1;">zip</span><span style="color: #82A7E8;">(</span>contents, solution<span style="color: #82A7E8;">)</span>:
+            <span style="color: #D6D9E0;">gold_parsed</span> <span style="color: #9AA2B1;">=</span> parse<span style="color: #82A7E8;">(</span>sol, extraction_mode<span style="color: #9AA2B1;">=</span><span style="color: #8FBE83;">"first_match"</span>, extraction_config<span style="color: #9AA2B1;">=</span><span style="color: #B49ADD;">[</span>LatexExtractionConfig<span style="color: #77BEB7;">()</span><span style="color: #B49ADD;">]</span><span style="color: #82A7E8;">)</span>
+            <span style="color: #B49ADD;">if</span> <span style="color: #79B8D1;">len</span><span style="color: #82A7E8;">(</span>gold_parsed<span style="color: #82A7E8;">)</span> <span style="color: #9AA2B1;">==</span> 0:
+                rewards.append<span style="color: #82A7E8;">(</span>1.0<span style="color: #82A7E8;">)</span>  <span style="color: #697282;"># </span><span style="color: #9AA2B1; font-style: italic;">Skip unparseable examples
+</span>                <span style="color: #79B8D1;">print</span><span style="color: #82A7E8;">(</span><span style="color: #8FBE83;">"Failed to parse gold solution: "</span>, sol<span style="color: #82A7E8;">)</span>
+                <span style="color: #B49ADD;">continue</span>
 
-            <span style="color: #62ff94;">answer_parsed</span> <span style="color: #24f6d9;">=</span> parse<span style="color: #24f6d9;">(</span>
+            <span style="color: #D6D9E0;">answer_parsed</span> <span style="color: #9AA2B1;">=</span> parse<span style="color: #82A7E8;">(</span>
                 content,
-                extraction_config<span style="color: #24f6d9;">=</span><span style="color: #c770ff;">[</span>
-                    LatexExtractionConfig<span style="color: #e6ff57;">(</span>
-                        normalization_config<span style="color: #24f6d9;">=</span>NormalizationConfig<span style="color: #30b3ff;">(</span>
-                            nits<span style="color: #24f6d9;">=</span><span style="color: #ffa83d;">False</span>,
-                            malformed_operators<span style="color: #24f6d9;">=</span><span style="color: #ffa83d;">False</span>,
-                            basic_latex<span style="color: #24f6d9;">=</span><span style="color: #ffa83d;">True</span>,
-                            equations<span style="color: #24f6d9;">=</span><span style="color: #ffa83d;">True</span>,
-                            boxed<span style="color: #24f6d9;">=</span><span style="color: #ffa83d;">True</span>,
-                            units<span style="color: #24f6d9;">=</span><span style="color: #ffa83d;">True</span>,
-                        <span style="color: #30b3ff;">)</span>,
-                        boxed_match_priority<span style="color: #24f6d9;">=</span>0,
-                        try_extract_without_anchor<span style="color: #24f6d9;">=</span><span style="color: #ffa83d;">False</span>,
-                    <span style="color: #e6ff57;">)</span>
-                <span style="color: #c770ff;">]</span>,
-                extraction_mode<span style="color: #24f6d9;">=</span><span style="color: #1cc24b;">"first_match"</span>,
-            <span style="color: #24f6d9;">)</span>
+                extraction_config<span style="color: #9AA2B1;">=</span><span style="color: #B49ADD;">[</span>
+                    LatexExtractionConfig<span style="color: #77BEB7;">(</span>
+                        normalization_config<span style="color: #9AA2B1;">=</span>NormalizationConfig<span style="color: #D8BE7B;">(</span>
+                            nits<span style="color: #9AA2B1;">=</span><span style="color: #D5A06B;">False</span>,
+                            malformed_operators<span style="color: #9AA2B1;">=</span><span style="color: #D5A06B;">False</span>,
+                            basic_latex<span style="color: #9AA2B1;">=</span><span style="color: #D5A06B;">True</span>,
+                            equations<span style="color: #9AA2B1;">=</span><span style="color: #D5A06B;">True</span>,
+                            boxed<span style="color: #9AA2B1;">=</span><span style="color: #D5A06B;">True</span>,
+                            units<span style="color: #9AA2B1;">=</span><span style="color: #D5A06B;">True</span>,
+                        <span style="color: #D8BE7B;">)</span>,
+                        boxed_match_priority<span style="color: #9AA2B1;">=</span>0,
+                        try_extract_without_anchor<span style="color: #9AA2B1;">=</span><span style="color: #D5A06B;">False</span>,
+                    <span style="color: #77BEB7;">)</span>
+                <span style="color: #B49ADD;">]</span>,
+                extraction_mode<span style="color: #9AA2B1;">=</span><span style="color: #8FBE83;">"first_match"</span>,
+            <span style="color: #82A7E8;">)</span>
 
-            <span style="color: #62ff94;">is_correct</span> <span style="color: #24f6d9;">=</span> verify<span style="color: #24f6d9;">(</span>answer_parsed, gold_parsed<span style="color: #24f6d9;">)</span>
-            <span style="color: #62ff94;">gen_len</span> <span style="color: #24f6d9;">=</span> <span style="color: #30b3ff;">len</span><span style="color: #24f6d9;">(</span>content<span style="color: #24f6d9;">)</span>
+            <span style="color: #D6D9E0;">is_correct</span> <span style="color: #9AA2B1;">=</span> verify<span style="color: #82A7E8;">(</span>answer_parsed, gold_parsed<span style="color: #82A7E8;">)</span>
+            <span style="color: #D6D9E0;">gen_len</span> <span style="color: #9AA2B1;">=</span> <span style="color: #79B8D1;">len</span><span style="color: #82A7E8;">(</span>content<span style="color: #82A7E8;">)</span>
 
-            <span style="color: #8ca391;"># </span><span style="color: #8ca391; font-style: italic;">Apply cosine scaling based on length
-</span>            <span style="color: #62ff94;">progress</span> <span style="color: #24f6d9;">=</span> gen_len <span style="color: #24f6d9;">/</span> max_len
-            <span style="color: #62ff94;">cosine</span> <span style="color: #24f6d9;">=</span> math.cos<span style="color: #24f6d9;">(</span>progress <span style="color: #24f6d9;">*</span> math.pi<span style="color: #24f6d9;">)</span>
+            <span style="color: #697282;"># </span><span style="color: #9AA2B1; font-style: italic;">Apply cosine scaling based on length
+</span>            <span style="color: #D6D9E0;">progress</span> <span style="color: #9AA2B1;">=</span> gen_len <span style="color: #9AA2B1;">/</span> max_len
+            <span style="color: #D6D9E0;">cosine</span> <span style="color: #9AA2B1;">=</span> math.cos<span style="color: #82A7E8;">(</span>progress <span style="color: #9AA2B1;">*</span> math.pi<span style="color: #82A7E8;">)</span>
 
-            <span style="color: #c770ff; font-weight: bold;">if</span> is_correct:
-                <span style="color: #62ff94;">min_value</span> <span style="color: #24f6d9;">=</span> min_value_correct
-                <span style="color: #62ff94;">max_value</span> <span style="color: #24f6d9;">=</span> max_value_correct
-            <span style="color: #c770ff; font-weight: bold;">else</span>:
-                <span style="color: #8ca391;"># </span><span style="color: #8ca391; font-style: italic;">Swap min/max for incorrect answers
-</span>                <span style="color: #62ff94;">min_value</span> <span style="color: #24f6d9;">=</span> max_value_wrong
-                <span style="color: #62ff94;">max_value</span> <span style="color: #24f6d9;">=</span> min_value_wrong
+            <span style="color: #B49ADD;">if</span> is_correct:
+                <span style="color: #D6D9E0;">min_value</span> <span style="color: #9AA2B1;">=</span> min_value_correct
+                <span style="color: #D6D9E0;">max_value</span> <span style="color: #9AA2B1;">=</span> max_value_correct
+            <span style="color: #B49ADD;">else</span>:
+                <span style="color: #697282;"># </span><span style="color: #9AA2B1; font-style: italic;">Swap min/max for incorrect answers
+</span>                <span style="color: #D6D9E0;">min_value</span> <span style="color: #9AA2B1;">=</span> max_value_wrong
+                <span style="color: #D6D9E0;">max_value</span> <span style="color: #9AA2B1;">=</span> min_value_wrong
 
-            <span style="color: #62ff94;">reward</span> <span style="color: #24f6d9;">=</span> min_value <span style="color: #24f6d9;">+</span> 0.5 <span style="color: #24f6d9;">*</span> <span style="color: #24f6d9;">(</span>max_value <span style="color: #24f6d9;">-</span> min_value<span style="color: #24f6d9;">)</span> <span style="color: #24f6d9;">*</span> <span style="color: #24f6d9;">(</span>1.0 <span style="color: #24f6d9;">+</span> cosine<span style="color: #24f6d9;">)</span>
-            rewards.append<span style="color: #24f6d9;">(</span><span style="color: #30b3ff;">float</span><span style="color: #c770ff;">(</span>reward<span style="color: #c770ff;">)</span><span style="color: #24f6d9;">)</span>
+            <span style="color: #D6D9E0;">reward</span> <span style="color: #9AA2B1;">=</span> min_value <span style="color: #9AA2B1;">+</span> 0.5 <span style="color: #9AA2B1;">*</span> <span style="color: #82A7E8;">(</span>max_value <span style="color: #9AA2B1;">-</span> min_value<span style="color: #82A7E8;">)</span> <span style="color: #9AA2B1;">*</span> <span style="color: #82A7E8;">(</span>1.0 <span style="color: #9AA2B1;">+</span> cosine<span style="color: #82A7E8;">)</span>
+            rewards.append<span style="color: #82A7E8;">(</span><span style="color: #79B8D1;">float</span><span style="color: #B49ADD;">(</span>reward<span style="color: #B49ADD;">)</span><span style="color: #82A7E8;">)</span>
 
-        <span style="color: #c770ff; font-weight: bold;">return</span> rewards
+        <span style="color: #B49ADD;">return</span> rewards
 
-    <span style="color: #c770ff; font-weight: bold;">return</span> cosine_scaled_reward
-</pre>
+    <span style="color: #B49ADD;">return</span> cosine_scaled_reward
+</code></pre>
 </div>
 </div>
 </div>
-<div id="outline-container-org8684003" class="outline-3">
-<h3 id="org8684003"><span class="section-number-3">4.6.</span> Repetition Penalty Reward (NOT Used in the Paper, but promising)</h3>
+<div id="outline-container-org241ef17" class="outline-3">
+<h3 id="org241ef17"><span class="section-number-3">4.6.</span> Repetition Penalty Reward (NOT Used in the Paper, but promising)</h3>
 <div class="outline-text-3" id="text-4-6">
 <div class="org-src-container">
-<pre class="src src-python"><span style="color: #c770ff; font-weight: bold;">def</span> <span style="color: #24f6d9;">get_repetition_penalty_reward</span><span style="color: #24f6d9;">(</span>ngram_size: <span style="color: #30b3ff;">int</span>, max_penalty: <span style="color: #30b3ff;">float</span><span style="color: #24f6d9;">)</span>:
-    <span style="color: #8ca391; font-style: italic;">"""
+<pre class="src src-python"><code><span style="color: #B49ADD;">def</span> <span style="color: #79B8D1;">get_repetition_penalty_reward</span><span style="color: #82A7E8;">(</span>ngram_size: <span style="color: #79B8D1;">int</span>, max_penalty: <span style="color: #79B8D1;">float</span><span style="color: #82A7E8;">)</span>:
+    <span style="color: #9AA2B1;">"""
     Computes N-gram repetition penalty as described in Appendix C.2 of https://arxiv.org/abs/2502.03373.
     Reference implementation from: https://github.com/eddycmu/demystify-long-cot/blob/release/openrlhf/openrlhf/reward/repetition.py
 
@@ -800,15 +801,15 @@ Longer incorrect solutions are penalized less than shorter ones.
     ngram_size: size of the n-grams
     max_penalty: Maximum (negative) penalty for wrong answers
     """</span>
-    <span style="color: #c770ff; font-weight: bold;">if</span> max_penalty <span style="color: #24f6d9;">&gt;</span> 0:
-        <span style="color: #c770ff; font-weight: bold;">raise</span> <span style="color: #e6ff57;">ValueError</span><span style="color: #24f6d9;">(</span>f<span style="color: #1cc24b;">"max_penalty </span>{max_penalty}<span style="color: #1cc24b;"> should not be positive"</span><span style="color: #24f6d9;">)</span>
+    <span style="color: #B49ADD;">if</span> max_penalty <span style="color: #9AA2B1;">&gt;</span> 0:
+        <span style="color: #B49ADD;">raise</span> <span style="color: #D8BE7B;">ValueError</span><span style="color: #82A7E8;">(</span>f<span style="color: #8FBE83;">"max_penalty </span>{max_penalty}<span style="color: #8FBE83;"> should not be positive"</span><span style="color: #82A7E8;">)</span>
 
-    <span style="color: #c770ff; font-weight: bold;">def</span> <span style="color: #24f6d9;">zipngram</span><span style="color: #24f6d9;">(</span>text: <span style="color: #30b3ff;">str</span>, ngram_size: <span style="color: #30b3ff;">int</span><span style="color: #24f6d9;">)</span>:
-        <span style="color: #62ff94;">words</span> <span style="color: #24f6d9;">=</span> text.lower<span style="color: #24f6d9;">()</span>.split<span style="color: #24f6d9;">()</span>
-        <span style="color: #c770ff; font-weight: bold;">return</span> <span style="color: #30b3ff;">zip</span><span style="color: #24f6d9;">(</span><span style="color: #24f6d9;">*</span><span style="color: #c770ff;">[</span>words<span style="color: #e6ff57;">[</span>i:<span style="color: #e6ff57;">]</span> <span style="color: #c770ff; font-weight: bold;">for</span> i <span style="color: #c770ff; font-weight: bold;">in</span> <span style="color: #30b3ff;">range</span><span style="color: #e6ff57;">(</span>ngram_size<span style="color: #e6ff57;">)</span><span style="color: #c770ff;">]</span><span style="color: #24f6d9;">)</span>
+    <span style="color: #B49ADD;">def</span> <span style="color: #79B8D1;">zipngram</span><span style="color: #82A7E8;">(</span>text: <span style="color: #79B8D1;">str</span>, ngram_size: <span style="color: #79B8D1;">int</span><span style="color: #82A7E8;">)</span>:
+        <span style="color: #D6D9E0;">words</span> <span style="color: #9AA2B1;">=</span> text.lower<span style="color: #82A7E8;">()</span>.split<span style="color: #82A7E8;">()</span>
+        <span style="color: #B49ADD;">return</span> <span style="color: #79B8D1;">zip</span><span style="color: #82A7E8;">(</span><span style="color: #9AA2B1;">*</span><span style="color: #B49ADD;">[</span>words<span style="color: #77BEB7;">[</span>i:<span style="color: #77BEB7;">]</span> <span style="color: #B49ADD;">for</span> i <span style="color: #B49ADD;">in</span> <span style="color: #79B8D1;">range</span><span style="color: #77BEB7;">(</span>ngram_size<span style="color: #77BEB7;">)</span><span style="color: #B49ADD;">]</span><span style="color: #82A7E8;">)</span>
 
-    <span style="color: #c770ff; font-weight: bold;">def</span> <span style="color: #24f6d9;">repetition_penalty_reward</span><span style="color: #24f6d9;">(</span>completions, <span style="color: #24f6d9;">**</span>kwargs<span style="color: #24f6d9;">)</span> <span style="color: #24f6d9;">-&gt;</span> <span style="color: #30b3ff;">float</span>:
-        <span style="color: #8ca391; font-style: italic;">"""
+    <span style="color: #B49ADD;">def</span> <span style="color: #79B8D1;">repetition_penalty_reward</span><span style="color: #82A7E8;">(</span>completions, <span style="color: #9AA2B1;">**</span>kwargs<span style="color: #82A7E8;">)</span> <span style="color: #9AA2B1;">-&gt;</span> <span style="color: #79B8D1;">float</span>:
+        <span style="color: #9AA2B1;">"""
         reward function the penalizes repetitions
         ref implementation: https://github.com/eddycmu/demystify-long-cot/blob/release/openrlhf/openrlhf/reward/repetition.py
 
@@ -816,36 +817,36 @@ Longer incorrect solutions are penalized less than shorter ones.
             completions: List of model completions
         """</span>
 
-        <span style="color: #62ff94;">contents</span> <span style="color: #24f6d9;">=</span> <span style="color: #24f6d9;">[</span>completion<span style="color: #c770ff;">[</span>0<span style="color: #c770ff;">][</span><span style="color: #1cc24b;">"content"</span><span style="color: #c770ff;">]</span> <span style="color: #c770ff; font-weight: bold;">for</span> completion <span style="color: #c770ff; font-weight: bold;">in</span> completions<span style="color: #24f6d9;">]</span>
-        <span style="color: #62ff94;">rewards</span> <span style="color: #24f6d9;">=</span> <span style="color: #24f6d9;">[]</span>
-        <span style="color: #c770ff; font-weight: bold;">for</span> completion <span style="color: #c770ff; font-weight: bold;">in</span> contents:
-            <span style="color: #c770ff; font-weight: bold;">if</span> completion <span style="color: #24f6d9;">==</span> <span style="color: #1cc24b;">""</span>:
-                rewards.append<span style="color: #24f6d9;">(</span>0.0<span style="color: #24f6d9;">)</span>
-                <span style="color: #c770ff; font-weight: bold;">continue</span>
-            <span style="color: #c770ff; font-weight: bold;">if</span> <span style="color: #30b3ff;">len</span><span style="color: #24f6d9;">(</span>completion.split<span style="color: #c770ff;">()</span><span style="color: #24f6d9;">)</span> <span style="color: #24f6d9;">&lt;</span> ngram_size:
-                rewards.append<span style="color: #24f6d9;">(</span>0.0<span style="color: #24f6d9;">)</span>
-                <span style="color: #c770ff; font-weight: bold;">continue</span>
+        <span style="color: #D6D9E0;">contents</span> <span style="color: #9AA2B1;">=</span> <span style="color: #82A7E8;">[</span>completion<span style="color: #B49ADD;">[</span>0<span style="color: #B49ADD;">][</span><span style="color: #8FBE83;">"content"</span><span style="color: #B49ADD;">]</span> <span style="color: #B49ADD;">for</span> completion <span style="color: #B49ADD;">in</span> completions<span style="color: #82A7E8;">]</span>
+        <span style="color: #D6D9E0;">rewards</span> <span style="color: #9AA2B1;">=</span> <span style="color: #82A7E8;">[]</span>
+        <span style="color: #B49ADD;">for</span> completion <span style="color: #B49ADD;">in</span> contents:
+            <span style="color: #B49ADD;">if</span> completion <span style="color: #9AA2B1;">==</span> <span style="color: #8FBE83;">""</span>:
+                rewards.append<span style="color: #82A7E8;">(</span>0.0<span style="color: #82A7E8;">)</span>
+                <span style="color: #B49ADD;">continue</span>
+            <span style="color: #B49ADD;">if</span> <span style="color: #79B8D1;">len</span><span style="color: #82A7E8;">(</span>completion.split<span style="color: #B49ADD;">()</span><span style="color: #82A7E8;">)</span> <span style="color: #9AA2B1;">&lt;</span> ngram_size:
+                rewards.append<span style="color: #82A7E8;">(</span>0.0<span style="color: #82A7E8;">)</span>
+                <span style="color: #B49ADD;">continue</span>
 
-            <span style="color: #62ff94;">ngrams</span> <span style="color: #24f6d9;">=</span> <span style="color: #30b3ff;">set</span><span style="color: #24f6d9;">()</span>
-            <span style="color: #62ff94;">total</span> <span style="color: #24f6d9;">=</span> 0
-            <span style="color: #c770ff; font-weight: bold;">for</span> ng <span style="color: #c770ff; font-weight: bold;">in</span> zipngram<span style="color: #24f6d9;">(</span>completion, ngram_size<span style="color: #24f6d9;">)</span>:
-                ngrams.add<span style="color: #24f6d9;">(</span>ng<span style="color: #24f6d9;">)</span>
-                <span style="color: #62ff94;">total</span> <span style="color: #24f6d9;">+=</span> 1
+            <span style="color: #D6D9E0;">ngrams</span> <span style="color: #9AA2B1;">=</span> <span style="color: #79B8D1;">set</span><span style="color: #82A7E8;">()</span>
+            <span style="color: #D6D9E0;">total</span> <span style="color: #9AA2B1;">=</span> 0
+            <span style="color: #B49ADD;">for</span> ng <span style="color: #B49ADD;">in</span> zipngram<span style="color: #82A7E8;">(</span>completion, ngram_size<span style="color: #82A7E8;">)</span>:
+                ngrams.add<span style="color: #82A7E8;">(</span>ng<span style="color: #82A7E8;">)</span>
+                <span style="color: #D6D9E0;">total</span> <span style="color: #9AA2B1;">+=</span> 1
 
-            <span style="color: #62ff94;">scaling</span> <span style="color: #24f6d9;">=</span> 1 <span style="color: #24f6d9;">-</span> <span style="color: #30b3ff;">len</span><span style="color: #24f6d9;">(</span>ngrams<span style="color: #24f6d9;">)</span> <span style="color: #24f6d9;">/</span> total
-            <span style="color: #62ff94;">reward</span> <span style="color: #24f6d9;">=</span> scaling <span style="color: #24f6d9;">*</span> max_penalty
-            rewards.append<span style="color: #24f6d9;">(</span>reward<span style="color: #24f6d9;">)</span>
-        <span style="color: #c770ff; font-weight: bold;">return</span> rewards
+            <span style="color: #D6D9E0;">scaling</span> <span style="color: #9AA2B1;">=</span> 1 <span style="color: #9AA2B1;">-</span> <span style="color: #79B8D1;">len</span><span style="color: #82A7E8;">(</span>ngrams<span style="color: #82A7E8;">)</span> <span style="color: #9AA2B1;">/</span> total
+            <span style="color: #D6D9E0;">reward</span> <span style="color: #9AA2B1;">=</span> scaling <span style="color: #9AA2B1;">*</span> max_penalty
+            rewards.append<span style="color: #82A7E8;">(</span>reward<span style="color: #82A7E8;">)</span>
+        <span style="color: #B49ADD;">return</span> rewards
 
-    <span style="color: #c770ff; font-weight: bold;">return</span> repetition_penalty_reward
-</pre>
+    <span style="color: #B49ADD;">return</span> repetition_penalty_reward
+</code></pre>
 </div>
 </div>
 </div>
 </div>
 </div>
 <div id="postamble" class="status">
-<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang (<a href="mailto:zi1415926.liang@connect.polyu.hk">zi1415926.liang@connect.polyu.hk</a>)</span> <span class="date">Create Date: Sun Feb 16 11:02:16 2025</span> <span class="date">Last modified: 2026-05-12 Tue 20:20</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 30.2 (<a href="https://orgmode.org">Org</a> mode 9.7.11)</span> </div>
+<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang (<a href="mailto:zi1415926.liang@connect.polyu.hk">zi1415926.liang@connect.polyu.hk</a>)</span> <span class="date">Create Date: Sun Feb 16 11:02:16 2025</span> <span class="date">Last modified: 2026-07-07 Tue 20:52</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 31.1 (<a href="https://orgmode.org">Org</a> mode 9.8.7)</span> </div>
 </div>
 </body>
 </html>

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- 2026-05-29 Fri 10:11 -->
+<!-- 2026-11-30 Mon 19:56 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>理解Kernel Trick、Gaussian Process以及Neural Tangent Kernel</title>
@@ -55,6 +55,7 @@
   pre.src-asymptote:before { content: 'Asymptote'; }
   pre.src-awk:before { content: 'Awk'; }
   pre.src-authinfo::before { content: 'Authinfo'; }
+  pre.src-c:before { content: 'C'; }
   pre.src-C:before { content: 'C'; }
   /* pre.src-C++ doesn't work in CSS */
   pre.src-clojure:before { content: 'Clojure'; }
@@ -69,7 +70,7 @@
   pre.src-haskell:before { content: 'Haskell'; }
   pre.src-hledger:before { content: 'hledger'; }
   pre.src-java:before { content: 'Java'; }
-  pre.src-js:before { content: 'Javascript'; }
+  pre.src-js:before { content: 'JavaScript'; }
   pre.src-latex:before { content: 'LaTeX'; }
   pre.src-ledger:before { content: 'Ledger'; }
   pre.src-lisp:before { content: 'Lisp'; }
@@ -235,38 +236,38 @@
 <h2>Table of Contents</h2>
 <div id="text-table-of-contents" role="doc-toc">
 <ul>
-<li><a href="#org387ac4a">1. Kernel Method</a>
+<li><a href="#org7fabc4a">1. Kernel Method</a>
 <ul>
-<li><a href="#org83c02f7">1.1. Motivation for proposing Kernel Methods</a></li>
-<li><a href="#orgbeeb535">1.2. 核方法的核心思路：基于当前的线性无关组通过非线性组合构建一组维度更高的“基”以使得在过去线性无关组上无法线性可分的数据在新的基上存在线性可分的可能</a></li>
-<li><a href="#org2dd1203">1.3. 核技巧（Kernel Trick）：在新基上的线性操作（尤其是点积）可以借助核函数直接在原空间中计算</a></li>
-<li><a href="#org8267ceb">1.4. 几种常见的Kernel Function</a>
+<li><a href="#org6ef86ae">1.1. Motivation for proposing Kernel Methods</a></li>
+<li><a href="#org7978419">1.2. 核方法的核心思路：基于当前的线性无关组通过非线性组合构建一组维度更高的“基”以使得在过去线性无关组上无法线性可分的数据在新的基上存在线性可分的可能</a></li>
+<li><a href="#org2177b5d">1.3. 核技巧（Kernel Trick）：在新基上的线性操作（尤其是点积）可以借助核函数直接在原空间中计算</a></li>
+<li><a href="#orgc0960e5">1.4. 几种常见的Kernel Function</a>
 <ul>
-<li><a href="#orgd23812f">1.4.1. Linear Kernel</a></li>
-<li><a href="#org6bd5c14">1.4.2. Polynomial Kernel</a></li>
-<li><a href="#org8ab2c7f">1.4.3. Guassian Radial Basis Function, RBF Kernel</a></li>
-<li><a href="#org4a4dfbb">1.4.4. Laplace Kernel</a></li>
-<li><a href="#org2bc3be1">1.4.5. Obvervations</a></li>
+<li><a href="#org8eb0e37">1.4.1. Linear Kernel</a></li>
+<li><a href="#orgc865094">1.4.2. Polynomial Kernel</a></li>
+<li><a href="#orga6547ee">1.4.3. Guassian Radial Basis Function, RBF Kernel</a></li>
+<li><a href="#org96dfa29">1.4.4. Laplace Kernel</a></li>
+<li><a href="#orga23c666">1.4.5. Obvervations</a></li>
 </ul>
 </li>
 </ul>
 </li>
-<li><a href="#orgccfb664">2. Gaussian Process</a>
+<li><a href="#org308050b">2. Gaussian Process</a>
 <ul>
-<li><a href="#org3fd3c11">2.1. 方差、协方差：使用核函数定义的协方差</a></li>
-<li><a href="#org0e54e46">2.2. 高斯过程</a></li>
-<li><a href="#org624d1e5">2.3. Neural Network Guassian Process (NNGP) 基于中心极限定理推导得到"无限宽神经网络等同于高斯过程"</a></li>
-<li><a href="#org7d52459">2.4. 总结</a></li>
+<li><a href="#org6f6d12e">2.1. 方差、协方差：使用核函数定义的协方差</a></li>
+<li><a href="#org0c80766">2.2. 高斯过程</a></li>
+<li><a href="#orgfd42656">2.3. Neural Network Guassian Process (NNGP) 基于中心极限定理推导得到"无限宽神经网络等同于高斯过程"</a></li>
+<li><a href="#orgd03113a">2.4. 总结</a></li>
 </ul>
 </li>
-<li><a href="#org293eb07">3. Neural Tangent Kernel</a>
+<li><a href="#org44852f1">3. Neural Tangent Kernel</a>
 <ul>
-<li><a href="#org6e8de9e">3.1. 一些泛函分析的内容</a></li>
-<li><a href="#org0e71d10">3.2. Neural Tangent Kernel是什么： 从一个偏导开始说起</a></li>
-<li><a href="#orgd2eacf7">3.3. 有关NTK的两个结论与衍生出的问题</a>
+<li><a href="#org40d6258">3.1. 一些泛函分析的内容</a></li>
+<li><a href="#orgdb8b6b5">3.2. Neural Tangent Kernel是什么： 从一个偏导开始说起</a></li>
+<li><a href="#org78ce886">3.3. 有关NTK的两个结论与衍生出的问题</a>
 <ul>
-<li><a href="#org123ccf7">3.3.1. 关于NTK的非随机性</a></li>
-<li><a href="#org18f3e76">3.3.2. 关于NTK在训练过程中的不变性</a></li>
+<li><a href="#org9143292">3.3.1. 关于NTK的非随机性</a></li>
+<li><a href="#orgc1a81db">3.3.2. 关于NTK在训练过程中的不变性</a></li>
 </ul>
 </li>
 </ul>
@@ -277,12 +278,12 @@
 <p>
 最近在阅读一些对神经网络进行理论分析的工作，这些工作常常会用到NTK（Neural Tangent Kernel）等的工具，因此笔者在学习时写下了这篇文字。这篇文章将会刻意省略一些众所周知的内容，同时对核方法以及NTK的原理给出较为深入的理解和解释，并加入近期的一些在LLM上的发现。
 </p>
-<div id="outline-container-org387ac4a" class="outline-2">
-<h2 id="org387ac4a"><span class="section-number-2">1.</span> Kernel Method</h2>
+<div id="outline-container-org7fabc4a" class="outline-2">
+<h2 id="org7fabc4a"><span class="section-number-2">1.</span> Kernel Method</h2>
 <div class="outline-text-2" id="text-1">
 </div>
-<div id="outline-container-org83c02f7" class="outline-3">
-<h3 id="org83c02f7"><span class="section-number-3">1.1.</span> Motivation for proposing Kernel Methods</h3>
+<div id="outline-container-org6ef86ae" class="outline-3">
+<h3 id="org6ef86ae"><span class="section-number-3">1.1.</span> Motivation for proposing Kernel Methods</h3>
 <div class="outline-text-3" id="text-1-1">
 <p>
 核函数与核方法的介绍在ML领域主要同早期的SVM等技术结合起来。该类方法的提出旨在解决“非线性可分的机器学习问题”，也就是通过线性空间的仿射变换以及通过特征值筛选等方式在理论上无法良好解决的复杂问题。很多书籍与文章里常见的“大环套小环”的分类或者对“异或”问题的分类都属于这种线性不可分的问题。
@@ -293,8 +294,8 @@
 </p>
 </div>
 </div>
-<div id="outline-container-orgbeeb535" class="outline-3">
-<h3 id="orgbeeb535"><span class="section-number-3">1.2.</span> 核方法的核心思路：基于当前的线性无关组通过非线性组合构建一组维度更高的“基”以使得在过去线性无关组上无法线性可分的数据在新的基上存在线性可分的可能</h3>
+<div id="outline-container-org7978419" class="outline-3">
+<h3 id="org7978419"><span class="section-number-3">1.2.</span> 核方法的核心思路：基于当前的线性无关组通过非线性组合构建一组维度更高的“基”以使得在过去线性无关组上无法线性可分的数据在新的基上存在线性可分的可能</h3>
 <div class="outline-text-3" id="text-1-2">
 <p>
 我尝试用一句话总结什么是核方法，并把它写在了本小节的标题里。
@@ -323,8 +324,8 @@
 </p>
 </div>
 </div>
-<div id="outline-container-org2dd1203" class="outline-3">
-<h3 id="org2dd1203"><span class="section-number-3">1.3.</span> 核技巧（Kernel Trick）：在新基上的线性操作（尤其是点积）可以借助核函数直接在原空间中计算</h3>
+<div id="outline-container-org2177b5d" class="outline-3">
+<h3 id="org2177b5d"><span class="section-number-3">1.3.</span> 核技巧（Kernel Trick）：在新基上的线性操作（尤其是点积）可以借助核函数直接在原空间中计算</h3>
 <div class="outline-text-3" id="text-1-3">
 <p>
 kernel trick既然是一个trick，其实就是说的一个取巧的东西。它的core idea其实就是题目中所说的：对于原空间的俩点：\(x_{1}\)，\(x_2\)，我通过一个相似度函数 \(k(x_{1},x_{2})\) 所计算的结果就可以认为是这两个点在通过一个未知的非线性映射 \(\phi(x)\) 映射到高维空间后所计算的内积 \(\phi(x_{1})\cdot\phi(x_{2})\) . 换句话说：我不需要求取 \(x_{1}\) 在映射到高维空间之后的新向量 \(\hat{x}_{1}\)，我甚至不需要显式地定义一个非线性映射的函数 \(\phi(x)\)，我只需要找到一个非线性的度量函数 \(k(x_{1},x_{2}):\mathbb{R}^{d}\times\mathbb{R}^{d}\rightarrow R\) 并且保证这个函数k在某种程度上满足了“其所获得的值确实对应于某非线性升维映射的空间里的两个自变量的点积”就够了。
@@ -370,47 +371,47 @@ Mercer定理可以看作是对核函数的一个定义。
 </p>
 </div>
 </div>
-<div id="outline-container-org8267ceb" class="outline-3">
-<h3 id="org8267ceb"><span class="section-number-3">1.4.</span> 几种常见的Kernel Function</h3>
+<div id="outline-container-orgc0960e5" class="outline-3">
+<h3 id="orgc0960e5"><span class="section-number-3">1.4.</span> 几种常见的Kernel Function</h3>
 <div class="outline-text-3" id="text-1-4">
 <p>
 此处介绍四种常见的核函数，这一部分不是本文的重点。
 </p>
 </div>
-<div id="outline-container-orgd23812f" class="outline-4">
-<h4 id="orgd23812f"><span class="section-number-4">1.4.1.</span> Linear Kernel</h4>
+<div id="outline-container-org8eb0e37" class="outline-4">
+<h4 id="org8eb0e37"><span class="section-number-4">1.4.1.</span> Linear Kernel</h4>
 <div class="outline-text-4" id="text-1-4-1">
 \begin{equation}
 k(x_{1},x_{2})=x_{1}^{T}x_{2}
 \end{equation}
 </div>
 </div>
-<div id="outline-container-org6bd5c14" class="outline-4">
-<h4 id="org6bd5c14"><span class="section-number-4">1.4.2.</span> Polynomial Kernel</h4>
+<div id="outline-container-orgc865094" class="outline-4">
+<h4 id="orgc865094"><span class="section-number-4">1.4.2.</span> Polynomial Kernel</h4>
 <div class="outline-text-4" id="text-1-4-2">
 \begin{equation}
 k(x_{1},x_{2})=(x_{1}^{T}x_{2}+c)^{p}
 \end{equation}
 </div>
 </div>
-<div id="outline-container-org8ab2c7f" class="outline-4">
-<h4 id="org8ab2c7f"><span class="section-number-4">1.4.3.</span> Guassian Radial Basis Function, RBF Kernel</h4>
+<div id="outline-container-orga6547ee" class="outline-4">
+<h4 id="orga6547ee"><span class="section-number-4">1.4.3.</span> Guassian Radial Basis Function, RBF Kernel</h4>
 <div class="outline-text-4" id="text-1-4-3">
 \begin{equation}
 k(x_{1},x_{2})=exp(- \frac{||x_{1}-x_{2}||_{2}}{2\sigma^{2}})
 \end{equation}
 </div>
 </div>
-<div id="outline-container-org4a4dfbb" class="outline-4">
-<h4 id="org4a4dfbb"><span class="section-number-4">1.4.4.</span> Laplace Kernel</h4>
+<div id="outline-container-org96dfa29" class="outline-4">
+<h4 id="org96dfa29"><span class="section-number-4">1.4.4.</span> Laplace Kernel</h4>
 <div class="outline-text-4" id="text-1-4-4">
 \begin{equation}
 k(x_{1},x_{2})=exp(- \frac{||x_{1}-x_{2}||_{1}}{\sigma})
 \end{equation}
 </div>
 </div>
-<div id="outline-container-org2bc3be1" class="outline-4">
-<h4 id="org2bc3be1"><span class="section-number-4">1.4.5.</span> Obvervations</h4>
+<div id="outline-container-orga23c666" class="outline-4">
+<h4 id="orga23c666"><span class="section-number-4">1.4.5.</span> Obvervations</h4>
 <div class="outline-text-4" id="text-1-4-5">
 <ul class="org-ul">
 <li>他们似乎都是根据相关分布的概率分布函数得来的。如高斯分布、拉普拉斯分布等。</li>
@@ -421,15 +422,15 @@ k(x_{1},x_{2})=exp(- \frac{||x_{1}-x_{2}||_{1}}{\sigma})
 </div>
 </div>
 </div>
-<div id="outline-container-orgccfb664" class="outline-2">
-<h2 id="orgccfb664"><span class="section-number-2">2.</span> Gaussian Process</h2>
+<div id="outline-container-org308050b" class="outline-2">
+<h2 id="org308050b"><span class="section-number-2">2.</span> Gaussian Process</h2>
 <div class="outline-text-2" id="text-2">
 <p>
 现在你已经对核函数拥有了一定的理解，下一步是去理解“高斯过程”。为什么要去理解高斯过程？因为高斯过程是一种非常经典且抽象的、学习模型高度抽象的对机器学习的建模方式。在本章节的最后，你甚至会意识到神经网络也是一种特殊的高斯过程。
 </p>
 </div>
-<div id="outline-container-org3fd3c11" class="outline-3">
-<h3 id="org3fd3c11"><span class="section-number-3">2.1.</span> 方差、协方差：使用核函数定义的协方差</h3>
+<div id="outline-container-org6f6d12e" class="outline-3">
+<h3 id="org6f6d12e"><span class="section-number-3">2.1.</span> 方差、协方差：使用核函数定义的协方差</h3>
 <div class="outline-text-3" id="text-2-1">
 <p>
 一般而言，统计学上的方差可以定义为： \(\sigma^2=\sum_i \{x_i-\mu\}^2\).
@@ -460,8 +461,8 @@ k(x_{1},x_{2})=exp(- \frac{||x_{1}-x_{2}||_{1}}{\sigma})
 </p>
 </div>
 </div>
-<div id="outline-container-org0e54e46" class="outline-3">
-<h3 id="org0e54e46"><span class="section-number-3">2.2.</span> 高斯过程</h3>
+<div id="outline-container-org0c80766" class="outline-3">
+<h3 id="org0c80766"><span class="section-number-3">2.2.</span> 高斯过程</h3>
 <div class="outline-text-3" id="text-2-2">
 <p>
 现在我们可以开始思考高斯过程了。让我们代入一个最常见的机器学习场景：给定一批训练数据 \(X={x_1, x_2, ..., x_n}\) 以及这批训练数据的标签 \(Y={y_1, y_2, ..., y_n}\)。此处 \(x_i\) 和 \(y_i\) 都可以理解为输入空间和输出空间中的两个点。 现在给定一条测试集中的数据 \(x'\)，问: 这条数据所对应的标签应当是什么？
@@ -567,7 +568,7 @@ B | A \sim \mathcal{N}(\mu_B + \Sigma_{BA} \Sigma_{AA}^{-1}(A - \mu_A), \Sigma_{
 </p>
 
 <p>
-但是, 我们可以发现, 其实高斯过程的思考路径和过往我们对神经网络所对应的学习一个拟合过程的理解其实是格格不入的. 首先, 在以上分析中, 我们可以惊讶地发现: 模型所学习的映射的输出, 也就是\(y\), 竟然对预测的不确定性毫无影响! 考虑一个极端的例子: 一个恶意的攻击者替换掉了训练数据集中所有的训练样本所对应的标签值, 然后我们仍然傻傻使用这个训练集通过高斯过程或者神经网络或者其他机器学习方法构建了一个模型. 当我们在一个测试集上使用该模型进行推理时, 高斯过程告诉我们: 1) 由于训练集标签的修改,我们固然知道我们的预测结果的数学期望将会是这群修改之后的标签的一个加权的投票结果-&#x2014;它确确实实远远偏离了正确的预测期望, <b>但是 2) 我们对有多大把握保证所预测的结果是正确的 (即概率论与数理统计中的 <i>置信度</i> )这个事情其实和过去完全没有区别</b>. 换句话说: 高斯过程试图表达: <b>机器学习不是在输入数据空间与输出空间之间学习去搭建一个桥梁这么简单, 高斯过程试图说明: 输入数据的地位天生地就是同输出数据的地位不对等的, 当我们充分相信我们的核函数的时候, 我们仅仅通过输入数据就可以影响从训练到推理这样一个条件分布(贝叶斯)的所有关键参数,而输出的标签仅仅会对该分布的数学期望产生一个简单的线性映射,而不会对其不确定性产生任何影响.</b>
+但是, 我们可以发现, 其实高斯过程的思考路径和过往我们对神经网络所对应的学习一个拟合过程的理解其实是格格不入的. 首先, 在以上分析中, 我们可以惊讶地发现: 模型所学习的映射的输出, 也就是\(y\), 竟然对预测的不确定性毫无影响! 考虑一个极端的例子: 一个恶意的攻击者替换掉了训练数据集中所有的训练样本所对应的标签值, 然后我们仍然傻傻使用这个训练集通过高斯过程或者神经网络或者其他机器学习方法构建了一个模型. 当我们在一个测试集上使用该模型进行推理时, 高斯过程告诉我们: 1) 由于训练集标签的修改,我们固然知道我们的预测结果的数学期望将会是这群修改之后的标签的一个加权的投票结果-&mdash;它确确实实远远偏离了正确的预测期望, <b>但是 2) 我们对有多大把握保证所预测的结果是正确的 (即概率论与数理统计中的 <i>置信度</i> )这个事情其实和过去完全没有区别</b>. 换句话说: 高斯过程试图表达: <b>机器学习不是在输入数据空间与输出空间之间学习去搭建一个桥梁这么简单, 高斯过程试图说明: 输入数据的地位天生地就是同输出数据的地位不对等的, 当我们充分相信我们的核函数的时候, 我们仅仅通过输入数据就可以影响从训练到推理这样一个条件分布(贝叶斯)的所有关键参数,而输出的标签仅仅会对该分布的数学期望产生一个简单的线性映射,而不会对其不确定性产生任何影响.</b>
 </p>
 
 <p>
@@ -575,8 +576,8 @@ B | A \sim \mathcal{N}(\mu_B + \Sigma_{BA} \Sigma_{AA}^{-1}(A - \mu_A), \Sigma_{
 </p>
 </div>
 </div>
-<div id="outline-container-org624d1e5" class="outline-3">
-<h3 id="org624d1e5"><span class="section-number-3">2.3.</span> Neural Network Guassian Process (NNGP) 基于中心极限定理推导得到"无限宽神经网络等同于高斯过程"</h3>
+<div id="outline-container-orgfd42656" class="outline-3">
+<h3 id="orgfd42656"><span class="section-number-3">2.3.</span> Neural Network Guassian Process (NNGP) 基于中心极限定理推导得到"无限宽神经网络等同于高斯过程"</h3>
 <div class="outline-text-3" id="text-2-3">
 <p>
 参考论文: Deep Neural Networks as Gaussian Processes (ICLR'18)
@@ -644,7 +645,7 @@ f(X)=K^{l}(X, X^{r})\cdot \mathbf{r}
 </p>
 
 
-<div id="org3787dd4" class="figure">
+<div id="org533e944" class="figure">
 <p><img src="./images/screenshot_20240910_193359.png" alt="screenshot_20240910_193359.png">
 </p>
 </div>
@@ -654,7 +655,7 @@ f(X)=K^{l}(X, X^{r})\cdot \mathbf{r}
 </p>
 
 
-<div id="org20fe7a3" class="figure">
+<div id="orgb8d0820" class="figure">
 <p><img src="./images/screenshot_20240910_193541.png" alt="screenshot_20240910_193541.png">
 </p>
 </div>
@@ -677,8 +678,8 @@ f(X)=K^{l}(X, X^{r})\cdot \mathbf{r}
 </ol>
 </div>
 </div>
-<div id="outline-container-org7d52459" class="outline-3">
-<h3 id="org7d52459"><span class="section-number-3">2.4.</span> 总结</h3>
+<div id="outline-container-orgd03113a" class="outline-3">
+<h3 id="orgd03113a"><span class="section-number-3">2.4.</span> 总结</h3>
 <div class="outline-text-3" id="text-2-4">
 <p>
 现在我们或许已经对高斯过程有了一个直观的理解. 我们知道协方差矩阵描述的是随机变量之间的相关性, 且这种相关性可以通过设计核函数得到更合理的表达. 我们知道高斯过程本质上是对一组随机变量所对应的标签的分布的建模, 在这种基于条件分布的建模中, 我们可以通过先验分布的随机变量的相关性与所预测的随机变量与这些先验分布的随机变量的相关性来刻画所对应标签分布的期望值、确定程度、以及这些随机变量之间的相关性。 最后，我们意识到由于中心极限定理的作用，无穷宽的神经网络可以被看作是一个高斯过程，其中该高斯过程的核函数可以通过激活函数与该层之前的神经网络进行表达。
@@ -690,15 +691,15 @@ f(X)=K^{l}(X, X^{r})\cdot \mathbf{r}
 </div>
 </div>
 </div>
-<div id="outline-container-org293eb07" class="outline-2">
-<h2 id="org293eb07"><span class="section-number-2">3.</span> Neural Tangent Kernel</h2>
+<div id="outline-container-org44852f1" class="outline-2">
+<h2 id="org44852f1"><span class="section-number-2">3.</span> Neural Tangent Kernel</h2>
 <div class="outline-text-2" id="text-3">
 <p>
 为了解决上一小节最后所提出的问题，NTK及相关的探索出现了。本部分将首先介绍一下NTK是什么，然后介绍NTK的结论，最后给出一些使用NTK的方式的介绍。
 </p>
 </div>
-<div id="outline-container-org6e8de9e" class="outline-3">
-<h3 id="org6e8de9e"><span class="section-number-3">3.1.</span> 一些泛函分析的内容</h3>
+<div id="outline-container-org40d6258" class="outline-3">
+<h3 id="org40d6258"><span class="section-number-3">3.1.</span> 一些泛函分析的内容</h3>
 <div class="outline-text-3" id="text-3-1">
 <p>
 NTK的论文是基于泛函分析的理论去写的。如果你只是追求了解NTK的大概，那么没有必要阅读这篇笔记。这篇笔记的目标是看完之后能够让人很容易地看懂NTK的论文，并使用类似的语言完成自己的任务。所以这里继续插入一些数学基础知识。
@@ -754,8 +755,8 @@ NTK的论文是基于泛函分析的理论去写的。如果你只是追求了�
 </p>
 </div>
 </div>
-<div id="outline-container-org0e71d10" class="outline-3">
-<h3 id="org0e71d10"><span class="section-number-3">3.2.</span> Neural Tangent Kernel是什么： 从一个偏导开始说起</h3>
+<div id="outline-container-orgdb8b6b5" class="outline-3">
+<h3 id="orgdb8b6b5"><span class="section-number-3">3.2.</span> Neural Tangent Kernel是什么： 从一个偏导开始说起</h3>
 <div class="outline-text-3" id="text-3-2">
 <p>
 首先考虑函数空间 \(\mathcal{F}\) 中的一个函数 \(f(x)\), 考虑它随着训练step \(t\) 的变化所产生的变化，即 微分\(\partial_{t} f(t)=-\nabla_{K}C|_{f(t)}\)。我们可以注意到，这样的一种变化同两个自变量相关：训练过程（引起参数变化），以及神经网络的输入（引起输出变化）。从第二个自变量的角度，该微分仍然属于函数空间，因此仍然可以用上一小节所描述的映射 \(\Phi_{K}(\partial^{in}_{f}C|_{f_{0}})\) 进行表示，即：该微分仍然可以看作是以“损失函数对于模型参数的微分 \(\partial^{in}_{f}C|_{f_{0}}\)”这样一个属于函数空间对偶空间的双线性形式为输入、基于一个核函数、最终所映射得到的有关于原函数的参数变化的这样一个函数。
@@ -799,7 +800,7 @@ NTK的论文是基于泛函分析的理论去写的。如果你只是追求了�
 </p>
 
 
-<div id="org6a0b3b2" class="figure">
+<div id="org4771496" class="figure">
 <p><img src="./images/screenshot_20240912_190958.png" alt="screenshot_20240912_190958.png">
 </p>
 </div>
@@ -809,7 +810,7 @@ NTK的论文是基于泛函分析的理论去写的。如果你只是追求了�
 </p>
 
 
-<div id="orgaecf2dd" class="figure">
+<div id="org65c8b41" class="figure">
 <p><img src="./images/screenshot_20240912_191312.png" alt="screenshot_20240912_191312.png">
 </p>
 </div>
@@ -819,7 +820,7 @@ NTK的论文是基于泛函分析的理论去写的。如果你只是追求了�
 </p>
 
 
-<div id="org1599e82" class="figure">
+<div id="orgd5a54b9" class="figure">
 <p><img src="./images/screenshot_20240912_191636.png" alt="screenshot_20240912_191636.png">
 </p>
 </div>
@@ -833,8 +834,8 @@ NTK的论文是基于泛函分析的理论去写的。如果你只是追求了�
 </p>
 </div>
 </div>
-<div id="outline-container-orgd2eacf7" class="outline-3">
-<h3 id="orgd2eacf7"><span class="section-number-3">3.3.</span> 有关NTK的两个结论与衍生出的问题</h3>
+<div id="outline-container-org78ce886" class="outline-3">
+<h3 id="org78ce886"><span class="section-number-3">3.3.</span> 有关NTK的两个结论与衍生出的问题</h3>
 <div class="outline-text-3" id="text-3-3">
 <p>
 NTK这篇论文提供了两个通用性的理论。此处先把理论挂上来，然后逐一介绍和证明。
@@ -844,21 +845,21 @@ NTK这篇论文提供了两个通用性的理论。此处先把理论挂上来�
 <li>在神经网络进行参数更新的过程中，核函数保持不变。</li>
 </ol>
 </div>
-<div id="outline-container-org123ccf7" class="outline-4">
-<h4 id="org123ccf7"><span class="section-number-4">3.3.1.</span> 关于NTK的非随机性</h4>
+<div id="outline-container-org9143292" class="outline-4">
+<h4 id="org9143292"><span class="section-number-4">3.3.1.</span> 关于NTK的非随机性</h4>
 <div class="outline-text-4" id="text-3-3-1">
 <p>
 先贴证明表示尊重：
 </p>
 
 
-<div id="org0a94c3a" class="figure">
+<div id="orgb3043fa" class="figure">
 <p><img src="./images/screenshot_20240912_195012.png" alt="screenshot_20240912_195012.png">
 </p>
 </div>
 
 
-<div id="orgb0e4a54" class="figure">
+<div id="orga550955" class="figure">
 <p><img src="./images/screenshot_20240912_195028.png" alt="screenshot_20240912_195028.png">
 </p>
 </div>
@@ -891,7 +892,7 @@ Lilian的证明我也有些没有完全看懂： 红蓝绿的部分作者似乎�
 </p>
 
 
-<div id="orge4150df" class="figure">
+<div id="org04a5e93" class="figure">
 <p><img src="./images/screenshot_20240912_201649.png" alt="screenshot_20240912_201649.png">
 </p>
 </div>
@@ -910,7 +911,7 @@ Lilian的证明我也有些没有完全看懂： 红蓝绿的部分作者似乎�
 </p>
 
 
-<div id="org077d766" class="figure">
+<div id="org163fa8a" class="figure">
 <p><img src="./images/screenshot_20240912_203545.png" alt="screenshot_20240912_203545.png">
 </p>
 </div>
@@ -920,7 +921,7 @@ Lilian的证明我也有些没有完全看懂： 红蓝绿的部分作者似乎�
 </p>
 
 
-<div id="orgfcdce56" class="figure">
+<div id="orga65dee7" class="figure">
 <p><img src="./images/screenshot_20240912_203738.png" alt="screenshot_20240912_203738.png">
 </p>
 </div>
@@ -930,15 +931,15 @@ Lilian的证明我也有些没有完全看懂： 红蓝绿的部分作者似乎�
 </p>
 </div>
 </div>
-<div id="outline-container-org18f3e76" class="outline-4">
-<h4 id="org18f3e76"><span class="section-number-4">3.3.2.</span> 关于NTK在训练过程中的不变性</h4>
+<div id="outline-container-orgc1a81db" class="outline-4">
+<h4 id="orgc1a81db"><span class="section-number-4">3.3.2.</span> 关于NTK在训练过程中的不变性</h4>
 <div class="outline-text-4" id="text-3-3-2">
 <p>
 有关于这个定理的详细描述如下：
 </p>
 
 
-<div id="orgafae226" class="figure">
+<div id="org1a306f5" class="figure">
 <p><img src="./images/screenshot_20240912_204713.png" alt="screenshot_20240912_204713.png">
 </p>
 </div>
@@ -949,25 +950,25 @@ Lilian的证明我也有些没有完全看懂： 红蓝绿的部分作者似乎�
 </p>
 
 
-<div id="orgb68fd67" class="figure">
+<div id="org6f9e5da" class="figure">
 <p><img src="./images/screenshot_20240912_213909.png" alt="screenshot_20240912_213909.png">
 </p>
 </div>
 
 
-<div id="org3b53887" class="figure">
+<div id="orge87cc87" class="figure">
 <p><img src="./images/screenshot_20240912_213931.png" alt="screenshot_20240912_213931.png">
 </p>
 </div>
 
 
-<div id="orgdd4de70" class="figure">
+<div id="org7d7511e" class="figure">
 <p><img src="./images/screenshot_20240912_213946.png" alt="screenshot_20240912_213946.png">
 </p>
 </div>
 
 
-<div id="orgc925ad5" class="figure">
+<div id="orgffd9a10" class="figure">
 <p><img src="./images/screenshot_20240912_214005.png" alt="screenshot_20240912_214005.png">
 </p>
 </div>
@@ -981,7 +982,7 @@ Lilian的证明我也有些没有完全看懂： 红蓝绿的部分作者似乎�
 </div>
 </div>
 <div id="postamble" class="status">
-<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang (<a href="mailto:zi1415926.liang@connect.polyu.hk">zi1415926.liang@connect.polyu.hk</a>)</span> <span class="date">Create Date: Sat Sep  7 09:29:43 2024</span> <span class="date">Last modified: 2026-05-12 Tue 20:20</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 30.2 (<a href="https://orgmode.org">Org</a> mode 9.7.11)</span> </div>
+<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang (<a href="mailto:zi1415926.liang@connect.polyu.hk">zi1415926.liang@connect.polyu.hk</a>)</span> <span class="date">Create Date: Sat Sep  7 09:29:43 2024</span> <span class="date">Last modified: 2026-05-10 Sun 16:50</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 31.1 (<a href="https://orgmode.org">Org</a> mode 9.8.7)</span> </div>
 </div>
 </body>
 </html>

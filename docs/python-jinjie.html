@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- 2026-05-29 Fri 10:11 -->
+<!-- 2026-11-30 Mon 19:56 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>python进阶使用</title>
@@ -19,25 +19,25 @@
 <h2>Table of Contents</h2>
 <div id="text-table-of-contents" role="doc-toc">
 <ul>
-<li><a href="#org33008ca">1. python标准库进阶</a>
+<li><a href="#org8eb57cd">1. python标准库进阶</a>
 <ul>
-<li><a href="#orgbaf3d76">1.1. 命令行函数: argparse</a></li>
-<li><a href="#orga95a883">1.2. 日志：logging相关</a></li>
-<li><a href="#org75455a2">1.3. 规范参数类型：typing</a></li>
-<li><a href="#org46a827d">1.4. collections：常见的特殊数据结构</a>
+<li><a href="#org2624aa4">1.1. 命令行函数: argparse</a></li>
+<li><a href="#org8981663">1.2. 日志：logging相关</a></li>
+<li><a href="#orga4dc401">1.3. 规范参数类型：typing</a></li>
+<li><a href="#orgd091887">1.4. collections：常见的特殊数据结构</a>
 <ul>
-<li><a href="#orgf1a826a">1.4.1. Counter</a></li>
-<li><a href="#org472ca97">1.4.2. defaultdict</a></li>
-<li><a href="#org606679c">1.4.3. OrderedDict</a></li>
+<li><a href="#orgf797509">1.4.1. Counter</a></li>
+<li><a href="#org19ab9a2">1.4.2. defaultdict</a></li>
+<li><a href="#orge7739a9">1.4.3. OrderedDict</a></li>
 </ul>
 </li>
-<li><a href="#orgc61430d">1.5. 我真的理解了正则匹配嘛？re</a></li>
+<li><a href="#org4556c5d">1.5. 我真的理解了正则匹配嘛？re</a></li>
 </ul>
 </li>
-<li><a href="#orge58e8cb">2. python特殊用法</a>
+<li><a href="#org6f99eb2">2. python特殊用法</a>
 <ul>
-<li><a href="#orgeee1bf1">2.1. f-string: 格式化字符串</a></li>
-<li><a href="#orgcdffe42">2.2. \*args与\**kwargs</a></li>
+<li><a href="#org6e77b90">2.1. f-string: 格式化字符串</a></li>
+<li><a href="#org4fd0ef9">2.2. \*args与\**kwargs</a></li>
 </ul>
 </li>
 </ul>
@@ -46,38 +46,38 @@
 <p>
 自大四上学期使用python炼丹开始计算，笔者使用python已经两年了。目前自以为对python的使用十分纯熟，但在阅读他们代码时，仍然发现很多地方是自己从未用过的，因而总结如下，作为针对笔者自己的进阶指南。希望能够通过这种方式对python本身和其标准库的使用更进一层楼。
 </p>
-<div id="outline-container-org33008ca" class="outline-2">
-<h2 id="org33008ca"><span class="section-number-2">1.</span> python标准库进阶</h2>
+<div id="outline-container-org8eb57cd" class="outline-2">
+<h2 id="org8eb57cd"><span class="section-number-2">1.</span> python标准库进阶</h2>
 <div class="outline-text-2" id="text-1">
 </div>
-<div id="outline-container-orgbaf3d76" class="outline-3">
-<h3 id="orgbaf3d76"><span class="section-number-3">1.1.</span> 命令行函数: argparse</h3>
+<div id="outline-container-org2624aa4" class="outline-3">
+<h3 id="org2624aa4"><span class="section-number-3">1.1.</span> 命令行函数: argparse</h3>
 <div class="outline-text-3" id="text-1-1">
 <p>
 可以通过传递参数的名字来告诉文件我在传递哪个参数，模拟C程序的命令行效果。示例如下：
 </p>
 <div class="org-src-container">
-<pre class="src src-python">     <span style="color: #8ca391;">## </span><span style="color: #8ca391; font-style: italic;">init argparse for better application.
-</span>     <span style="color: #8ca391;"># </span><span style="color: #8ca391; font-style: italic;">you should finally edit this function for better use
-</span>     <span style="color: #c770ff; font-weight: bold;">def</span> <span style="color: #24f6d9;">setup_train_args</span><span style="color: #24f6d9;">()</span>:
+<pre class="src src-python"><code>     <span style="color: #697282;">## </span><span style="color: #9AA2B1; font-style: italic;">init argparse for better application.
+</span>     <span style="color: #697282;"># </span><span style="color: #9AA2B1; font-style: italic;">you should finally edit this function for better use
+</span>     <span style="color: #B49ADD;">def</span> <span style="color: #79B8D1;">setup_train_args</span><span style="color: #82A7E8;">()</span>:
 
-         <span style="color: #62ff94;">parser</span> <span style="color: #24f6d9;">=</span> argparse.ArgumentParser<span style="color: #24f6d9;">()</span>
-         <span style="color: #8ca391;">## </span><span style="color: #8ca391; font-style: italic;">this line is for logging, please do not delete it.
-</span>         parser.add_argument<span style="color: #24f6d9;">(</span><span style="color: #1cc24b;">'--save_log_path'</span>, default<span style="color: #24f6d9;">=</span><span style="color: #1cc24b;">'./running_results.log'</span>,
-                             <span style="color: #30b3ff;">type</span><span style="color: #24f6d9;">=</span><span style="color: #30b3ff;">str</span>, required<span style="color: #24f6d9;">=</span><span style="color: #ffa83d;">False</span><span style="color: #24f6d9;">)</span>
+         <span style="color: #D6D9E0;">parser</span> <span style="color: #9AA2B1;">=</span> argparse.ArgumentParser<span style="color: #82A7E8;">()</span>
+         <span style="color: #697282;">## </span><span style="color: #9AA2B1; font-style: italic;">this line is for logging, please do not delete it.
+</span>         parser.add_argument<span style="color: #82A7E8;">(</span><span style="color: #8FBE83;">'--save_log_path'</span>, default<span style="color: #9AA2B1;">=</span><span style="color: #8FBE83;">'./running_results.log'</span>,
+                             <span style="color: #79B8D1;">type</span><span style="color: #9AA2B1;">=</span><span style="color: #79B8D1;">str</span>, required<span style="color: #9AA2B1;">=</span><span style="color: #D5A06B;">False</span><span style="color: #82A7E8;">)</span>
 
-         <span style="color: #8ca391;">### </span><span style="color: #8ca391; font-style: italic;">you can change, comment or delete blew sections.
-</span>         parser.add_argument<span style="color: #24f6d9;">(</span><span style="color: #1cc24b;">"--max_seq_length"</span>, default<span style="color: #24f6d9;">=</span>64,
-                             <span style="color: #30b3ff;">type</span><span style="color: #24f6d9;">=</span><span style="color: #30b3ff;">int</span>, required<span style="color: #24f6d9;">=</span><span style="color: #ffa83d;">False</span>, <span style="color: #30b3ff;">help</span><span style="color: #24f6d9;">=</span><span style="color: #1cc24b;">"max sequence length"</span><span style="color: #24f6d9;">)</span>
-         parser.add_argument<span style="color: #24f6d9;">(</span><span style="color: #1cc24b;">'--cuda_num'</span>, default<span style="color: #24f6d9;">=</span><span style="color: #1cc24b;">'6'</span>, <span style="color: #30b3ff;">type</span><span style="color: #24f6d9;">=</span><span style="color: #30b3ff;">str</span>, required<span style="color: #24f6d9;">=</span><span style="color: #ffa83d;">False</span><span style="color: #24f6d9;">)</span>
-         parser.add_argument<span style="color: #24f6d9;">(</span><span style="color: #1cc24b;">'--fraction'</span>, default<span style="color: #24f6d9;">=</span><span style="color: #1cc24b;">'0.5'</span>,
-                             <span style="color: #30b3ff;">type</span><span style="color: #24f6d9;">=</span><span style="color: #30b3ff;">float</span>, required<span style="color: #24f6d9;">=</span><span style="color: #ffa83d;">False</span><span style="color: #24f6d9;">)</span>
-         parser.add_argument<span style="color: #24f6d9;">(</span><span style="color: #1cc24b;">'--no_cuda'</span>, action<span style="color: #24f6d9;">=</span><span style="color: #1cc24b;">'store_true'</span><span style="color: #24f6d9;">)</span>
+         <span style="color: #697282;">### </span><span style="color: #9AA2B1; font-style: italic;">you can change, comment or delete blew sections.
+</span>         parser.add_argument<span style="color: #82A7E8;">(</span><span style="color: #8FBE83;">"--max_seq_length"</span>, default<span style="color: #9AA2B1;">=</span>64,
+                             <span style="color: #79B8D1;">type</span><span style="color: #9AA2B1;">=</span><span style="color: #79B8D1;">int</span>, required<span style="color: #9AA2B1;">=</span><span style="color: #D5A06B;">False</span>, <span style="color: #79B8D1;">help</span><span style="color: #9AA2B1;">=</span><span style="color: #8FBE83;">"max sequence length"</span><span style="color: #82A7E8;">)</span>
+         parser.add_argument<span style="color: #82A7E8;">(</span><span style="color: #8FBE83;">'--cuda_num'</span>, default<span style="color: #9AA2B1;">=</span><span style="color: #8FBE83;">'6'</span>, <span style="color: #79B8D1;">type</span><span style="color: #9AA2B1;">=</span><span style="color: #79B8D1;">str</span>, required<span style="color: #9AA2B1;">=</span><span style="color: #D5A06B;">False</span><span style="color: #82A7E8;">)</span>
+         parser.add_argument<span style="color: #82A7E8;">(</span><span style="color: #8FBE83;">'--fraction'</span>, default<span style="color: #9AA2B1;">=</span><span style="color: #8FBE83;">'0.5'</span>,
+                             <span style="color: #79B8D1;">type</span><span style="color: #9AA2B1;">=</span><span style="color: #79B8D1;">float</span>, required<span style="color: #9AA2B1;">=</span><span style="color: #D5A06B;">False</span><span style="color: #82A7E8;">)</span>
+         parser.add_argument<span style="color: #82A7E8;">(</span><span style="color: #8FBE83;">'--no_cuda'</span>, action<span style="color: #9AA2B1;">=</span><span style="color: #8FBE83;">'store_true'</span><span style="color: #82A7E8;">)</span>
 
-         <span style="color: #c770ff; font-weight: bold;">return</span> parser.parse_args<span style="color: #24f6d9;">()</span>
+         <span style="color: #B49ADD;">return</span> parser.parse_args<span style="color: #82A7E8;">()</span>
 
-<span style="color: #62ff94;">args</span><span style="color: #24f6d9;">=</span>setup_train_args<span style="color: #24f6d9;">()</span>
-</pre>
+<span style="color: #D6D9E0;">args</span><span style="color: #9AA2B1;">=</span>setup_train_args<span style="color: #82A7E8;">()</span>
+</code></pre>
 </div>
 <p>
 基本数据类型的使用，基本的参数都在示例之中了。
@@ -88,8 +88,8 @@
 </p>
 </div>
 </div>
-<div id="outline-container-orga95a883" class="outline-3">
-<h3 id="orga95a883"><span class="section-number-3">1.2.</span> 日志：logging相关</h3>
+<div id="outline-container-org8981663" class="outline-3">
+<h3 id="org8981663"><span class="section-number-3">1.2.</span> 日志：logging相关</h3>
 <div class="outline-text-3" id="text-1-2">
 <p>
 logging的功能比print稍微复杂一些，当然好处就是看起来更不错了，同时流输出到文件中也更加稳定，如果忍不住用print，可以 <code>print\=logger.info</code> alias一下。。。当然我目前还是很喜欢print来debug。
@@ -99,73 +99,73 @@ logging的功能比print稍微复杂一些，当然好处就是看起来更不�
 我自己写了一个万能logging配置，如下：
 </p>
 <div class="org-src-container">
-<pre class="src src-python"><span style="color: #c770ff; font-weight: bold;">global</span> logger
+<pre class="src src-python"><code><span style="color: #B49ADD;">global</span> logger
 
 
-<span style="color: #8ca391;">## </span><span style="color: #8ca391; font-style: italic;">config logging formatter.
-</span><span style="color: #c770ff; font-weight: bold;">class</span> <span style="color: #e6ff57;">CustomFormatter</span><span style="color: #24f6d9;">(</span>logging.Formatter<span style="color: #24f6d9;">)</span>:
-         <span style="color: #62ff94;">grey</span> <span style="color: #24f6d9;">=</span> <span style="color: #1cc24b;">"</span><span style="color: #ffa83d;">\x1b</span><span style="color: #1cc24b;">[0;37m"</span>
-         <span style="color: #62ff94;">green</span> <span style="color: #24f6d9;">=</span> <span style="color: #1cc24b;">"</span><span style="color: #ffa83d;">\x1b</span><span style="color: #1cc24b;">[1;32m"</span>
-         <span style="color: #62ff94;">yellow</span> <span style="color: #24f6d9;">=</span> <span style="color: #1cc24b;">"</span><span style="color: #ffa83d;">\x1b</span><span style="color: #1cc24b;">[1;33m"</span>
-         <span style="color: #62ff94;">red</span> <span style="color: #24f6d9;">=</span> <span style="color: #1cc24b;">"</span><span style="color: #ffa83d;">\x1b</span><span style="color: #1cc24b;">[1;31m"</span>
-         <span style="color: #62ff94;">purple</span> <span style="color: #24f6d9;">=</span> <span style="color: #1cc24b;">"</span><span style="color: #ffa83d;">\x1b</span><span style="color: #1cc24b;">[1;35m"</span>
-         <span style="color: #62ff94;">blue</span> <span style="color: #24f6d9;">=</span> <span style="color: #1cc24b;">"</span><span style="color: #ffa83d;">\x1b</span><span style="color: #1cc24b;">[1;34m"</span>
-         <span style="color: #62ff94;">light_blue</span> <span style="color: #24f6d9;">=</span> <span style="color: #1cc24b;">"</span><span style="color: #ffa83d;">\x1b</span><span style="color: #1cc24b;">[1;36m"</span>
-         <span style="color: #62ff94;">reset</span> <span style="color: #24f6d9;">=</span> <span style="color: #1cc24b;">"</span><span style="color: #ffa83d;">\x1b</span><span style="color: #1cc24b;">[0m"</span>
-         <span style="color: #62ff94;">blink_red</span> <span style="color: #24f6d9;">=</span> <span style="color: #1cc24b;">"</span><span style="color: #ffa83d;">\x1b</span><span style="color: #1cc24b;">[5m</span><span style="color: #ffa83d;">\x1b</span><span style="color: #1cc24b;">[1;31m"</span>
+<span style="color: #697282;">## </span><span style="color: #9AA2B1; font-style: italic;">config logging formatter.
+</span><span style="color: #B49ADD;">class</span> <span style="color: #D8BE7B;">CustomFormatter</span><span style="color: #82A7E8;">(</span>logging.Formatter<span style="color: #82A7E8;">)</span>:
+         <span style="color: #D6D9E0;">grey</span> <span style="color: #9AA2B1;">=</span> <span style="color: #8FBE83;">"</span><span style="color: #D5A06B;">\x1b</span><span style="color: #8FBE83;">[0;37m"</span>
+         <span style="color: #D6D9E0;">green</span> <span style="color: #9AA2B1;">=</span> <span style="color: #8FBE83;">"</span><span style="color: #D5A06B;">\x1b</span><span style="color: #8FBE83;">[1;32m"</span>
+         <span style="color: #D6D9E0;">yellow</span> <span style="color: #9AA2B1;">=</span> <span style="color: #8FBE83;">"</span><span style="color: #D5A06B;">\x1b</span><span style="color: #8FBE83;">[1;33m"</span>
+         <span style="color: #D6D9E0;">red</span> <span style="color: #9AA2B1;">=</span> <span style="color: #8FBE83;">"</span><span style="color: #D5A06B;">\x1b</span><span style="color: #8FBE83;">[1;31m"</span>
+         <span style="color: #D6D9E0;">purple</span> <span style="color: #9AA2B1;">=</span> <span style="color: #8FBE83;">"</span><span style="color: #D5A06B;">\x1b</span><span style="color: #8FBE83;">[1;35m"</span>
+         <span style="color: #D6D9E0;">blue</span> <span style="color: #9AA2B1;">=</span> <span style="color: #8FBE83;">"</span><span style="color: #D5A06B;">\x1b</span><span style="color: #8FBE83;">[1;34m"</span>
+         <span style="color: #D6D9E0;">light_blue</span> <span style="color: #9AA2B1;">=</span> <span style="color: #8FBE83;">"</span><span style="color: #D5A06B;">\x1b</span><span style="color: #8FBE83;">[1;36m"</span>
+         <span style="color: #D6D9E0;">reset</span> <span style="color: #9AA2B1;">=</span> <span style="color: #8FBE83;">"</span><span style="color: #D5A06B;">\x1b</span><span style="color: #8FBE83;">[0m"</span>
+         <span style="color: #D6D9E0;">blink_red</span> <span style="color: #9AA2B1;">=</span> <span style="color: #8FBE83;">"</span><span style="color: #D5A06B;">\x1b</span><span style="color: #8FBE83;">[5m</span><span style="color: #D5A06B;">\x1b</span><span style="color: #8FBE83;">[1;31m"</span>
 
-         <span style="color: #30b3ff;">format</span> <span style="color: #24f6d9;">=</span> <span style="color: #1cc24b;">"%(asctime)s - %(name)s - %(levelname)s - %(message)s (%(filename)s:%(lineno)d)"</span>
-         <span style="color: #62ff94;">FORMATS</span> <span style="color: #24f6d9;">=</span> <span style="color: #24f6d9;">{</span>
-             logging.DEBUG: purple <span style="color: #24f6d9;">+</span> <span style="color: #30b3ff;">format</span> <span style="color: #24f6d9;">+</span> reset,
-             logging.INFO: green <span style="color: #24f6d9;">+</span> <span style="color: #30b3ff;">format</span> <span style="color: #24f6d9;">+</span> reset,
-             logging.WARNING: yellow <span style="color: #24f6d9;">+</span> <span style="color: #30b3ff;">format</span> <span style="color: #24f6d9;">+</span> reset,
-             logging.ERROR: red <span style="color: #24f6d9;">+</span> <span style="color: #30b3ff;">format</span> <span style="color: #24f6d9;">+</span> reset,
-             logging.CRITICAL: blink_red <span style="color: #24f6d9;">+</span> <span style="color: #30b3ff;">format</span> <span style="color: #24f6d9;">+</span> reset
-         <span style="color: #24f6d9;">}</span>
+         <span style="color: #79B8D1;">format</span> <span style="color: #9AA2B1;">=</span> <span style="color: #8FBE83;">"%(asctime)s - %(name)s - %(levelname)s - %(message)s (%(filename)s:%(lineno)d)"</span>
+         <span style="color: #D6D9E0;">FORMATS</span> <span style="color: #9AA2B1;">=</span> <span style="color: #82A7E8;">{</span>
+             logging.DEBUG: purple <span style="color: #9AA2B1;">+</span> <span style="color: #79B8D1;">format</span> <span style="color: #9AA2B1;">+</span> reset,
+             logging.INFO: green <span style="color: #9AA2B1;">+</span> <span style="color: #79B8D1;">format</span> <span style="color: #9AA2B1;">+</span> reset,
+             logging.WARNING: yellow <span style="color: #9AA2B1;">+</span> <span style="color: #79B8D1;">format</span> <span style="color: #9AA2B1;">+</span> reset,
+             logging.ERROR: red <span style="color: #9AA2B1;">+</span> <span style="color: #79B8D1;">format</span> <span style="color: #9AA2B1;">+</span> reset,
+             logging.CRITICAL: blink_red <span style="color: #9AA2B1;">+</span> <span style="color: #79B8D1;">format</span> <span style="color: #9AA2B1;">+</span> reset
+         <span style="color: #82A7E8;">}</span>
 
-         <span style="color: #c770ff; font-weight: bold;">def</span> <span style="color: #24f6d9;">format</span><span style="color: #24f6d9;">(</span><span style="color: #c770ff; font-weight: bold;">self</span>, record<span style="color: #24f6d9;">)</span>:
-             <span style="color: #62ff94;">log_fmt</span> <span style="color: #24f6d9;">=</span> <span style="color: #c770ff; font-weight: bold;">self</span>.FORMATS.get<span style="color: #24f6d9;">(</span>record.levelno<span style="color: #24f6d9;">)</span>
-             <span style="color: #62ff94;">formatter</span> <span style="color: #24f6d9;">=</span> logging.Formatter<span style="color: #24f6d9;">(</span>log_fmt<span style="color: #24f6d9;">)</span>
-             <span style="color: #c770ff; font-weight: bold;">return</span> formatter.<span style="color: #30b3ff;">format</span><span style="color: #24f6d9;">(</span>record<span style="color: #24f6d9;">)</span>
+         <span style="color: #B49ADD;">def</span> <span style="color: #79B8D1;">format</span><span style="color: #82A7E8;">(</span><span style="color: #B49ADD;">self</span>, record<span style="color: #82A7E8;">)</span>:
+             <span style="color: #D6D9E0;">log_fmt</span> <span style="color: #9AA2B1;">=</span> <span style="color: #B49ADD;">self</span>.FORMATS.get<span style="color: #82A7E8;">(</span>record.levelno<span style="color: #82A7E8;">)</span>
+             <span style="color: #D6D9E0;">formatter</span> <span style="color: #9AA2B1;">=</span> logging.Formatter<span style="color: #82A7E8;">(</span>log_fmt<span style="color: #82A7E8;">)</span>
+             <span style="color: #B49ADD;">return</span> formatter.<span style="color: #79B8D1;">format</span><span style="color: #82A7E8;">(</span>record<span style="color: #82A7E8;">)</span>
 
-<span style="color: #8ca391;">## </span><span style="color: #8ca391; font-style: italic;">generate logger
-</span><span style="color: #c770ff; font-weight: bold;">def</span> <span style="color: #24f6d9;">_create_logger</span><span style="color: #24f6d9;">(</span>args<span style="color: #24f6d9;">)</span>:
-
-
-         <span style="color: #62ff94;">logger</span> <span style="color: #24f6d9;">=</span> logging.getLogger<span style="color: #24f6d9;">(</span><span style="color: #30b3ff;">__name__</span><span style="color: #24f6d9;">)</span>
-         logger.setLevel<span style="color: #24f6d9;">(</span>logging.INFO<span style="color: #24f6d9;">)</span>
-
-         <span style="color: #8ca391;"># </span><span style="color: #8ca391; font-style: italic;">formatter = logging.Formatter(
-</span>         <span style="color: #8ca391;">#     </span><span style="color: #8ca391; font-style: italic;">'%(asctime)s - %(levelname)s - %(message)s')
-</span>         <span style="color: #62ff94;">formatter</span><span style="color: #24f6d9;">=</span>CustomFormatter<span style="color: #24f6d9;">()</span>
-
-         <span style="color: #8ca391;"># </span><span style="color: #8ca391; font-style: italic;">construct a handle for file logs.
-</span>         <span style="color: #62ff94;">file_handler</span> <span style="color: #24f6d9;">=</span> logging.FileHandler<span style="color: #24f6d9;">(</span>
-             filename<span style="color: #24f6d9;">=</span>args.save_log_path<span style="color: #24f6d9;">)</span>
-         file_handler.setFormatter<span style="color: #24f6d9;">(</span>formatter<span style="color: #24f6d9;">)</span>
-         file_handler.setLevel<span style="color: #24f6d9;">(</span>logging.INFO<span style="color: #24f6d9;">)</span>
-         logger.addHandler<span style="color: #24f6d9;">(</span>file_handler<span style="color: #24f6d9;">)</span>
-
-         <span style="color: #8ca391;"># </span><span style="color: #8ca391; font-style: italic;">construct a handle for console logs.
-</span>         <span style="color: #62ff94;">console</span> <span style="color: #24f6d9;">=</span> logging.StreamHandler<span style="color: #24f6d9;">()</span>
-         console.setLevel<span style="color: #24f6d9;">(</span>logging.DEBUG<span style="color: #24f6d9;">)</span>
-         console.setFormatter<span style="color: #24f6d9;">(</span>formatter<span style="color: #24f6d9;">)</span>
-         logger.addHandler<span style="color: #24f6d9;">(</span>console<span style="color: #24f6d9;">)</span>
-         <span style="color: #c770ff; font-weight: bold;">return</span> logger
-
-<span style="color: #8ca391;">## </span><span style="color: #8ca391; font-style: italic;">main function
-</span><span style="color: #c770ff; font-weight: bold;">def</span> <span style="color: #24f6d9;">main</span><span style="color: #24f6d9;">()</span>:
-         <span style="color: #62ff94;">args</span><span style="color: #24f6d9;">=</span>setup_train_args<span style="color: #24f6d9;">()</span>
-         <span style="color: #62ff94;">logger</span><span style="color: #24f6d9;">=</span>_create_logger<span style="color: #24f6d9;">(</span>args<span style="color: #24f6d9;">)</span>
-         logger.setLevel<span style="color: #24f6d9;">(</span>logging.DEBUG<span style="color: #24f6d9;">)</span>
+<span style="color: #697282;">## </span><span style="color: #9AA2B1; font-style: italic;">generate logger
+</span><span style="color: #B49ADD;">def</span> <span style="color: #79B8D1;">_create_logger</span><span style="color: #82A7E8;">(</span>args<span style="color: #82A7E8;">)</span>:
 
 
-         logger.info<span style="color: #24f6d9;">(</span><span style="color: #1cc24b;">"aaaaaaaaaaaaaaaa"</span><span style="color: #24f6d9;">)</span>
-         logger.debug<span style="color: #24f6d9;">(</span><span style="color: #1cc24b;">"bbbbbbbbb"</span><span style="color: #24f6d9;">)</span>
-         logger.error<span style="color: #24f6d9;">(</span><span style="color: #1cc24b;">"cccccccccccccc"</span><span style="color: #24f6d9;">)</span>
-         logger.critical<span style="color: #24f6d9;">(</span><span style="color: #1cc24b;">"ddddd"</span><span style="color: #24f6d9;">)</span>
+         <span style="color: #D6D9E0;">logger</span> <span style="color: #9AA2B1;">=</span> logging.getLogger<span style="color: #82A7E8;">(</span><span style="color: #79B8D1;">__name__</span><span style="color: #82A7E8;">)</span>
+         logger.setLevel<span style="color: #82A7E8;">(</span>logging.INFO<span style="color: #82A7E8;">)</span>
 
-</pre>
+         <span style="color: #697282;"># </span><span style="color: #9AA2B1; font-style: italic;">formatter = logging.Formatter(
+</span>         <span style="color: #697282;">#     </span><span style="color: #9AA2B1; font-style: italic;">'%(asctime)s - %(levelname)s - %(message)s')
+</span>         <span style="color: #D6D9E0;">formatter</span><span style="color: #9AA2B1;">=</span>CustomFormatter<span style="color: #82A7E8;">()</span>
+
+         <span style="color: #697282;"># </span><span style="color: #9AA2B1; font-style: italic;">construct a handle for file logs.
+</span>         <span style="color: #D6D9E0;">file_handler</span> <span style="color: #9AA2B1;">=</span> logging.FileHandler<span style="color: #82A7E8;">(</span>
+             filename<span style="color: #9AA2B1;">=</span>args.save_log_path<span style="color: #82A7E8;">)</span>
+         file_handler.setFormatter<span style="color: #82A7E8;">(</span>formatter<span style="color: #82A7E8;">)</span>
+         file_handler.setLevel<span style="color: #82A7E8;">(</span>logging.INFO<span style="color: #82A7E8;">)</span>
+         logger.addHandler<span style="color: #82A7E8;">(</span>file_handler<span style="color: #82A7E8;">)</span>
+
+         <span style="color: #697282;"># </span><span style="color: #9AA2B1; font-style: italic;">construct a handle for console logs.
+</span>         <span style="color: #D6D9E0;">console</span> <span style="color: #9AA2B1;">=</span> logging.StreamHandler<span style="color: #82A7E8;">()</span>
+         console.setLevel<span style="color: #82A7E8;">(</span>logging.DEBUG<span style="color: #82A7E8;">)</span>
+         console.setFormatter<span style="color: #82A7E8;">(</span>formatter<span style="color: #82A7E8;">)</span>
+         logger.addHandler<span style="color: #82A7E8;">(</span>console<span style="color: #82A7E8;">)</span>
+         <span style="color: #B49ADD;">return</span> logger
+
+<span style="color: #697282;">## </span><span style="color: #9AA2B1; font-style: italic;">main function
+</span><span style="color: #B49ADD;">def</span> <span style="color: #79B8D1;">main</span><span style="color: #82A7E8;">()</span>:
+         <span style="color: #D6D9E0;">args</span><span style="color: #9AA2B1;">=</span>setup_train_args<span style="color: #82A7E8;">()</span>
+         <span style="color: #D6D9E0;">logger</span><span style="color: #9AA2B1;">=</span>_create_logger<span style="color: #82A7E8;">(</span>args<span style="color: #82A7E8;">)</span>
+         logger.setLevel<span style="color: #82A7E8;">(</span>logging.DEBUG<span style="color: #82A7E8;">)</span>
+
+
+         logger.info<span style="color: #82A7E8;">(</span><span style="color: #8FBE83;">"aaaaaaaaaaaaaaaa"</span><span style="color: #82A7E8;">)</span>
+         logger.debug<span style="color: #82A7E8;">(</span><span style="color: #8FBE83;">"bbbbbbbbb"</span><span style="color: #82A7E8;">)</span>
+         logger.error<span style="color: #82A7E8;">(</span><span style="color: #8FBE83;">"cccccccccccccc"</span><span style="color: #82A7E8;">)</span>
+         logger.critical<span style="color: #82A7E8;">(</span><span style="color: #8FBE83;">"ddddd"</span><span style="color: #82A7E8;">)</span>
+
+</code></pre>
 </div>
 
 <p>
@@ -173,7 +173,7 @@ logging的功能比print稍微复杂一些，当然好处就是看起来更不�
 </p>
 
 
-<div id="org86bcebb" class="figure">
+<div id="org8882768" class="figure">
 <p><img src="./images/screenshot_20211206_155849.png" alt="screenshot_20211206_155849.png">
 </p>
 </div>
@@ -183,8 +183,8 @@ logging的功能比print稍微复杂一些，当然好处就是看起来更不�
 </p>
 </div>
 </div>
-<div id="outline-container-org75455a2" class="outline-3">
-<h3 id="org75455a2"><span class="section-number-3">1.3.</span> 规范参数类型：typing</h3>
+<div id="outline-container-orga4dc401" class="outline-3">
+<h3 id="orga4dc401"><span class="section-number-3">1.3.</span> 规范参数类型：typing</h3>
 <div class="outline-text-3" id="text-1-3">
 <p>
 python身为动态语言，对类型的要求不是很高。但是，如果试图撰写清晰的、标准的代码，如写一个库，那么对参数类型的刻画是十分必要的。可以通过标准库typing进行解决。
@@ -195,14 +195,14 @@ python身为动态语言，对类型的要求不是很高。但是，如果试�
 </p>
 
 <div class="org-src-container">
-<pre class="src src-python"><span style="color: #c770ff; font-weight: bold;">from</span> typing <span style="color: #c770ff; font-weight: bold;">import</span> Any, Dict, List, Optional, Tuple, Union, overload
+<pre class="src src-python"><code><span style="color: #B49ADD;">from</span> typing <span style="color: #B49ADD;">import</span> Any, Dict, List, Optional, Tuple, Union, overload
 
-<span style="color: #c770ff; font-weight: bold;">def</span> <span style="color: #24f6d9;">prepare_for_tokenization</span><span style="color: #24f6d9;">(</span>text: <span style="color: #30b3ff;">str</span>,
-                                  is_split_into_words: <span style="color: #30b3ff;">bool</span> <span style="color: #24f6d9;">=</span> <span style="color: #ffa83d;">False</span>,
-                                  <span style="color: #24f6d9;">**</span>kwargs<span style="color: #24f6d9;">)</span> <span style="color: #24f6d9;">-&gt;</span> Tuple<span style="color: #24f6d9;">[</span><span style="color: #30b3ff;">str</span>, Dict<span style="color: #c770ff;">[</span><span style="color: #30b3ff;">str</span>, Any<span style="color: #c770ff;">]</span><span style="color: #24f6d9;">]</span>:
+<span style="color: #B49ADD;">def</span> <span style="color: #79B8D1;">prepare_for_tokenization</span><span style="color: #82A7E8;">(</span>text: <span style="color: #79B8D1;">str</span>,
+                                  is_split_into_words: <span style="color: #79B8D1;">bool</span> <span style="color: #9AA2B1;">=</span> <span style="color: #D5A06B;">False</span>,
+                                  <span style="color: #9AA2B1;">**</span>kwargs<span style="color: #82A7E8;">)</span> <span style="color: #9AA2B1;">-&gt;</span> Tuple<span style="color: #82A7E8;">[</span><span style="color: #79B8D1;">str</span>, Dict<span style="color: #B49ADD;">[</span><span style="color: #79B8D1;">str</span>, Any<span style="color: #B49ADD;">]</span><span style="color: #82A7E8;">]</span>:
          blablabla...
 
-</pre>
+</code></pre>
 </div>
 <p>
 我们从中可以清晰地理解其输入参数的类型和返回值是什么。下表总结了一些常用的类型。
@@ -265,15 +265,15 @@ python身为动态语言，对类型的要求不是很高。但是，如果试�
 </p>
 </div>
 </div>
-<div id="outline-container-org46a827d" class="outline-3">
-<h3 id="org46a827d"><span class="section-number-3">1.4.</span> collections：常见的特殊数据结构</h3>
+<div id="outline-container-orgd091887" class="outline-3">
+<h3 id="orgd091887"><span class="section-number-3">1.4.</span> collections：常见的特殊数据结构</h3>
 <div class="outline-text-3" id="text-1-4">
 <p>
 大家已经对dict,list,set,tuple这些东西习以为常了，还有一些稍微高阶的结构，记录如下。
 </p>
 </div>
-<div id="outline-container-orgf1a826a" class="outline-4">
-<h4 id="orgf1a826a"><span class="section-number-4">1.4.1.</span> Counter</h4>
+<div id="outline-container-orgf797509" class="outline-4">
+<h4 id="orgf797509"><span class="section-number-4">1.4.1.</span> Counter</h4>
 <div class="outline-text-4" id="text-1-4-1">
 <p>
 Counter就是计数器，用以统计频率。其输入是一个迭代器对象（如一个列表），输出是一个字典，该字典的key就是迭代器里的值，该字典的value就是该值出现的频率。
@@ -281,13 +281,13 @@ Counter就是计数器，用以统计频率。其输入是一个迭代器对象�
 
 
 <div class="org-src-container">
-<pre class="src src-python"><span style="color: #c770ff; font-weight: bold;">from</span> collections <span style="color: #c770ff; font-weight: bold;">import</span> Counter
+<pre class="src src-python"><code><span style="color: #B49ADD;">from</span> collections <span style="color: #B49ADD;">import</span> Counter
 
-<span style="color: #62ff94;">a</span><span style="color: #24f6d9;">=</span><span style="color: #24f6d9;">[</span>1,1,1,2,2,2,3,3,1,1,2,4,5,6,7,7,7,7,7,7,7,7,7<span style="color: #24f6d9;">]</span>
-<span style="color: #62ff94;">b</span><span style="color: #24f6d9;">=</span>Counter<span style="color: #24f6d9;">(</span>a<span style="color: #24f6d9;">)</span>
-<span style="color: #30b3ff;">print</span><span style="color: #24f6d9;">(</span>f<span style="color: #1cc24b;">"a: </span>{a}<span style="color: #ffa83d;">\n</span><span style="color: #1cc24b;">b: </span>{b}<span style="color: #ffa83d;">\n</span><span style="color: #1cc24b;">"</span><span style="color: #24f6d9;">)</span>
-<span style="color: #c770ff; font-weight: bold;">return</span> <span style="color: #24f6d9;">(</span>f<span style="color: #1cc24b;">"b: </span>{b}<span style="color: #ffa83d;">\n</span><span style="color: #1cc24b;">"</span><span style="color: #24f6d9;">)</span>
-</pre>
+<span style="color: #D6D9E0;">a</span><span style="color: #9AA2B1;">=</span><span style="color: #82A7E8;">[</span>1,1,1,2,2,2,3,3,1,1,2,4,5,6,7,7,7,7,7,7,7,7,7<span style="color: #82A7E8;">]</span>
+<span style="color: #D6D9E0;">b</span><span style="color: #9AA2B1;">=</span>Counter<span style="color: #82A7E8;">(</span>a<span style="color: #82A7E8;">)</span>
+<span style="color: #79B8D1;">print</span><span style="color: #82A7E8;">(</span>f<span style="color: #8FBE83;">"a: </span>{a}<span style="color: #D5A06B;">\n</span><span style="color: #8FBE83;">b: </span>{b}<span style="color: #D5A06B;">\n</span><span style="color: #8FBE83;">"</span><span style="color: #82A7E8;">)</span>
+<span style="color: #B49ADD;">return</span> <span style="color: #82A7E8;">(</span>f<span style="color: #8FBE83;">"b: </span>{b}<span style="color: #D5A06B;">\n</span><span style="color: #8FBE83;">"</span><span style="color: #82A7E8;">)</span>
+</code></pre>
 </div>
 
 <p>
@@ -295,39 +295,39 @@ Counter就是计数器，用以统计频率。其输入是一个迭代器对象�
 </p>
 </div>
 </div>
-<div id="outline-container-org472ca97" class="outline-4">
-<h4 id="org472ca97"><span class="section-number-4">1.4.2.</span> defaultdict</h4>
+<div id="outline-container-org19ab9a2" class="outline-4">
+<h4 id="org19ab9a2"><span class="section-number-4">1.4.2.</span> defaultdict</h4>
 <div class="outline-text-4" id="text-1-4-2">
 <p>
 defualtdict与dict的不同在于，defaultDict对于一个未收录的key，会自动根据初始化defaultDict的函数来初始化这个key的value。如：
 </p>
 
 <div class="org-src-container">
-<pre class="src src-python"><span style="color: #c770ff; font-weight: bold;">from</span> collections <span style="color: #c770ff; font-weight: bold;">import</span> defaultdict
+<pre class="src src-python"><code><span style="color: #B49ADD;">from</span> collections <span style="color: #B49ADD;">import</span> defaultdict
 
-<span style="color: #62ff94;">a</span><span style="color: #24f6d9;">=</span>defaultdict<span style="color: #24f6d9;">(</span><span style="color: #30b3ff;">list</span><span style="color: #24f6d9;">)</span>
-a<span style="color: #24f6d9;">[</span><span style="color: #1cc24b;">"test"</span><span style="color: #24f6d9;">]</span>.append<span style="color: #24f6d9;">(</span><span style="color: #1cc24b;">"test result"</span><span style="color: #24f6d9;">)</span>
+<span style="color: #D6D9E0;">a</span><span style="color: #9AA2B1;">=</span>defaultdict<span style="color: #82A7E8;">(</span><span style="color: #79B8D1;">list</span><span style="color: #82A7E8;">)</span>
+a<span style="color: #82A7E8;">[</span><span style="color: #8FBE83;">"test"</span><span style="color: #82A7E8;">]</span>.append<span style="color: #82A7E8;">(</span><span style="color: #8FBE83;">"test result"</span><span style="color: #82A7E8;">)</span>
 
-<span style="color: #c770ff; font-weight: bold;">return</span> a
-</pre>
+<span style="color: #B49ADD;">return</span> a
+</code></pre>
 </div>
 </div>
 </div>
-<div id="outline-container-org606679c" class="outline-4">
-<h4 id="org606679c"><span class="section-number-4">1.4.3.</span> OrderedDict</h4>
+<div id="outline-container-orge7739a9" class="outline-4">
+<h4 id="orge7739a9"><span class="section-number-4">1.4.3.</span> OrderedDict</h4>
 <div class="outline-text-4" id="text-1-4-3">
 <p>
 OrderedDict与dict的不同在于：它的key-value排列顺序是固定的。比如在我读取一个json文件时，可能就需要约束OrderedDict的形式：
 </p>
 
 <div class="org-src-container">
-<pre class="src src-python"><span style="color: #c770ff; font-weight: bold;">import</span> json
-<span style="color: #c770ff; font-weight: bold;">from</span> collections <span style="color: #c770ff; font-weight: bold;">import</span> OrderedDict
+<pre class="src src-python"><code><span style="color: #B49ADD;">import</span> json
+<span style="color: #B49ADD;">from</span> collections <span style="color: #B49ADD;">import</span> OrderedDict
 
-<span style="color: #62ff94;">filename</span><span style="color: #24f6d9;">=</span><span style="color: #1cc24b;">"blablabla"</span>
-<span style="color: #c770ff; font-weight: bold;">with</span> <span style="color: #30b3ff;">open</span><span style="color: #24f6d9;">(</span>filename,<span style="color: #1cc24b;">"r"</span><span style="color: #24f6d9;">)</span> <span style="color: #c770ff; font-weight: bold;">as</span> f:
-          <span style="color: #62ff94;">data</span><span style="color: #24f6d9;">=</span>json.load<span style="color: #24f6d9;">(</span>f, object_pairs_hook<span style="color: #24f6d9;">=</span>OrderedDict<span style="color: #24f6d9;">)</span>
-</pre>
+<span style="color: #D6D9E0;">filename</span><span style="color: #9AA2B1;">=</span><span style="color: #8FBE83;">"blablabla"</span>
+<span style="color: #B49ADD;">with</span> <span style="color: #79B8D1;">open</span><span style="color: #82A7E8;">(</span>filename,<span style="color: #8FBE83;">"r"</span><span style="color: #82A7E8;">)</span> <span style="color: #B49ADD;">as</span> f:
+          <span style="color: #D6D9E0;">data</span><span style="color: #9AA2B1;">=</span>json.load<span style="color: #82A7E8;">(</span>f, object_pairs_hook<span style="color: #9AA2B1;">=</span>OrderedDict<span style="color: #82A7E8;">)</span>
+</code></pre>
 </div>
 
 
@@ -337,8 +337,8 @@ OrderedDict与dict的不同在于：它的key-value排列顺序是固定的。�
 </div>
 </div>
 </div>
-<div id="outline-container-orgc61430d" class="outline-3">
-<h3 id="orgc61430d"><span class="section-number-3">1.5.</span> 我真的理解了正则匹配嘛？re</h3>
+<div id="outline-container-org4556c5d" class="outline-3">
+<h3 id="org4556c5d"><span class="section-number-3">1.5.</span> 我真的理解了正则匹配嘛？re</h3>
 <div class="outline-text-3" id="text-1-5">
 <p>
 正则表达式匹配是一个大坑，我曾经在读书馆看到一本厚厚的书，就在讲这一件事。所以此处仅仅是简单描绘一下我所遇到的场景。后续可能会补充。
@@ -353,8 +353,8 @@ OrderedDict与dict的不同在于：它的key-value排列顺序是固定的。�
 </p>
 
 <div class="org-src-container">
-<pre class="src src-python"><span style="color: #62ff94;">p1</span><span style="color: #24f6d9;">=</span>r<span style="color: #1cc24b;">"("</span> <span style="color: #24f6d9;">+</span> r<span style="color: #1cc24b;">"|"</span>.join<span style="color: #24f6d9;">(</span>escaped_special_toks<span style="color: #24f6d9;">)</span> <span style="color: #24f6d9;">+</span> r<span style="color: #1cc24b;">")|"</span> <span style="color: #24f6d9;">+</span> r<span style="color: #1cc24b;">"(.+?)"</span>
-</pre>
+<pre class="src src-python"><code><span style="color: #D6D9E0;">p1</span><span style="color: #9AA2B1;">=</span>r<span style="color: #8FBE83;">"("</span> <span style="color: #9AA2B1;">+</span> r<span style="color: #8FBE83;">"|"</span>.join<span style="color: #82A7E8;">(</span>escaped_special_toks<span style="color: #82A7E8;">)</span> <span style="color: #9AA2B1;">+</span> r<span style="color: #8FBE83;">")|"</span> <span style="color: #9AA2B1;">+</span> r<span style="color: #8FBE83;">"(.+?)"</span>
+</code></pre>
 </div>
 <p>
 这个pattern的意思时这样的，实现，对于一个列表escaped_special_toks，我用“|”把里面的元素拼接在一起（如“a|b|c”），之后，添加上括号和后面的部分。因此，这里面涉及到几种re符号，|，（），.+?。
@@ -463,8 +463,8 @@ OrderedDict与dict的不同在于：它的key-value排列顺序是固定的。�
 </tr>
 
 <tr>
-<td class="org-left">&#xa0;</td>
-<td class="org-left">&#xa0;</td>
+<td class="org-left">&nbsp;</td>
+<td class="org-left">&nbsp;</td>
 </tr>
 </tbody>
 </table>
@@ -475,27 +475,27 @@ OrderedDict与dict的不同在于：它的key-value排列顺序是固定的。�
 </div>
 </div>
 </div>
-<div id="outline-container-orge58e8cb" class="outline-2">
-<h2 id="orge58e8cb"><span class="section-number-2">2.</span> python特殊用法</h2>
+<div id="outline-container-org6f99eb2" class="outline-2">
+<h2 id="org6f99eb2"><span class="section-number-2">2.</span> python特殊用法</h2>
 <div class="outline-text-2" id="text-2">
 </div>
-<div id="outline-container-orgeee1bf1" class="outline-3">
-<h3 id="orgeee1bf1"><span class="section-number-3">2.1.</span> f-string: 格式化字符串</h3>
+<div id="outline-container-org6e77b90" class="outline-3">
+<h3 id="org6e77b90"><span class="section-number-3">2.1.</span> f-string: 格式化字符串</h3>
 <div class="outline-text-3" id="text-2-1">
 <p>
 之前一直用 <code>format</code> 函数来格式化字符串，后来发现下面的两种形式是等效的。
 </p>
 
 <div class="org-src-container">
-<pre class="src src-python"><span style="color: #62ff94;">result</span><span style="color: #24f6d9;">=</span>12.5
-<span style="color: #30b3ff;">print</span><span style="color: #24f6d9;">(</span><span style="color: #1cc24b;">"result: {}"</span>.<span style="color: #30b3ff;">format</span><span style="color: #c770ff;">(</span>result<span style="color: #c770ff;">)</span><span style="color: #24f6d9;">)</span>
-<span style="color: #30b3ff;">print</span><span style="color: #24f6d9;">(</span>f<span style="color: #1cc24b;">"result: </span>{result}<span style="color: #1cc24b;">"</span><span style="color: #24f6d9;">)</span>
-</pre>
+<pre class="src src-python"><code><span style="color: #D6D9E0;">result</span><span style="color: #9AA2B1;">=</span>12.5
+<span style="color: #79B8D1;">print</span><span style="color: #82A7E8;">(</span><span style="color: #8FBE83;">"result: {}"</span>.<span style="color: #79B8D1;">format</span><span style="color: #B49ADD;">(</span>result<span style="color: #B49ADD;">)</span><span style="color: #82A7E8;">)</span>
+<span style="color: #79B8D1;">print</span><span style="color: #82A7E8;">(</span>f<span style="color: #8FBE83;">"result: </span>{result}<span style="color: #8FBE83;">"</span><span style="color: #82A7E8;">)</span>
+</code></pre>
 </div>
 </div>
 </div>
-<div id="outline-container-orgcdffe42" class="outline-3">
-<h3 id="orgcdffe42"><span class="section-number-3">2.2.</span> \*args与\**kwargs</h3>
+<div id="outline-container-org4fd0ef9" class="outline-3">
+<h3 id="org4fd0ef9"><span class="section-number-3">2.2.</span> \*args与\**kwargs</h3>
 <div class="outline-text-3" id="text-2-2">
 <p>
 对于函数而言，我可能不知道我能接受的参数有多长，甚至不知道他们都是啥。这时候就可以用上述两个关键字。对于函数而言，
@@ -512,29 +512,29 @@ OrderedDict与dict的不同在于：它的key-value排列顺序是固定的。�
 </p>
 
 <div class="org-src-container">
-<pre class="src src-python"><span style="color: #c770ff; font-weight: bold;">def</span> <span style="color: #24f6d9;">fourPrint</span><span style="color: #24f6d9;">(</span>first,<span style="color: #24f6d9;">*</span>args<span style="color: #24f6d9;">)</span>:
-         <span style="color: #30b3ff;">print</span><span style="color: #24f6d9;">(</span>f<span style="color: #1cc24b;">"first: </span>{first}<span style="color: #1cc24b;">"</span><span style="color: #24f6d9;">)</span>
-         <span style="color: #c770ff; font-weight: bold;">for</span> i <span style="color: #c770ff; font-weight: bold;">in</span> args:
-             <span style="color: #30b3ff;">print</span><span style="color: #24f6d9;">(</span>f<span style="color: #1cc24b;">"and: </span>{i}<span style="color: #1cc24b;">"</span><span style="color: #24f6d9;">)</span>
-         <span style="color: #c770ff; font-weight: bold;">return</span> args<span style="color: #24f6d9;">[</span>0<span style="color: #24f6d9;">]</span> 
+<pre class="src src-python"><code><span style="color: #B49ADD;">def</span> <span style="color: #79B8D1;">fourPrint</span><span style="color: #82A7E8;">(</span>first,<span style="color: #9AA2B1;">*</span>args<span style="color: #82A7E8;">)</span>:
+         <span style="color: #79B8D1;">print</span><span style="color: #82A7E8;">(</span>f<span style="color: #8FBE83;">"first: </span>{first}<span style="color: #8FBE83;">"</span><span style="color: #82A7E8;">)</span>
+         <span style="color: #B49ADD;">for</span> i <span style="color: #B49ADD;">in</span> args:
+             <span style="color: #79B8D1;">print</span><span style="color: #82A7E8;">(</span>f<span style="color: #8FBE83;">"and: </span>{i}<span style="color: #8FBE83;">"</span><span style="color: #82A7E8;">)</span>
+         <span style="color: #B49ADD;">return</span> args<span style="color: #82A7E8;">[</span>0<span style="color: #82A7E8;">]</span> 
 
-<span style="color: #c770ff; font-weight: bold;">return</span> fourPrint<span style="color: #24f6d9;">(</span>0,1,2,3<span style="color: #24f6d9;">)</span>
+<span style="color: #B49ADD;">return</span> fourPrint<span style="color: #82A7E8;">(</span>0,1,2,3<span style="color: #82A7E8;">)</span>
 
-</pre>
+</code></pre>
 </div></li>
 </ol>
 
 
 <div class="org-src-container">
-<pre class="src src-python"><span style="color: #c770ff; font-weight: bold;">def</span> <span style="color: #24f6d9;">fourPrint</span><span style="color: #24f6d9;">(</span>first,<span style="color: #24f6d9;">**</span>kwargs<span style="color: #24f6d9;">)</span>:
-         <span style="color: #30b3ff;">print</span><span style="color: #24f6d9;">(</span>f<span style="color: #1cc24b;">"first: </span>{first}<span style="color: #1cc24b;">"</span><span style="color: #24f6d9;">)</span>
-         <span style="color: #c770ff; font-weight: bold;">for</span> key <span style="color: #c770ff; font-weight: bold;">in</span> kwargs:
-             <span style="color: #30b3ff;">print</span><span style="color: #24f6d9;">(</span>f<span style="color: #1cc24b;">"and: </span>{kwargs[key]}<span style="color: #1cc24b;">"</span><span style="color: #24f6d9;">)</span>
-         <span style="color: #c770ff; font-weight: bold;">return</span> kwargs<span style="color: #24f6d9;">[</span>key<span style="color: #24f6d9;">]</span>,key 
+<pre class="src src-python"><code><span style="color: #B49ADD;">def</span> <span style="color: #79B8D1;">fourPrint</span><span style="color: #82A7E8;">(</span>first,<span style="color: #9AA2B1;">**</span>kwargs<span style="color: #82A7E8;">)</span>:
+         <span style="color: #79B8D1;">print</span><span style="color: #82A7E8;">(</span>f<span style="color: #8FBE83;">"first: </span>{first}<span style="color: #8FBE83;">"</span><span style="color: #82A7E8;">)</span>
+         <span style="color: #B49ADD;">for</span> key <span style="color: #B49ADD;">in</span> kwargs:
+             <span style="color: #79B8D1;">print</span><span style="color: #82A7E8;">(</span>f<span style="color: #8FBE83;">"and: </span>{kwargs[key]}<span style="color: #8FBE83;">"</span><span style="color: #82A7E8;">)</span>
+         <span style="color: #B49ADD;">return</span> kwargs<span style="color: #82A7E8;">[</span>key<span style="color: #82A7E8;">]</span>,key 
 
-<span style="color: #c770ff; font-weight: bold;">return</span> fourPrint<span style="color: #24f6d9;">(</span>first<span style="color: #24f6d9;">=</span>0,second<span style="color: #24f6d9;">=</span>1,third<span style="color: #24f6d9;">=</span>2,fourth<span style="color: #24f6d9;">=</span>3<span style="color: #24f6d9;">)</span>
+<span style="color: #B49ADD;">return</span> fourPrint<span style="color: #82A7E8;">(</span>first<span style="color: #9AA2B1;">=</span>0,second<span style="color: #9AA2B1;">=</span>1,third<span style="color: #9AA2B1;">=</span>2,fourth<span style="color: #9AA2B1;">=</span>3<span style="color: #82A7E8;">)</span>
 
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -542,16 +542,16 @@ OrderedDict与dict的不同在于：它的key-value排列顺序是固定的。�
 </p>
 
 <div class="org-src-container">
-<pre class="src src-python"><span style="color: #62ff94;">mytupe</span><span style="color: #24f6d9;">=</span><span style="color: #24f6d9;">(</span>1,2,3,4<span style="color: #24f6d9;">)</span>
-<span style="color: #62ff94;">mydict</span><span style="color: #24f6d9;">=</span><span style="color: #24f6d9;">{</span><span style="color: #1cc24b;">"first"</span>:1,<span style="color: #1cc24b;">"second"</span>:2,<span style="color: #1cc24b;">"third"</span>:3,<span style="color: #1cc24b;">"fourth"</span>:4<span style="color: #24f6d9;">}</span>
+<pre class="src src-python"><code><span style="color: #D6D9E0;">mytupe</span><span style="color: #9AA2B1;">=</span><span style="color: #82A7E8;">(</span>1,2,3,4<span style="color: #82A7E8;">)</span>
+<span style="color: #D6D9E0;">mydict</span><span style="color: #9AA2B1;">=</span><span style="color: #82A7E8;">{</span><span style="color: #8FBE83;">"first"</span>:1,<span style="color: #8FBE83;">"second"</span>:2,<span style="color: #8FBE83;">"third"</span>:3,<span style="color: #8FBE83;">"fourth"</span>:4<span style="color: #82A7E8;">}</span>
 
-<span style="color: #c770ff; font-weight: bold;">def</span> <span style="color: #24f6d9;">fourPrint</span><span style="color: #24f6d9;">(</span>first,second,third,fourth<span style="color: #24f6d9;">)</span>:
-         <span style="color: #30b3ff;">print</span><span style="color: #24f6d9;">(</span>f<span style="color: #1cc24b;">"first: </span>{first}<span style="color: #1cc24b;">"</span><span style="color: #24f6d9;">)</span>
-         <span style="color: #c770ff; font-weight: bold;">return</span> fourth 
+<span style="color: #B49ADD;">def</span> <span style="color: #79B8D1;">fourPrint</span><span style="color: #82A7E8;">(</span>first,second,third,fourth<span style="color: #82A7E8;">)</span>:
+         <span style="color: #79B8D1;">print</span><span style="color: #82A7E8;">(</span>f<span style="color: #8FBE83;">"first: </span>{first}<span style="color: #8FBE83;">"</span><span style="color: #82A7E8;">)</span>
+         <span style="color: #B49ADD;">return</span> fourth 
 
-<span style="color: #c770ff; font-weight: bold;">return</span> <span style="color: #24f6d9;">(</span>fourPrint<span style="color: #c770ff;">(</span><span style="color: #24f6d9;">*</span>mytupe<span style="color: #c770ff;">)</span>,fourPrint<span style="color: #c770ff;">(</span><span style="color: #24f6d9;">**</span>mydict<span style="color: #c770ff;">)</span><span style="color: #24f6d9;">)</span>
+<span style="color: #B49ADD;">return</span> <span style="color: #82A7E8;">(</span>fourPrint<span style="color: #B49ADD;">(</span><span style="color: #9AA2B1;">*</span>mytupe<span style="color: #B49ADD;">)</span>,fourPrint<span style="color: #B49ADD;">(</span><span style="color: #9AA2B1;">**</span>mydict<span style="color: #B49ADD;">)</span><span style="color: #82A7E8;">)</span>
 
-</pre>
+</code></pre>
 </div>
 
 
@@ -564,7 +564,7 @@ OrderedDict与dict的不同在于：它的key-value排列顺序是固定的。�
 </div>
 </div>
 <div id="postamble" class="status">
-<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang (<a href="mailto:liangzid@stu.xjtu.edu.cn">liangzid@stu.xjtu.edu.cn</a>)</span> <span class="date">Create Date: Mon Dec  6 14:55:52 2021</span> <span class="date">Last modified: 2026-05-12 Tue 20:20</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 30.2 (<a href="https://orgmode.org">Org</a> mode 9.7.11)</span> </div>
+<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang (<a href="mailto:liangzid@stu.xjtu.edu.cn">liangzid@stu.xjtu.edu.cn</a>)</span> <span class="date">Create Date: Mon Dec  6 14:55:52 2021</span> <span class="date">Last modified: 2026-05-10 Sun 16:50</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 31.1 (<a href="https://orgmode.org">Org</a> mode 9.8.7)</span> </div>
 </div>
 </body>
 </html>

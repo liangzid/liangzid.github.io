@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- 2026-05-29 Fri 10:11 -->
+<!-- 2026-11-30 Mon 19:56 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>LoRD：怎么"偷"走一个大语言模型？</title>
@@ -55,6 +55,7 @@
   pre.src-asymptote:before { content: 'Asymptote'; }
   pre.src-awk:before { content: 'Awk'; }
   pre.src-authinfo::before { content: 'Authinfo'; }
+  pre.src-c:before { content: 'C'; }
   pre.src-C:before { content: 'C'; }
   /* pre.src-C++ doesn't work in CSS */
   pre.src-clojure:before { content: 'Clojure'; }
@@ -69,7 +70,7 @@
   pre.src-haskell:before { content: 'Haskell'; }
   pre.src-hledger:before { content: 'hledger'; }
   pre.src-java:before { content: 'Java'; }
-  pre.src-js:before { content: 'Javascript'; }
+  pre.src-js:before { content: 'JavaScript'; }
   pre.src-latex:before { content: 'LaTeX'; }
   pre.src-ledger:before { content: 'Ledger'; }
   pre.src-lisp:before { content: 'Lisp'; }
@@ -199,8 +200,8 @@
 </div>
 <div id="content" class="content">
 <h1 class="title">LoRD：怎么"偷"走一个大语言模型？</h1>
-<div id="outline-container-orgd432aad" class="outline-2">
-<h2 id="orgd432aad"><span class="section-number-2">1.</span> 背景：模型窃取是真实威胁</h2>
+<div id="outline-container-orgf97cf78" class="outline-2">
+<h2 id="orgf97cf78"><span class="section-number-2">1.</span> 背景：模型窃取是真实威胁</h2>
 <div class="outline-text-2" id="text-1">
 <p>
 Model extraction（模型窃取）攻击的核心思想很简单：攻击者通过反复查询你的LLM API，收集输入-输出对，然后用这些数据训练一个"替代模型"来复制你的模型能力。
@@ -211,16 +212,16 @@ Model extraction（模型窃取）攻击的核心思想很简单：攻击者通�
 </p>
 </div>
 </div>
-<div id="outline-container-org5711461" class="outline-2">
-<h2 id="org5711461"><span class="section-number-2">2.</span> 问题：MLE不够用了</h2>
+<div id="outline-container-org0138fef" class="outline-2">
+<h2 id="org0138fef"><span class="section-number-2">2.</span> 问题：MLE不够用了</h2>
 <div class="outline-text-2" id="text-2">
 <p>
 传统的extraction方法用交叉熵（MLE）做蒸馏。但我们发现了一个问题：如果目标模型是用RL训过的（比如RLHF），MLE就不太行了。原因是RL训练会改变输出的分布特性，而MLE假设的分布和实际分布不匹配。
 </p>
 </div>
 </div>
-<div id="outline-container-org6f56cd1" class="outline-2">
-<h2 id="org6f56cd1"><span class="section-number-2">3.</span> 我们的方法：LoRD</h2>
+<div id="outline-container-org64bc35a" class="outline-2">
+<h2 id="org64bc35a"><span class="section-number-2">3.</span> 我们的方法：LoRD</h2>
 <div class="outline-text-2" id="text-3">
 <p>
 LoRD（Locality Reinforced Distillation）是一种新的RL-based extraction方法。核心思想是利用目标模型输出的"局部结构"——即在相近输入上，目标模型的输出之间存在的关联——来引导替代模型的学习。
@@ -231,8 +232,8 @@ LoRD（Locality Reinforced Distillation）是一种新的RL-based extraction方�
 </p>
 </div>
 </div>
-<div id="outline-container-org387a779" class="outline-2">
-<h2 id="org387a779"><span class="section-number-2">4.</span> 论文信息</h2>
+<div id="outline-container-org4434daa" class="outline-2">
+<h2 id="org4434daa"><span class="section-number-2">4.</span> 论文信息</h2>
 <div class="outline-text-2" id="text-4">
 <ul class="org-ul">
 <li>标题: "Yes, My LoRD." Guiding Language Model Extraction with Locality Reinforced Distillation</li>
@@ -242,7 +243,7 @@ LoRD（Locality Reinforced Distillation）是一种新的RL-based extraction方�
 </ul>
 
 
-<div id="org3847b15" class="figure">
+<div id="org5f8c954" class="figure">
 <p><img src="../images/screenshot_20250309_221216.png" alt="screenshot_20250309_221216.png" width="70%">
 </p>
 </div>
@@ -250,7 +251,7 @@ LoRD（Locality Reinforced Distillation）是一种新的RL-based extraction方�
 </div>
 </div>
 <div id="postamble" class="status">
-<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang (团长) (<a href="mailto:liangzi20163933@qq.com">liangzi20163933@qq.com</a>)</span> <span class="date">Create Date: 2026-05-27</span> <span class="date">Last modified: 2026-05-27 Wed 21:40</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 30.2 (<a href="https://orgmode.org">Org</a> mode 9.7.11)</span> </div>
+<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang (团长) (<a href="mailto:liangzi20163933@qq.com">liangzi20163933@qq.com</a>)</span> <span class="date">Create Date: 2026-05-27</span> <span class="date">Last modified: 2026-07-07 Tue 20:52</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 31.1 (<a href="https://orgmode.org">Org</a> mode 9.8.7)</span> </div>
 </div>
 </body>
 </html>

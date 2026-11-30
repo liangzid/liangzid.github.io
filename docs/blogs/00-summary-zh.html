@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- 2026-05-29 Fri 10:11 -->
+<!-- 2026-11-30 Mon 19:56 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>我的研究之旅：从理解模型到发现漏洞，再到构建防御</title>
@@ -55,6 +55,7 @@
   pre.src-asymptote:before { content: 'Asymptote'; }
   pre.src-awk:before { content: 'Awk'; }
   pre.src-authinfo::before { content: 'Authinfo'; }
+  pre.src-c:before { content: 'C'; }
   pre.src-C:before { content: 'C'; }
   /* pre.src-C++ doesn't work in CSS */
   pre.src-clojure:before { content: 'Clojure'; }
@@ -69,7 +70,7 @@
   pre.src-haskell:before { content: 'Haskell'; }
   pre.src-hledger:before { content: 'hledger'; }
   pre.src-java:before { content: 'Java'; }
-  pre.src-js:before { content: 'Javascript'; }
+  pre.src-js:before { content: 'JavaScript'; }
   pre.src-latex:before { content: 'LaTeX'; }
   pre.src-ledger:before { content: 'Ledger'; }
   pre.src-lisp:before { content: 'Lisp'; }
@@ -203,43 +204,43 @@
 <h2>Table of Contents</h2>
 <div id="text-table-of-contents" role="doc-toc">
 <ul>
-<li><a href="#org4100371">1. 写在前面</a></li>
-<li><a href="#orgd349b38">2. 线索一：把黑箱打开——理解大模型的"内心世界"</a>
+<li><a href="#org96e4cbc">1. 写在前面</a></li>
+<li><a href="#orgb3850eb">2. 线索一：把黑箱打开——理解大模型的"内心世界"</a>
 <ul>
-<li><a href="#org5333abe">2.1. DPS：给LLM画一条决策边界</a></li>
-<li><a href="#orgf304c52">2.2. TEMP：对齐信号不在RLHF里，在语料里</a></li>
-<li><a href="#orgb054145">2.3. Vision Token的信息瓶颈</a></li>
-<li><a href="#org5357de0">2.4. Prompt的"措辞敏感性"</a></li>
+<li><a href="#org1aefc49">2.1. DPS：给LLM画一条决策边界</a></li>
+<li><a href="#org1c235cd">2.2. TEMP：对齐信号不在RLHF里，在语料里</a></li>
+<li><a href="#org07f1bb0">2.3. Vision Token的信息瓶颈</a></li>
+<li><a href="#org8497c4b">2.4. Prompt的"措辞敏感性"</a></li>
 </ul>
 </li>
-<li><a href="#org3cc80c4">3. 线索二：攻击即理解——用攻击揭示模型的脆弱性</a>
+<li><a href="#org89c1684">3. 线索二：攻击即理解——用攻击揭示模型的脆弱性</a>
 <ul>
-<li><a href="#org44aa64f">3.1. LoRD：怎么"偷"一个LLM？</a></li>
-<li><a href="#orgd09bdb5">3.2. Prompt Leakage：你的系统提示词藏不住</a></li>
-<li><a href="#org25b09c6">3.3. Web Memorization：LLM记住了互联网的什么？</a></li>
-<li><a href="#org7df4898">3.4. VIA：当毒化数据遇上合成数据</a></li>
-<li><a href="#orgeec2cad">3.5. LoRA的鲁棒性：越轻量越脆弱？</a></li>
-<li><a href="#orgb2f7fc0">3.6. Mobius Injection：一条消息瘫痪AI基础设施？</a></li>
+<li><a href="#org079ecec">3.1. LoRD：怎么"偷"一个LLM？</a></li>
+<li><a href="#orgf25a2fa">3.2. Prompt Leakage：你的系统提示词藏不住</a></li>
+<li><a href="#org7f85b31">3.3. Web Memorization：LLM记住了互联网的什么？</a></li>
+<li><a href="#org6cc5318">3.4. VIA：当毒化数据遇上合成数据</a></li>
+<li><a href="#org408245e">3.5. LoRA的鲁棒性：越轻量越脆弱？</a></li>
+<li><a href="#org67c301a">3.6. Mobius Injection：一条消息瘫痪AI基础设施？</a></li>
 </ul>
 </li>
-<li><a href="#org5a7ef64">4. 线索三：跳出模型本身——AI对世界的更广泛影响</a>
+<li><a href="#orgeb3cb83">4. 线索三：跳出模型本身——AI对世界的更广泛影响</a>
 <ul>
-<li><a href="#org5ec57e3">4.1. Matthew Effect：AI编程工具让"富者更富"</a></li>
-<li><a href="#orgc280271">4.2. ArxivRollBench：你的模型在"作弊"吗？</a></li>
-<li><a href="#org4ba772e">4.3. Argus：多Agent协作的安全漏洞检测</a></li>
+<li><a href="#org80cb989">4.1. Matthew Effect：AI编程工具让"富者更富"</a></li>
+<li><a href="#orgf59dc68">4.2. ArxivRollBench：你的模型在"作弊"吗？</a></li>
+<li><a href="#orgffc4531">4.3. Argus：多Agent协作的安全漏洞检测</a></li>
 </ul>
 </li>
-<li><a href="#orgbd25afe">5. 线索四：不仅要攻击，还要防御——隐私计算</a>
+<li><a href="#org4e6fa9e">5. 线索四：不仅要攻击，还要防御——隐私计算</a>
 <ul>
-<li><a href="#orgfb60466">5.1. MERGE：快速私有文本生成</a></li>
+<li><a href="#org96a4632">5.1. MERGE：快速私有文本生成</a></li>
 </ul>
 </li>
-<li><a href="#org3de17d9">6. 一些感想</a></li>
+<li><a href="#org2577a36">6. 一些感想</a></li>
 </ul>
 </div>
 </div>
-<div id="outline-container-org4100371" class="outline-2">
-<h2 id="org4100371"><span class="section-number-2">1.</span> 写在前面</h2>
+<div id="outline-container-org96e4cbc" class="outline-2">
+<h2 id="org96e4cbc"><span class="section-number-2">1.</span> 写在前面</h2>
 <div class="outline-text-2" id="text-1">
 <p>
 从2021年开始做科研到现在，五年时间，我在LLM安全与可解释性这个方向上积累了不少工作。借这个机会，把这十四篇一作（含共一）论文串起来讲一讲——不是那种冷冰冰的论文列表，而是真正的"我在想什么、我发现了什么"。
@@ -254,15 +255,15 @@
 </p>
 </div>
 </div>
-<div id="outline-container-orgd349b38" class="outline-2">
-<h2 id="orgd349b38"><span class="section-number-2">2.</span> 线索一：把黑箱打开——理解大模型的"内心世界"</h2>
+<div id="outline-container-orgb3850eb" class="outline-2">
+<h2 id="orgb3850eb"><span class="section-number-2">2.</span> 线索一：把黑箱打开——理解大模型的"内心世界"</h2>
 <div class="outline-text-2" id="text-2">
 </div>
-<div id="outline-container-org5333abe" class="outline-3">
-<h3 id="org5333abe"><span class="section-number-3">2.1.</span> DPS：给LLM画一条决策边界</h3>
+<div id="outline-container-org1aefc49" class="outline-3">
+<h3 id="org1aefc49"><span class="section-number-3">2.1.</span> DPS：给LLM画一条决策边界</h3>
 <div class="outline-text-3" id="text-2-1">
 
-<div id="orgcc326c0" class="figure">
+<div id="orge2c0fe0" class="figure">
 <p><img src="./images/screenshot_20250927_204135.png" alt="screenshot_20250927_204135.png" width="60%">
 </p>
 </div>
@@ -284,11 +285,11 @@
 </p>
 </div>
 </div>
-<div id="outline-container-orgf304c52" class="outline-3">
-<h3 id="orgf304c52"><span class="section-number-3">2.2.</span> TEMP：对齐信号不在RLHF里，在语料里</h3>
+<div id="outline-container-org1c235cd" class="outline-3">
+<h3 id="org1c235cd"><span class="section-number-3">2.2.</span> TEMP：对齐信号不在RLHF里，在语料里</h3>
 <div class="outline-text-3" id="text-2-2">
 
-<div id="orge70a976" class="figure">
+<div id="orga006b4e" class="figure">
 <p><img src="./images/screenshot_20250309_222112.png" alt="screenshot_20250309_222112.png" width="60%">
 </p>
 </div>
@@ -306,8 +307,8 @@ AAAI'25 Oral。这篇的想法其实很朴素：RLHF需要大量人类标注，�
 </p>
 </div>
 </div>
-<div id="outline-container-orgb054145" class="outline-3">
-<h3 id="orgb054145"><span class="section-number-3">2.3.</span> Vision Token的信息瓶颈</h3>
+<div id="outline-container-org07f1bb0" class="outline-3">
+<h3 id="org07f1bb0"><span class="section-number-3">2.3.</span> Vision Token的信息瓶颈</h3>
 <div class="outline-text-3" id="text-2-3">
 <p>
 这是和树鑫（Shuxin Zhuang）合作的工作，发表在Preprint'26。问题是：一个Vision Token到底能承载多少信息？在VLM（视觉语言模型）中，图像被切成patch再映射成token，但这个token的信息量是有上限的。
@@ -318,8 +319,8 @@ AAAI'25 Oral。这篇的想法其实很朴素：RLHF需要大量人类标注，�
 </p>
 </div>
 </div>
-<div id="outline-container-org5357de0" class="outline-3">
-<h3 id="org5357de0"><span class="section-number-3">2.4.</span> Prompt的"措辞敏感性"</h3>
+<div id="outline-container-org8497c4b" class="outline-3">
+<h3 id="org8497c4b"><span class="section-number-3">2.4.</span> Prompt的"措辞敏感性"</h3>
 <div class="outline-text-3" id="text-2-4">
 <p>
 ACL'26 Findings，和启鹏（Qipeng Xie）合作。大家都知道prompt engineering很重要，但我们发现了一个更底层的问题：prompt对措辞的敏感程度远超想象。
@@ -335,15 +336,15 @@ ACL'26 Findings，和启鹏（Qipeng Xie）合作。大家都知道prompt engine
 </div>
 </div>
 </div>
-<div id="outline-container-org3cc80c4" class="outline-2">
-<h2 id="org3cc80c4"><span class="section-number-2">3.</span> 线索二：攻击即理解——用攻击揭示模型的脆弱性</h2>
+<div id="outline-container-org89c1684" class="outline-2">
+<h2 id="org89c1684"><span class="section-number-2">3.</span> 线索二：攻击即理解——用攻击揭示模型的脆弱性</h2>
 <div class="outline-text-2" id="text-3">
 </div>
-<div id="outline-container-org44aa64f" class="outline-3">
-<h3 id="org44aa64f"><span class="section-number-3">3.1.</span> LoRD：怎么"偷"一个LLM？</h3>
+<div id="outline-container-org079ecec" class="outline-3">
+<h3 id="org079ecec"><span class="section-number-3">3.1.</span> LoRD：怎么"偷"一个LLM？</h3>
 <div class="outline-text-3" id="text-3-1">
 
-<div id="org686a382" class="figure">
+<div id="org0f945a0" class="figure">
 <p><img src="./images/screenshot_20250309_221216.png" alt="screenshot_20250309_221216.png" width="60%">
 </p>
 </div>
@@ -361,17 +362,17 @@ ACL'25 Main。Model extraction（模型窃取）攻击——通过反复查询�
 </p>
 </div>
 </div>
-<div id="outline-container-orgd09bdb5" class="outline-3">
-<h3 id="orgd09bdb5"><span class="section-number-3">3.2.</span> Prompt Leakage：你的系统提示词藏不住</h3>
+<div id="outline-container-orgf25a2fa" class="outline-3">
+<h3 id="orgf25a2fa"><span class="section-number-3">3.2.</span> Prompt Leakage：你的系统提示词藏不住</h3>
 <div class="outline-text-3" id="text-3-2">
 
-<div id="orgde6d31d" class="figure">
+<div id="org9b44c2c" class="figure">
 <p><img src="./images/screenshot_20250309_221310.png" alt="screenshot_20250309_221310.png" width="60%">
 </p>
 </div>
 
 
-<div id="org20ec71e" class="figure">
+<div id="orgc8f1932" class="figure">
 <p><img src="./images/screenshot_20250309_221323.png" alt="screenshot_20250309_221323.png" width="60%">
 </p>
 </div>
@@ -389,8 +390,8 @@ OpenAI的GPTs火了之后，很多人把核心逻辑写在system prompt里，以
 </p>
 </div>
 </div>
-<div id="outline-container-org25b09c6" class="outline-3">
-<h3 id="org25b09c6"><span class="section-number-3">3.3.</span> Web Memorization：LLM记住了互联网的什么？</h3>
+<div id="outline-container-org7f85b31" class="outline-3">
+<h3 id="org7f85b31"><span class="section-number-3">3.3.</span> Web Memorization：LLM记住了互联网的什么？</h3>
 <div class="outline-text-3" id="text-3-3">
 <p>
 WWW'26，和志尧（Zhiyao Wu）合作。LLM在训练时"记住"了大量网页内容，但哪些内容被记住了？我们提出了一种语义级别的membership inference attack——不只是判断某个文本是否在训练集里，而是判断某个"语义概念"是否被模型记住了。
@@ -401,11 +402,11 @@ WWW'26，和志尧（Zhiyao Wu）合作。LLM在训练时"记住"了大量网页
 </p>
 </div>
 </div>
-<div id="outline-container-org7df4898" class="outline-3">
-<h3 id="org7df4898"><span class="section-number-3">3.4.</span> VIA：当毒化数据遇上合成数据</h3>
+<div id="outline-container-org6cc5318" class="outline-3">
+<h3 id="org6cc5318"><span class="section-number-3">3.4.</span> VIA：当毒化数据遇上合成数据</h3>
 <div class="outline-text-3" id="text-3-4">
 
-<div id="orgc770b70" class="figure">
+<div id="org08a0975" class="figure">
 <p><img src="./images/screenshot_20250927_201328.png" alt="screenshot_20250927_201328.png" width="60%">
 </p>
 </div>
@@ -431,8 +432,8 @@ NeurIPS'25 Spotlight。这是我最引以为傲的工作之一。背景是：现
 </p>
 </div>
 </div>
-<div id="outline-container-orgeec2cad" class="outline-3">
-<h3 id="orgeec2cad"><span class="section-number-3">3.5.</span> LoRA的鲁棒性：越轻量越脆弱？</h3>
+<div id="outline-container-org408245e" class="outline-3">
+<h3 id="org408245e"><span class="section-number-3">3.5.</span> LoRA的鲁棒性：越轻量越脆弱？</h3>
 <div class="outline-text-3" id="text-3-5">
 <p>
 ICML'25。LoRA现在已经是大模型微调的事实标准了，但它的安全性怎么样？我们用NTK（Neural Tangent Kernel）建模了LoRA和全量微调在kernel层面的差异。
@@ -451,8 +452,8 @@ ICML'25。LoRA现在已经是大模型微调的事实标准了，但它的安全
 </p>
 </div>
 </div>
-<div id="outline-container-orgb2f7fc0" class="outline-3">
-<h3 id="orgb2f7fc0"><span class="section-number-3">3.6.</span> Mobius Injection：一条消息瘫痪AI基础设施？</h3>
+<div id="outline-container-org67c301a" class="outline-3">
+<h3 id="org67c301a"><span class="section-number-3">3.6.</span> Mobius Injection：一条消息瘫痪AI基础设施？</h3>
 <div class="outline-text-3" id="text-3-6">
 <p>
 Preprint'26。这是一个非常新的工作，研究的是Agent-to-Agent通信场景下的安全问题。我们发现，通过精心构造的"莫比乌斯注入"（Mobius Injection），攻击者可以用一条消息在Agent网络中引发级联的资源耗尽——本质上是一种新型的DDoS攻击，我们称之为AbO-DDoS（Agent-borne DDoS）。
@@ -464,15 +465,15 @@ Preprint'26。这是一个非常新的工作，研究的是Agent-to-Agent通信�
 </div>
 </div>
 </div>
-<div id="outline-container-org5a7ef64" class="outline-2">
-<h2 id="org5a7ef64"><span class="section-number-2">4.</span> 线索三：跳出模型本身——AI对世界的更广泛影响</h2>
+<div id="outline-container-orgeb3cb83" class="outline-2">
+<h2 id="orgeb3cb83"><span class="section-number-2">4.</span> 线索三：跳出模型本身——AI对世界的更广泛影响</h2>
 <div class="outline-text-2" id="text-4">
 </div>
-<div id="outline-container-org5ec57e3" class="outline-3">
-<h3 id="org5ec57e3"><span class="section-number-3">4.1.</span> Matthew Effect：AI编程工具让"富者更富"</h3>
+<div id="outline-container-org80cb989" class="outline-3">
+<h3 id="org80cb989"><span class="section-number-3">4.1.</span> Matthew Effect：AI编程工具让"富者更富"</h3>
 <div class="outline-text-3" id="text-4-1">
 
-<div id="org410803e" class="figure">
+<div id="orgacc0b03" class="figure">
 <p><img src="./images/screenshot_20250927_203308.png" alt="screenshot_20250927_203308.png" width="60%">
 </p>
 </div>
@@ -494,11 +495,11 @@ ICLR'26，和顾飞（Fei Gu）合作。Cursor、Copilot这些AI编程工具越�
 </p>
 </div>
 </div>
-<div id="outline-container-orgc280271" class="outline-3">
-<h3 id="orgc280271"><span class="section-number-3">4.2.</span> ArxivRollBench：你的模型在"作弊"吗？</h3>
+<div id="outline-container-orgf59dc68" class="outline-3">
+<h3 id="orgf59dc68"><span class="section-number-3">4.2.</span> ArxivRollBench：你的模型在"作弊"吗？</h3>
 <div class="outline-text-3" id="text-4-2">
 
-<div id="org1efffd5" class="figure">
+<div id="org24efc00" class="figure">
 <p><img src="./images/screenshot_20250927_202632.png" alt="screenshot_20250927_202632.png" width="60%">
 </p>
 </div>
@@ -520,8 +521,8 @@ AAAI'26。这个问题来自一个朴素的观察：现在的LLM benchmark太多
 </p>
 </div>
 </div>
-<div id="outline-container-org4ba772e" class="outline-3">
-<h3 id="org4ba772e"><span class="section-number-3">4.3.</span> Argus：多Agent协作的安全漏洞检测</h3>
+<div id="outline-container-orgffc4531" class="outline-3">
+<h3 id="orgffc4531"><span class="section-number-3">4.3.</span> Argus：多Agent协作的安全漏洞检测</h3>
 <div class="outline-text-3" id="text-4-3">
 <p>
 Preprint'26。这个工作回到了软件安全的老本行。我们提出了Argus，一个基于多Agent协作的静态分析框架，可以检测完整攻击链上的安全漏洞。
@@ -533,15 +534,15 @@ Preprint'26。这个工作回到了软件安全的老本行。我们提出了Arg
 </div>
 </div>
 </div>
-<div id="outline-container-orgbd25afe" class="outline-2">
-<h2 id="orgbd25afe"><span class="section-number-2">5.</span> 线索四：不仅要攻击，还要防御——隐私计算</h2>
+<div id="outline-container-org4e6fa9e" class="outline-2">
+<h2 id="org4e6fa9e"><span class="section-number-2">5.</span> 线索四：不仅要攻击，还要防御——隐私计算</h2>
 <div class="outline-text-2" id="text-5">
 </div>
-<div id="outline-container-orgfb60466" class="outline-3">
-<h3 id="orgfb60466"><span class="section-number-3">5.1.</span> MERGE：快速私有文本生成</h3>
+<div id="outline-container-org96a4632" class="outline-3">
+<h3 id="org96a4632"><span class="section-number-3">5.1.</span> MERGE：快速私有文本生成</h3>
 <div class="outline-text-3" id="text-5-1">
 
-<div id="org3a89402" class="figure">
+<div id="org66384b9" class="figure">
 <p><img src="./images/screenshot_20250309_221412.png" alt="screenshot_20250309_221412.png" width="60%">
 </p>
 </div>
@@ -556,8 +557,8 @@ AAAI'24。这是我博士期间的第一个工作，也是第一个专门为NLG�
 </div>
 </div>
 </div>
-<div id="outline-container-org3de17d9" class="outline-2">
-<h2 id="org3de17d9"><span class="section-number-2">6.</span> 一些感想</h2>
+<div id="outline-container-org2577a36" class="outline-2">
+<h2 id="org2577a36"><span class="section-number-2">6.</span> 一些感想</h2>
 <div class="outline-text-2" id="text-6">
 <p>
 回头看这十四篇论文，从MERGE的隐私计算到DPS的决策边界，从LoRD的模型窃取到VIA的毒化传播，研究路线看似跳跃，但核心问题一直没变：*大模型到底是怎么工作的，以及它在哪里会出问题*。
@@ -585,7 +586,7 @@ AAAI'24。这是我博士期间的第一个工作，也是第一个专门为NLG�
 </div>
 </div>
 <div id="postamble" class="status">
-<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang (团长) (<a href="mailto:liangzi20163933@qq.com">liangzi20163933@qq.com</a>)</span> <span class="date">Create Date: 2026-05-27</span> <span class="date">Last modified: 2026-05-27 Wed 21:36</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 30.2 (<a href="https://orgmode.org">Org</a> mode 9.7.11)</span> </div>
+<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang (团长) (<a href="mailto:liangzi20163933@qq.com">liangzi20163933@qq.com</a>)</span> <span class="date">Create Date: 2026-05-27</span> <span class="date">Last modified: 2026-07-07 Tue 20:52</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 31.1 (<a href="https://orgmode.org">Org</a> mode 9.8.7)</span> </div>
 </div>
 </body>
 </html>

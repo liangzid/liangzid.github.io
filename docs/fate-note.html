@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- 2026-05-29 Fri 10:11 -->
+<!-- 2026-11-30 Mon 19:56 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>FATE: 一种联邦学习框架</title>
@@ -55,6 +55,7 @@
   pre.src-asymptote:before { content: 'Asymptote'; }
   pre.src-awk:before { content: 'Awk'; }
   pre.src-authinfo::before { content: 'Authinfo'; }
+  pre.src-c:before { content: 'C'; }
   pre.src-C:before { content: 'C'; }
   /* pre.src-C++ doesn't work in CSS */
   pre.src-clojure:before { content: 'Clojure'; }
@@ -69,7 +70,7 @@
   pre.src-haskell:before { content: 'Haskell'; }
   pre.src-hledger:before { content: 'hledger'; }
   pre.src-java:before { content: 'Java'; }
-  pre.src-js:before { content: 'Javascript'; }
+  pre.src-js:before { content: 'JavaScript'; }
   pre.src-latex:before { content: 'LaTeX'; }
   pre.src-ledger:before { content: 'Ledger'; }
   pre.src-lisp:before { content: 'Lisp'; }
@@ -203,15 +204,15 @@
 <h2>Table of Contents</h2>
 <div id="text-table-of-contents" role="doc-toc">
 <ul>
-<li><a href="#org19cdd0d">1. 联邦学习基本概念</a></li>
-<li><a href="#orge232edb">2. 安装</a></li>
-<li><a href="#org61f43f5">3. FATE总览</a></li>
-<li><a href="#orgb3ac029">4. fate demo测试</a></li>
+<li><a href="#org3fb228f">1. 联邦学习基本概念</a></li>
+<li><a href="#orgc7eb9ea">2. 安装</a></li>
+<li><a href="#org74e1eeb">3. FATE总览</a></li>
+<li><a href="#orgc3f3029">4. fate demo测试</a></li>
 </ul>
 </div>
 </div>
-<div id="outline-container-org19cdd0d" class="outline-2">
-<h2 id="org19cdd0d"><span class="section-number-2">1.</span> 联邦学习基本概念</h2>
+<div id="outline-container-org3fb228f" class="outline-2">
+<h2 id="org3fb228f"><span class="section-number-2">1.</span> 联邦学习基本概念</h2>
 <div class="outline-text-2" id="text-1">
 <p>
 之前听学长讲过关于联邦学习的汇报，但后来发现该报告无法cover阅读文档时所出现的问题，因此还是需要自己再补充一些知识。
@@ -244,8 +245,8 @@ FATE就是这样的一个框架。
 </p>
 </div>
 </div>
-<div id="outline-container-orge232edb" class="outline-2">
-<h2 id="orge232edb"><span class="section-number-2">2.</span> 安装</h2>
+<div id="outline-container-orgc7eb9ea" class="outline-2">
+<h2 id="orgc7eb9ea"><span class="section-number-2">2.</span> 安装</h2>
 <div class="outline-text-2" id="text-2">
 <p>
 官网提供了两种安装方式，即单机安装与集群安装。从这里了解到<a href="https://fate.fedai.org/install/">细节</a>。
@@ -261,30 +262,30 @@ docker即容器技术，也是目前最常用的解决系统环境依赖的解�
 这一部分操作包括以下几个部分：
 </p>
 <div class="org-src-container">
-<pre class="src src-bash">
-<span style="color: #8ca391;">## </span><span style="color: #8ca391; font-style: italic;">install
-</span><span style="color: #8ca391;">#</span><span style="color: #8ca391; font-style: italic;">Get code
-</span>wget https://webank-ai-1251170195.cos.ap-guangzhou.myqcloud.com/docker_standalone_fate_$<span style="color: #24f6d9;">{</span><span style="color: #62ff94;">version</span><span style="color: #24f6d9;">}</span>.tar.gz
-tar -xzvf docker_standalone_fate_$<span style="color: #24f6d9;">{</span><span style="color: #62ff94;">version</span><span style="color: #24f6d9;">}</span>.tar.gz
+<pre class="src src-bash"><code>
+<span style="color: #697282;">## </span><span style="color: #9AA2B1; font-style: italic;">install
+</span><span style="color: #697282;">#</span><span style="color: #9AA2B1; font-style: italic;">Get code
+</span>wget https://webank-ai-1251170195.cos.ap-guangzhou.myqcloud.com/docker_standalone_fate_$<span style="color: #82A7E8;">{</span><span style="color: #D6D9E0;">version</span><span style="color: #82A7E8;">}</span>.tar.gz
+tar -xzvf docker_standalone_fate_$<span style="color: #82A7E8;">{</span><span style="color: #D6D9E0;">version</span><span style="color: #82A7E8;">}</span>.tar.gz
 
-<span style="color: #8ca391;">#</span><span style="color: #8ca391; font-style: italic;">Execute the command
-</span><span style="color: #30b3ff;">cd</span> docker_standalone_fate_$<span style="color: #24f6d9;">{</span><span style="color: #62ff94;">version</span><span style="color: #24f6d9;">}</span>
+<span style="color: #697282;">#</span><span style="color: #9AA2B1; font-style: italic;">Execute the command
+</span><span style="color: #79B8D1;">cd</span> docker_standalone_fate_$<span style="color: #82A7E8;">{</span><span style="color: #D6D9E0;">version</span><span style="color: #82A7E8;">}</span>
 bash install_standalone_docker.sh
 
-<span style="color: #8ca391;"># </span><span style="color: #8ca391; font-style: italic;">where ${version} should be replaced into docker version.
+<span style="color: #697282;"># </span><span style="color: #9AA2B1; font-style: italic;">where ${version} should be replaced into docker version.
 </span>
 
-<span style="color: #8ca391;">## </span><span style="color: #8ca391; font-style: italic;">unit test
-</span><span style="color: #62ff94;">CONTAINER_ID</span>=<span style="color: #fa8072;">`docker ps -aqf "name=fate"`</span>
-docker exec -t -i $<span style="color: #24f6d9;">{</span><span style="color: #62ff94;">CONTAINER_ID</span><span style="color: #24f6d9;">}</span> bash
+<span style="color: #697282;">## </span><span style="color: #9AA2B1; font-style: italic;">unit test
+</span><span style="color: #D6D9E0;">CONTAINER_ID</span>=<span style="color: #fa8072;">`docker ps -aqf "name=fate"`</span>
+docker exec -t -i $<span style="color: #82A7E8;">{</span><span style="color: #D6D9E0;">CONTAINER_ID</span><span style="color: #82A7E8;">}</span> bash
 bash ./python/federatedml/test/run_test.sh
 
-<span style="color: #8ca391;">## </span><span style="color: #8ca391; font-style: italic;">install more tool
+<span style="color: #697282;">## </span><span style="color: #9AA2B1; font-style: italic;">install more tool
 </span> pip install fate-client
  pip install fate-test
 
-<span style="color: #8ca391;">## </span><span style="color: #8ca391; font-style: italic;">see the fateboard access via browser with http://hostip:8080</span>
-</pre>
+<span style="color: #697282;">## </span><span style="color: #9AA2B1; font-style: italic;">see the fateboard access via browser with http://hostip:8080</span>
+</code></pre>
 </div>
 
 <p>
@@ -292,8 +293,8 @@ bash ./python/federatedml/test/run_test.sh
 </p>
 </div>
 </div>
-<div id="outline-container-org61f43f5" class="outline-2">
-<h2 id="org61f43f5"><span class="section-number-2">3.</span> FATE总览</h2>
+<div id="outline-container-org74e1eeb" class="outline-2">
+<h2 id="org74e1eeb"><span class="section-number-2">3.</span> FATE总览</h2>
 <div class="outline-text-2" id="text-3">
 <p>
 根据<a href="https://fate.fedai.org/overview/">官网</a>的介绍，fate主要包括以下几个大的板块：
@@ -313,8 +314,8 @@ bash ./python/federatedml/test/run_test.sh
 </p>
 </div>
 </div>
-<div id="outline-container-orgb3ac029" class="outline-2">
-<h2 id="orgb3ac029"><span class="section-number-2">4.</span> fate demo测试</h2>
+<div id="outline-container-orgc3f3029" class="outline-2">
+<h2 id="orgc3f3029"><span class="section-number-2">4.</span> fate demo测试</h2>
 <div class="outline-text-2" id="text-4">
 <p>
 目前fate支持两个版本，官方支持使用v2,因此后续就以v2为例子进行。注意：即使官方版本是1.x.x版本（例如我使用时官方推荐版本是1.6.1），也是可以使用v2的！
@@ -331,7 +332,7 @@ bash ./python/federatedml/test/run_test.sh
 </div>
 </div>
 <div id="postamble" class="status">
-<hr class="Solid"> <div class="info"> <span class="author">Author: liangzid (<a href="mailto:2273067585@qq.com">2273067585@qq.com</a>)</span> <span class="date">Create Date: Sat Sep 18 20:55:59 2021</span> <span class="date">Last modified: 2026-05-12 Tue 20:20</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 30.2 (<a href="https://orgmode.org">Org</a> mode 9.7.11)</span> </div>
+<hr class="Solid"> <div class="info"> <span class="author">Author: liangzid (<a href="mailto:2273067585@qq.com">2273067585@qq.com</a>)</span> <span class="date">Create Date: Sat Sep 18 20:55:59 2021</span> <span class="date">Last modified: 2026-05-10 Sun 16:50</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 31.1 (<a href="https://orgmode.org">Org</a> mode 9.8.7)</span> </div>
 </div>
 </body>
 </html>

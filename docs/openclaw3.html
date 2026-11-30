@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- 2026-05-29 Fri 10:11 -->
+<!-- 2026-11-30 Mon 19:56 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>OpenClaw 设计细节（三）：会话管理、定时任务、节点系统、配置系统</title>
@@ -55,6 +55,7 @@
   pre.src-asymptote:before { content: 'Asymptote'; }
   pre.src-awk:before { content: 'Awk'; }
   pre.src-authinfo::before { content: 'Authinfo'; }
+  pre.src-c:before { content: 'C'; }
   pre.src-C:before { content: 'C'; }
   /* pre.src-C++ doesn't work in CSS */
   pre.src-clojure:before { content: 'Clojure'; }
@@ -69,7 +70,7 @@
   pre.src-haskell:before { content: 'Haskell'; }
   pre.src-hledger:before { content: 'hledger'; }
   pre.src-java:before { content: 'Java'; }
-  pre.src-js:before { content: 'Javascript'; }
+  pre.src-js:before { content: 'JavaScript'; }
   pre.src-latex:before { content: 'LaTeX'; }
   pre.src-ledger:before { content: 'Ledger'; }
   pre.src-lisp:before { content: 'Lisp'; }
@@ -203,66 +204,66 @@
 <h2>Table of Contents</h2>
 <div id="text-table-of-contents" role="doc-toc">
 <ul>
-<li><a href="#org00aceae">1. 第九章 会话管理系统</a>
+<li><a href="#org10eb89e">1. 第九章 会话管理系统</a>
 <ul>
-<li><a href="#org54d6d3b">1.1. 9.1 会话的基本概念</a></li>
-<li><a href="#org91320ae">1.2. 9.2 会话文件存储</a></li>
-<li><a href="#org1b61c58">1.3. 9.3 会话初始化流程</a></li>
-<li><a href="#orga4e41b2">1.4. 9.4 会话作用域（Scope）</a></li>
-<li><a href="#org5d6433a">1.5. 9.5 会话重置策略</a></li>
-<li><a href="#org10098b7">1.6. 9.6 会话分叉（Fork）</a></li>
-<li><a href="#org9b84c6a">1.7. 9.7 会话压缩（Compaction）</a></li>
+<li><a href="#org775a5e1">1.1. 9.1 会话的基本概念</a></li>
+<li><a href="#org3fb9031">1.2. 9.2 会话文件存储</a></li>
+<li><a href="#org1d1e4b9">1.3. 9.3 会话初始化流程</a></li>
+<li><a href="#org60e2ab0">1.4. 9.4 会话作用域（Scope）</a></li>
+<li><a href="#org897dbc3">1.5. 9.5 会话重置策略</a></li>
+<li><a href="#orgbfb9a49">1.6. 9.6 会话分叉（Fork）</a></li>
+<li><a href="#org68f6f9b">1.7. 9.7 会话压缩（Compaction）</a></li>
 </ul>
 </li>
-<li><a href="#orgc168586">2. 第10章 定时任务系统（Cron）</a>
+<li><a href="#orga0f4e67">2. 第10章 定时任务系统（Cron）</a>
 <ul>
-<li><a href="#org3673244">2.1. 10.1 定时任务类型</a></li>
-<li><a href="#orgde713a5">2.2. 10.2 调度计算</a></li>
-<li><a href="#org9ae4aec">2.3. 10.3 Cron 服务架构</a></li>
-<li><a href="#org1443707">2.4. 10.4 定时任务的数据结构</a></li>
-<li><a href="#org2052fc3">2.5. 10.5 Gateway 集成</a></li>
+<li><a href="#orgd3c4973">2.1. 10.1 定时任务类型</a></li>
+<li><a href="#orga59808b">2.2. 10.2 调度计算</a></li>
+<li><a href="#orged3da05">2.3. 10.3 Cron 服务架构</a></li>
+<li><a href="#org66a90bd">2.4. 10.4 定时任务的数据结构</a></li>
+<li><a href="#org8955fd0">2.5. 10.5 Gateway 集成</a></li>
 </ul>
 </li>
-<li><a href="#orga48e6b3">3. 第11章 节点系统（Nodes）</a>
+<li><a href="#org3ebce64">3. 第11章 节点系统（Nodes）</a>
 <ul>
-<li><a href="#org6669f44">3.1. 11.1 什么是 Node？</a></li>
-<li><a href="#orgf29f7c3">3.2. 11.2 Node 注册表</a></li>
-<li><a href="#orgd4978b2">3.3. 11.3 Node 调用机制</a></li>
-<li><a href="#org8fd953f">3.4. 11.4 Node 能力（Capabilities）</a></li>
-<li><a href="#orgebb1fc6">3.5. 11.5 Node 事件系统</a></li>
+<li><a href="#orgd3eab85">3.1. 11.1 什么是 Node？</a></li>
+<li><a href="#org2d1c9cf">3.2. 11.2 Node 注册表</a></li>
+<li><a href="#org43fc13b">3.3. 11.3 Node 调用机制</a></li>
+<li><a href="#org027ea55">3.4. 11.4 Node 能力（Capabilities）</a></li>
+<li><a href="#org315d1b1">3.5. 11.5 Node 事件系统</a></li>
 </ul>
 </li>
-<li><a href="#orgd020e6b">4. 第12章 配置系统</a>
+<li><a href="#orge68738f">4. 第12章 配置系统</a>
 <ul>
-<li><a href="#org9ef2317">4.1. 12.1 配置文件格式</a></li>
-<li><a href="#org6e887f2">4.2. 12.2 配置类型定义</a></li>
-<li><a href="#org9b33ab5">4.3. 12.3 配置加载流程</a></li>
-<li><a href="#org329d36c">4.4. 12.4 配置验证</a></li>
-<li><a href="#org30f0020">4.5. 12.5 配置快照</a></li>
-<li><a href="#org7b96da4">4.6. 12.6 运行时覆盖</a></li>
-<li><a href="#org2257225">4.7. 12.7 配置缓存</a></li>
+<li><a href="#orgf6c2339">4.1. 12.1 配置文件格式</a></li>
+<li><a href="#orgc74558b">4.2. 12.2 配置类型定义</a></li>
+<li><a href="#org8faeef7">4.3. 12.3 配置加载流程</a></li>
+<li><a href="#org7d54f87">4.4. 12.4 配置验证</a></li>
+<li><a href="#org7c40eb3">4.5. 12.5 配置快照</a></li>
+<li><a href="#org14bd5b3">4.6. 12.6 运行时覆盖</a></li>
+<li><a href="#org3a90d3d">4.7. 12.7 配置缓存</a></li>
 </ul>
 </li>
-<li><a href="#orga70ce41">5. 总结</a></li>
+<li><a href="#org0dd7d61">5. 总结</a></li>
 </ul>
 </div>
 </div>
-<div id="outline-container-org00aceae" class="outline-2">
-<h2 id="org00aceae"><span class="section-number-2">1.</span> 第九章 会话管理系统</h2>
+<div id="outline-container-org10eb89e" class="outline-2">
+<h2 id="org10eb89e"><span class="section-number-2">1.</span> 第九章 会话管理系统</h2>
 <div class="outline-text-2" id="text-1">
 <p>
 这一章我们来聊聊 OpenClaw 的会话管理系统。会话（Session）是用户和 AI 对话的基本单位——你和 AI 的每一次对话链，都会对应一个 session。
 </p>
 </div>
-<div id="outline-container-org54d6d3b" class="outline-3">
-<h3 id="org54d6d3b"><span class="section-number-3">1.1.</span> 9.1 会话的基本概念</h3>
+<div id="outline-container-org775a5e1" class="outline-3">
+<h3 id="org775a5e1"><span class="section-number-3">1.1.</span> 9.1 会话的基本概念</h3>
 <div class="outline-text-3" id="text-1-1">
 <p>
 在 OpenClaw 里，session 不是简单的内存对象，而是持久化到磁盘的。让我们看看核心数据结构：
 </p>
 
 <div class="org-src-container">
-<pre class="src src-typescript">// src/config/sessions/types.ts 相关定义
+<pre class="src src-typescript"><code>// src/config/sessions/types.ts 相关定义
 export type SessionEntry = {
   sessionId: string;
   sessionFile?: string;
@@ -282,7 +283,7 @@ export type SessionEntry = {
   compactionCount?: number;
   // ... 更多字段
 };
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -299,15 +300,15 @@ export type SessionEntry = {
 </ul>
 </div>
 </div>
-<div id="outline-container-org91320ae" class="outline-3">
-<h3 id="org91320ae"><span class="section-number-3">1.2.</span> 9.2 会话文件存储</h3>
+<div id="outline-container-org3fb9031" class="outline-3">
+<h3 id="org3fb9031"><span class="section-number-3">1.2.</span> 9.2 会话文件存储</h3>
 <div class="outline-text-3" id="text-1-2">
 <p>
 会话记录不是存在数据库里，而是直接存 JSONL 文件。这个设计挺有意思的：
 </p>
 
 <div class="org-src-container">
-<pre class="src src-typescript">// src/config/sessions/paths.ts 节选
+<pre class="src src-typescript"><code>// src/config/sessions/paths.ts 节选
 export function resolveSessionTranscriptPath(
   sessionId: string,
   agentId: string,
@@ -317,7 +318,7 @@ export function resolveSessionTranscriptPath(
   const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
   return path.join(sessionsDir, `${timestamp}_${sessionId}.jsonl`);
 }
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -335,8 +336,8 @@ JSONL 格式的好处是：
 </ol>
 </div>
 </div>
-<div id="outline-container-org1b61c58" class="outline-3">
-<h3 id="org1b61c58"><span class="section-number-3">1.3.</span> 9.3 会话初始化流程</h3>
+<div id="outline-container-org1d1e4b9" class="outline-3">
+<h3 id="org1d1e4b9"><span class="section-number-3">1.3.</span> 9.3 会话初始化流程</h3>
 <div class="outline-text-3" id="text-1-3">
 <p>
 我翻了一下 <code>src/auto-reply/reply/session.ts=，里面的 =initSessionState</code> 函数是会话初始化的核心，有 470 多行！让我们梳理一下主要流程：
@@ -357,7 +358,7 @@ JSONL 格式的好处是：
 </p>
 
 <div class="org-src-container">
-<pre class="src src-typescript">// src/auto-reply/reply/session.ts 节选
+<pre class="src src-typescript"><code>// src/auto-reply/reply/session.ts 节选
 const DEFAULT_RESET_TRIGGERS = ["/new", "/reset", "/clear"];
 
 // 检查是否触发重置
@@ -382,12 +383,12 @@ for (const trigger of resetTriggers) {
     break;
   }
 }
-</pre>
+</code></pre>
 </div>
 </div>
 </div>
-<div id="outline-container-orga4e41b2" class="outline-3">
-<h3 id="orga4e41b2"><span class="section-number-3">1.4.</span> 9.4 会话作用域（Scope）</h3>
+<div id="outline-container-org60e2ab0" class="outline-3">
+<h3 id="org60e2ab0"><span class="section-number-3">1.4.</span> 9.4 会话作用域（Scope）</h3>
 <div class="outline-text-3" id="text-1-4">
 <p>
 会话的 scope 决定了什么情况下共享同一个会话。有几种模式：
@@ -404,7 +405,7 @@ for (const trigger of resetTriggers) {
 </p>
 
 <div class="org-src-container">
-<pre class="src src-typescript">// src/config/sessions/session-key.ts
+<pre class="src src-typescript"><code>// src/config/sessions/session-key.ts
 export function resolveSessionKey(
   scope: SessionScope,
   ctx: MsgContext,
@@ -420,12 +421,12 @@ export function resolveSessionKey(
       return `${ctx.Provider}:${ctx.OriginatingChannel}:${ctx.From}:${mainKey ?? "default"}`;
   }
 }
-</pre>
+</code></pre>
 </div>
 </div>
 </div>
-<div id="outline-container-org5d6433a" class="outline-3">
-<h3 id="org5d6433a"><span class="section-number-3">1.5.</span> 9.5 会话重置策略</h3>
+<div id="outline-container-org897dbc3" class="outline-3">
+<h3 id="org897dbc3"><span class="section-number-3">1.5.</span> 9.5 会话重置策略</h3>
 <div class="outline-text-3" id="text-1-5">
 <p>
 会话不是永远存在的，可以根据时间自动重置。策略包括：
@@ -439,7 +440,7 @@ export function resolveSessionKey(
 </ul>
 
 <div class="org-src-container">
-<pre class="src src-typescript">// src/config/sessions/reset.ts
+<pre class="src src-typescript"><code>// src/config/sessions/reset.ts
 export function evaluateSessionFreshness(params: {
   updatedAt: number;
   now: number;
@@ -449,19 +450,19 @@ export function evaluateSessionFreshness(params: {
   // fresh: true → 继续用旧会话
   // fresh: false → 创建新会话
 }
-</pre>
+</code></pre>
 </div>
 </div>
 </div>
-<div id="outline-container-org10098b7" class="outline-3">
-<h3 id="org10098b7"><span class="section-number-3">1.6.</span> 9.6 会话分叉（Fork）</h3>
+<div id="outline-container-orgbfb9a49" class="outline-3">
+<h3 id="orgbfb9a49"><span class="section-number-3">1.6.</span> 9.6 会话分叉（Fork）</h3>
 <div class="outline-text-3" id="text-1-6">
 <p>
 OpenClaw 支持从父会话分叉出子会话，继承历史消息：
 </p>
 
 <div class="org-src-container">
-<pre class="src src-typescript">// src/auto-reply/reply/session.ts 节选
+<pre class="src src-typescript"><code>// src/auto-reply/reply/session.ts 节选
 function forkSessionFromParent(params: {
   parentEntry: SessionEntry;
   agentId: string;
@@ -478,7 +479,7 @@ function forkSessionFromParent(params: {
   }
   // ...
 }
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -486,8 +487,8 @@ function forkSessionFromParent(params: {
 </p>
 </div>
 </div>
-<div id="outline-container-org9b84c6a" class="outline-3">
-<h3 id="org9b84c6a"><span class="section-number-3">1.7.</span> 9.7 会话压缩（Compaction）</h3>
+<div id="outline-container-org68f6f9b" class="outline-3">
+<h3 id="org68f6f9b"><span class="section-number-3">1.7.</span> 9.7 会话压缩（Compaction）</h3>
 <div class="outline-text-3" id="text-1-7">
 <p>
 随着对话进行，会话历史会越来越长。OpenClaw 会定期压缩历史消息，避免上下文溢出：
@@ -505,8 +506,8 @@ function forkSessionFromParent(params: {
 </div>
 </div>
 </div>
-<div id="outline-container-orgc168586" class="outline-2">
-<h2 id="orgc168586"><span class="section-number-2">2.</span> 第10章 定时任务系统（Cron）</h2>
+<div id="outline-container-orga0f4e67" class="outline-2">
+<h2 id="orga0f4e67"><span class="section-number-2">2.</span> 第10章 定时任务系统（Cron）</h2>
 <div class="outline-text-2" id="text-2">
 <p>
 OpenClaw 有一个完整的定时任务系统，可以让 AI 在指定时间自动执行任务。比如：
@@ -517,8 +518,8 @@ OpenClaw 有一个完整的定时任务系统，可以让 AI 在指定时间自�
 <li>每周生成周报</li>
 </ul>
 </div>
-<div id="outline-container-org3673244" class="outline-3">
-<h3 id="org3673244"><span class="section-number-3">2.1.</span> 10.1 定时任务类型</h3>
+<div id="outline-container-orgd3c4973" class="outline-3">
+<h3 id="orgd3c4973"><span class="section-number-3">2.1.</span> 10.1 定时任务类型</h3>
 <div class="outline-text-3" id="text-2-1">
 <p>
 定时任务支持三种调度方式：
@@ -531,24 +532,24 @@ OpenClaw 有一个完整的定时任务系统，可以让 AI 在指定时间自�
 </ol>
 
 <div class="org-src-container">
-<pre class="src src-typescript">// src/cron/types.ts
+<pre class="src src-typescript"><code>// src/cron/types.ts
 export type CronSchedule =
   | { kind: "cron"; expr: string; tz?: string }
   | { kind: "every"; everyMs: number; anchorMs?: number }
   | { kind: "at"; at: string };
-</pre>
+</code></pre>
 </div>
 </div>
 </div>
-<div id="outline-container-orgde713a5" class="outline-3">
-<h3 id="orgde713a5"><span class="section-number-3">2.2.</span> 10.2 调度计算</h3>
+<div id="outline-container-orga59808b" class="outline-3">
+<h3 id="orga59808b"><span class="section-number-3">2.2.</span> 10.2 调度计算</h3>
 <div class="outline-text-3" id="text-2-2">
 <p>
 我看了 <code>src/cron/schedule.ts=，里面的 =computeNextRunAtMs</code> 函数负责计算下次执行时间：
 </p>
 
 <div class="org-src-container">
-<pre class="src src-typescript">// src/cron/schedule.ts
+<pre class="src src-typescript"><code>// src/cron/schedule.ts
 export function computeNextRunAtMs(
   schedule: CronSchedule,
   nowMs: number
@@ -580,7 +581,7 @@ export function computeNextRunAtMs(
   const nextMs = next?.getTime();
   return Number.isFinite(nextMs) &amp;&amp; nextMs &gt; nowSecondMs ? nextMs : undefined;
 }
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -588,15 +589,15 @@ export function computeNextRunAtMs(
 </p>
 </div>
 </div>
-<div id="outline-container-org9ae4aec" class="outline-3">
-<h3 id="org9ae4aec"><span class="section-number-3">2.3.</span> 10.3 Cron 服务架构</h3>
+<div id="outline-container-orged3da05" class="outline-3">
+<h3 id="orged3da05"><span class="section-number-3">2.3.</span> 10.3 Cron 服务架构</h3>
 <div class="outline-text-3" id="text-2-3">
 <p>
 CronService 是定时任务的核心类：
 </p>
 
 <div class="org-src-container">
-<pre class="src src-typescript">// src/cron/service.ts
+<pre class="src src-typescript"><code>// src/cron/service.ts
 export class CronService {
   private readonly state;
 
@@ -622,7 +623,7 @@ export class CronService {
     return ops.wakeNow(this.state, opts);
   }
 }
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -635,11 +636,11 @@ export class CronService {
 </ul>
 </div>
 </div>
-<div id="outline-container-org1443707" class="outline-3">
-<h3 id="org1443707"><span class="section-number-3">2.4.</span> 10.4 定时任务的数据结构</h3>
+<div id="outline-container-org66a90bd" class="outline-3">
+<h3 id="org66a90bd"><span class="section-number-3">2.4.</span> 10.4 定时任务的数据结构</h3>
 <div class="outline-text-3" id="text-2-4">
 <div class="org-src-container">
-<pre class="src src-typescript">// src/cron/types.ts
+<pre class="src src-typescript"><code>// src/cron/types.ts
 export type CronJob = {
   id: string;
   name?: string;
@@ -656,7 +657,7 @@ export type CronJob = {
   prompt?: string;
   // ...
 };
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -664,8 +665,8 @@ export type CronJob = {
 </p>
 </div>
 </div>
-<div id="outline-container-org2052fc3" class="outline-3">
-<h3 id="org2052fc3"><span class="section-number-3">2.5.</span> 10.5 Gateway 集成</h3>
+<div id="outline-container-org8955fd0" class="outline-3">
+<h3 id="org8955fd0"><span class="section-number-3">2.5.</span> 10.5 Gateway 集成</h3>
 <div class="outline-text-3" id="text-2-5">
 <p>
 Cron 服务通过 Gateway 暴露 API：
@@ -683,15 +684,15 @@ Cron 服务通过 Gateway 暴露 API：
 </div>
 </div>
 </div>
-<div id="outline-container-orga48e6b3" class="outline-2">
-<h2 id="orga48e6b3"><span class="section-number-2">3.</span> 第11章 节点系统（Nodes）</h2>
+<div id="outline-container-org3ebce64" class="outline-2">
+<h2 id="org3ebce64"><span class="section-number-2">3.</span> 第11章 节点系统（Nodes）</h2>
 <div class="outline-text-2" id="text-3">
 <p>
 Node 系统是 OpenClaw 一个很有意思的设计——它允许远程设备（比如手机、平板）连接到 OpenClaw，提供额外的能力。
 </p>
 </div>
-<div id="outline-container-org6669f44" class="outline-3">
-<h3 id="org6669f44"><span class="section-number-3">3.1.</span> 11.1 什么是 Node？</h3>
+<div id="outline-container-orgd3eab85" class="outline-3">
+<h3 id="orgd3eab85"><span class="section-number-3">3.1.</span> 11.1 什么是 Node？</h3>
 <div class="outline-text-3" id="text-3-1">
 <p>
 Node 是通过 WebSocket 连接到 Gateway 的远程客户端，可以：
@@ -707,15 +708,15 @@ Node 是通过 WebSocket 连接到 Gateway 的远程客户端，可以：
 </p>
 </div>
 </div>
-<div id="outline-container-orgf29f7c3" class="outline-3">
-<h3 id="orgf29f7c3"><span class="section-number-3">3.2.</span> 11.2 Node 注册表</h3>
+<div id="outline-container-org2d1c9cf" class="outline-3">
+<h3 id="org2d1c9cf"><span class="section-number-3">3.2.</span> 11.2 Node 注册表</h3>
 <div class="outline-text-3" id="text-3-2">
 <p>
 NodeRegistry 管理所有连接的节点：
 </p>
 
 <div class="org-src-container">
-<pre class="src src-typescript">// src/gateway/node-registry.ts
+<pre class="src src-typescript"><code>// src/gateway/node-registry.ts
 export class NodeRegistry {
   private nodesById = new Map&lt;string, NodeSession&gt;();
   private nodesByConn = new Map&lt;string, string&gt;();
@@ -770,19 +771,19 @@ export class NodeRegistry {
     return this.nodesById.get(nodeId);
   }
 }
-</pre>
+</code></pre>
 </div>
 </div>
 </div>
-<div id="outline-container-orgd4978b2" class="outline-3">
-<h3 id="orgd4978b2"><span class="section-number-3">3.3.</span> 11.3 Node 调用机制</h3>
+<div id="outline-container-org43fc13b" class="outline-3">
+<h3 id="org43fc13b"><span class="section-number-3">3.3.</span> 11.3 Node 调用机制</h3>
 <div class="outline-text-3" id="text-3-3">
 <p>
 调用节点命令是异步的，带超时：
 </p>
 
 <div class="org-src-container">
-<pre class="src src-typescript">// src/gateway/node-registry.ts
+<pre class="src src-typescript"><code>// src/gateway/node-registry.ts
 async invoke(params: {
   nodeId: string;
   command: string;
@@ -827,7 +828,7 @@ async invoke(params: {
     });
   });
 }
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -841,15 +842,15 @@ async invoke(params: {
 </ol>
 </div>
 </div>
-<div id="outline-container-org8fd953f" class="outline-3">
-<h3 id="org8fd953f"><span class="section-number-3">3.4.</span> 11.4 Node 能力（Capabilities）</h3>
+<div id="outline-container-org027ea55" class="outline-3">
+<h3 id="org027ea55"><span class="section-number-3">3.4.</span> 11.4 Node 能力（Capabilities）</h3>
 <div class="outline-text-3" id="text-3-4">
 <p>
 节点连接时会声明自己的能力（caps）：
 </p>
 
 <div class="org-src-container">
-<pre class="src src-typescript">// 常见的 capabilities
+<pre class="src src-typescript"><code>// 常见的 capabilities
 "screen"      // 屏幕共享/截图
 "camera"      // 摄像头
 "microphone"  // 麦克风
@@ -857,7 +858,7 @@ async invoke(params: {
 "shell"       // 执行 shell 命令
 "filesystem"  // 文件系统访问
 // ...
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -865,8 +866,8 @@ AI 可以通过这些能力来调用节点功能。
 </p>
 </div>
 </div>
-<div id="outline-container-orgebb1fc6" class="outline-3">
-<h3 id="orgebb1fc6"><span class="section-number-3">3.5.</span> 11.5 Node 事件系统</h3>
+<div id="outline-container-org315d1b1" class="outline-3">
+<h3 id="org315d1b1"><span class="section-number-3">3.5.</span> 11.5 Node 事件系统</h3>
 <div class="outline-text-3" id="text-3-5">
 <p>
 节点和 Gateway 之间是双向通信的：
@@ -888,22 +889,22 @@ AI 可以通过这些能力来调用节点功能。
 </div>
 </div>
 </div>
-<div id="outline-container-orgd020e6b" class="outline-2">
-<h2 id="orgd020e6b"><span class="section-number-2">4.</span> 第12章 配置系统</h2>
+<div id="outline-container-orge68738f" class="outline-2">
+<h2 id="orge68738f"><span class="section-number-2">4.</span> 第12章 配置系统</h2>
 <div class="outline-text-2" id="text-4">
 <p>
 OpenClaw 的配置系统设计得很完善，支持多层级、验证、迁移、环境变量替换等。
 </p>
 </div>
-<div id="outline-container-org9ef2317" class="outline-3">
-<h3 id="org9ef2317"><span class="section-number-3">4.1.</span> 12.1 配置文件格式</h3>
+<div id="outline-container-orgf6c2339" class="outline-3">
+<h3 id="orgf6c2339"><span class="section-number-3">4.1.</span> 12.1 配置文件格式</h3>
 <div class="outline-text-3" id="text-4-1">
 <p>
 配置文件是 JSON5 格式（不是纯 JSON），支持注释、尾随逗号等：
 </p>
 
 <div class="org-src-container">
-<pre class="src src-json5">// openclaw.json5
+<pre class="src src-json5"><code>// openclaw.json5
 {
   // 模型配置
   models: {
@@ -931,19 +932,19 @@ OpenClaw 的配置系统设计得很完善，支持多层级、验证、迁移�
     },
   },
 }
-</pre>
+</code></pre>
 </div>
 </div>
 </div>
-<div id="outline-container-org6e887f2" class="outline-3">
-<h3 id="org6e887f2"><span class="section-number-3">4.2.</span> 12.2 配置类型定义</h3>
+<div id="outline-container-orgc74558b" class="outline-3">
+<h3 id="orgc74558b"><span class="section-number-3">4.2.</span> 12.2 配置类型定义</h3>
 <div class="outline-text-3" id="text-4-2">
 <p>
 OpenClawConfig 是根类型，结构非常清晰：
 </p>
 
 <div class="org-src-container">
-<pre class="src src-typescript">// src/config/types.openclaw.ts
+<pre class="src src-typescript"><code>// src/config/types.openclaw.ts
 export type OpenClawConfig = {
   meta?: {
     lastTouchedVersion?: string;
@@ -984,7 +985,7 @@ export type OpenClawConfig = {
   gateway?: GatewayConfig;
   memory?: MemoryConfig;
 };
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -996,12 +997,12 @@ export type OpenClawConfig = {
 <li><code>types.channels.ts</code></li>
 <li><code>types.cron.ts</code></li>
 <li><code>types.models.ts</code></li>
-<li>&#x2026; 等等</li>
+<li>&hellip; 等等</li>
 </ul>
 </div>
 </div>
-<div id="outline-container-org9b33ab5" class="outline-3">
-<h3 id="org9b33ab5"><span class="section-number-3">4.3.</span> 12.3 配置加载流程</h3>
+<div id="outline-container-org8faeef7" class="outline-3">
+<h3 id="org8faeef7"><span class="section-number-3">4.3.</span> 12.3 配置加载流程</h3>
 <div class="outline-text-3" id="text-4-3">
 <p>
 配置加载不是简单的 =JSON.parse=，而是一个完整的 pipeline：
@@ -1031,15 +1032,15 @@ export type OpenClawConfig = {
 </ul>
 </div>
 </div>
-<div id="outline-container-org329d36c" class="outline-3">
-<h3 id="org329d36c"><span class="section-number-3">4.4.</span> 12.4 配置验证</h3>
+<div id="outline-container-org7d54f87" class="outline-3">
+<h3 id="org7d54f87"><span class="section-number-3">4.4.</span> 12.4 配置验证</h3>
 <div class="outline-text-3" id="text-4-4">
 <p>
 用 Zod 做 schema 验证：
 </p>
 
 <div class="org-src-container">
-<pre class="src src-typescript">// src/config/zod-schema.ts（节选）
+<pre class="src src-typescript"><code>// src/config/zod-schema.ts（节选）
 export const OpenClawSchema = z.object({
   meta: z.object({
     lastTouchedVersion: z.string().optional(),
@@ -1065,7 +1066,7 @@ export const OpenClawSchema = z.object({
 
   // ... 更多字段
 });
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -1073,23 +1074,23 @@ export const OpenClawSchema = z.object({
 </p>
 
 <div class="org-src-container">
-<pre class="src src-typescript">export type ConfigValidationIssue = {
+<pre class="src src-typescript"><code>export type ConfigValidationIssue = {
   path: string;
   message: string;
 };
-</pre>
+</code></pre>
 </div>
 </div>
 </div>
-<div id="outline-container-org30f0020" class="outline-3">
-<h3 id="org30f0020"><span class="section-number-3">4.5.</span> 12.5 配置快照</h3>
+<div id="outline-container-org7c40eb3" class="outline-3">
+<h3 id="org7c40eb3"><span class="section-number-3">4.5.</span> 12.5 配置快照</h3>
 <div class="outline-text-3" id="text-4-5">
 <p>
 为了安全地修改配置，OpenClaw 用了"快照"的概念：
 </p>
 
 <div class="org-src-container">
-<pre class="src src-typescript">// src/config/types.openclaw.ts
+<pre class="src src-typescript"><code>// src/config/types.openclaw.ts
 export type ConfigFileSnapshot = {
   path: string;
   exists: boolean;
@@ -1105,7 +1106,7 @@ export type ConfigFileSnapshot = {
   warnings: ConfigValidationIssue[];
   legacyIssues: LegacyConfigIssue[];
 };
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -1113,17 +1114,17 @@ export type ConfigFileSnapshot = {
 </p>
 </div>
 </div>
-<div id="outline-container-org7b96da4" class="outline-3">
-<h3 id="org7b96da4"><span class="section-number-3">4.6.</span> 12.6 运行时覆盖</h3>
+<div id="outline-container-org14bd5b3" class="outline-3">
+<h3 id="org14bd5b3"><span class="section-number-3">4.6.</span> 12.6 运行时覆盖</h3>
 <div class="outline-text-3" id="text-4-6">
 <p>
 配置可以在运行时通过环境变量覆盖：
 </p>
 
 <div class="org-src-container">
-<pre class="src src-bash"><span style="color: #8ca391;"># </span><span style="color: #8ca391; font-style: italic;">&#35206;&#30422;&#27169;&#22411;&#25552;&#20379;&#21830;&#30340; API key
-</span><span style="color: #62ff94;">OPENCLAW__models__providers__anthropic__apiKey</span>=sk-ant-... openclaw
-</pre>
+<pre class="src src-bash"><code><span style="color: #697282;"># </span><span style="color: #9AA2B1; font-style: italic;">&#35206;&#30422;&#27169;&#22411;&#25552;&#20379;&#21830;&#30340; API key
+</span><span style="color: #D6D9E0;">OPENCLAW__models__providers__anthropic__apiKey</span>=sk-ant-... openclaw
+</code></pre>
 </div>
 
 <p>
@@ -1135,15 +1136,15 @@ export type ConfigFileSnapshot = {
 </p>
 </div>
 </div>
-<div id="outline-container-org2257225" class="outline-3">
-<h3 id="org2257225"><span class="section-number-3">4.7.</span> 12.7 配置缓存</h3>
+<div id="outline-container-org3a90d3d" class="outline-3">
+<h3 id="org3a90d3d"><span class="section-number-3">4.7.</span> 12.7 配置缓存</h3>
 <div class="outline-text-3" id="text-4-7">
 <p>
 为了避免反复读取和解析配置，有缓存机制：
 </p>
 
 <div class="org-src-container">
-<pre class="src src-typescript">// src/config/io.ts
+<pre class="src src-typescript"><code>// src/config/io.ts
 let cachedConfig: OpenClawConfig | undefined;
 let cachedConfigPath: string | undefined;
 
@@ -1156,13 +1157,13 @@ export function loadConfig(...) {
   // 检查缓存是否有效
   // 无效则重新加载
 }
-</pre>
+</code></pre>
 </div>
 </div>
 </div>
 </div>
-<div id="outline-container-orga70ce41" class="outline-2">
-<h2 id="orga70ce41"><span class="section-number-2">5.</span> 总结</h2>
+<div id="outline-container-org0dd7d61" class="outline-2">
+<h2 id="org0dd7d61"><span class="section-number-2">5.</span> 总结</h2>
 <div class="outline-text-2" id="text-5">
 <p>
 这三部分文档梳理了 OpenClaw 的核心设计：
@@ -1204,7 +1205,7 @@ INTERESTING.
 </div>
 </div>
 <div id="postamble" class="status">
-<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang (<a href="mailto:zi1415926.liang@connect.polyu.hk">zi1415926.liang@connect.polyu.hk</a>)</span> <span class="date">Create Date: Thu Feb 19 18:30:07 2026</span> <span class="date">Last modified: 2026-05-12 Tue 20:20</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 30.2 (<a href="https://orgmode.org">Org</a> mode 9.7.11)</span> </div>
+<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang (<a href="mailto:zi1415926.liang@connect.polyu.hk">zi1415926.liang@connect.polyu.hk</a>)</span> <span class="date">Create Date: Thu Feb 19 18:30:07 2026</span> <span class="date">Last modified: 2026-05-10 Sun 16:50</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 31.1 (<a href="https://orgmode.org">Org</a> mode 9.8.7)</span> </div>
 </div>
 </body>
 </html>

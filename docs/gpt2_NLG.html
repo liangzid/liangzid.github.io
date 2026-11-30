@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- 2026-05-29 Fri 10:11 -->
+<!-- 2026-11-30 Mon 19:56 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>关于huggingface transformers NLG模块实现的基本思路</title>
@@ -55,6 +55,7 @@
   pre.src-asymptote:before { content: 'Asymptote'; }
   pre.src-awk:before { content: 'Awk'; }
   pre.src-authinfo::before { content: 'Authinfo'; }
+  pre.src-c:before { content: 'C'; }
   pre.src-C:before { content: 'C'; }
   /* pre.src-C++ doesn't work in CSS */
   pre.src-clojure:before { content: 'Clojure'; }
@@ -69,7 +70,7 @@
   pre.src-haskell:before { content: 'Haskell'; }
   pre.src-hledger:before { content: 'hledger'; }
   pre.src-java:before { content: 'Java'; }
-  pre.src-js:before { content: 'Javascript'; }
+  pre.src-js:before { content: 'JavaScript'; }
   pre.src-latex:before { content: 'LaTeX'; }
   pre.src-ledger:before { content: 'Ledger'; }
   pre.src-lisp:before { content: 'Lisp'; }
@@ -203,20 +204,20 @@
 <h2>Table of Contents</h2>
 <div id="text-table-of-contents" role="doc-toc">
 <ul>
-<li><a href="#org54f56e1">1. 标题1</a></li>
-<li><a href="#org5b75c8b">2. 关于huggingface transformers NLG 模块实现的基本思路</a>
+<li><a href="#orgef05d19">1. 标题1</a></li>
+<li><a href="#org0b2ec4b">2. 关于huggingface transformers NLG 模块实现的基本思路</a>
 <ul>
-<li><a href="#org56aa925">2.1. 语言模型的训练与测试的不同之处</a></li>
-<li><a href="#org5089e5d">2.2. 训练环节</a>
+<li><a href="#orge6fe6f3">2.1. 语言模型的训练与测试的不同之处</a></li>
+<li><a href="#org9c83aa0">2.2. 训练环节</a>
 <ul>
-<li><a href="#org0ddb54b">2.2.1. 数据集封装形式</a></li>
-<li><a href="#org0e487f1">2.2.2. 微不足道的模型训练细节</a></li>
+<li><a href="#org6743d2a">2.2.1. 数据集封装形式</a></li>
+<li><a href="#org95b14fc">2.2.2. 微不足道的模型训练细节</a></li>
 </ul>
 </li>
-<li><a href="#orgc518a90">2.3. 测试环节</a>
+<li><a href="#org4dccd71">2.3. 测试环节</a>
 <ul>
-<li><a href="#orgb772ff6">2.3.1. 数据集封装形式</a></li>
-<li><a href="#orgbe5c11a">2.3.2. NLG生成细节</a></li>
+<li><a href="#orgc1c0f16">2.3.1. 数据集封装形式</a></li>
+<li><a href="#orgfdbe78a">2.3.2. NLG生成细节</a></li>
 </ul>
 </li>
 </ul>
@@ -224,15 +225,15 @@
 </ul>
 </div>
 </div>
-<div id="outline-container-org54f56e1" class="outline-2">
-<h2 id="org54f56e1"><span class="section-number-2">1.</span> 标题1</h2>
+<div id="outline-container-orgef05d19" class="outline-2">
+<h2 id="orgef05d19"><span class="section-number-2">1.</span> 标题1</h2>
 </div>
-<div id="outline-container-org5b75c8b" class="outline-2">
-<h2 id="org5b75c8b"><span class="section-number-2">2.</span> 关于huggingface transformers NLG 模块实现的基本思路</h2>
+<div id="outline-container-org0b2ec4b" class="outline-2">
+<h2 id="org0b2ec4b"><span class="section-number-2">2.</span> 关于huggingface transformers NLG 模块实现的基本思路</h2>
 <div class="outline-text-2" id="text-2">
 </div>
-<div id="outline-container-org56aa925" class="outline-3">
-<h3 id="org56aa925"><span class="section-number-3">2.1.</span> 语言模型的训练与测试的不同之处</h3>
+<div id="outline-container-orge6fe6f3" class="outline-3">
+<h3 id="orge6fe6f3"><span class="section-number-3">2.1.</span> 语言模型的训练与测试的不同之处</h3>
 <div class="outline-text-3" id="text-2-1">
 <p>
 PLM的训练，依愚所见，多半是token级别groundtruth的思路，即预测下一个token时，基于的是前面的token全都正确的似然假设；
@@ -245,31 +246,31 @@ PLM的训练，依愚所见，多半是token级别groundtruth的思路，即预�
 </p>
 </div>
 </div>
-<div id="outline-container-org5089e5d" class="outline-3">
-<h3 id="org5089e5d"><span class="section-number-3">2.2.</span> 训练环节</h3>
+<div id="outline-container-org9c83aa0" class="outline-3">
+<h3 id="org9c83aa0"><span class="section-number-3">2.2.</span> 训练环节</h3>
 <div class="outline-text-3" id="text-2-2">
 </div>
-<div id="outline-container-org0ddb54b" class="outline-4">
-<h4 id="org0ddb54b"><span class="section-number-4">2.2.1.</span> 数据集封装形式</h4>
+<div id="outline-container-org6743d2a" class="outline-4">
+<h4 id="org6743d2a"><span class="section-number-4">2.2.1.</span> 数据集封装形式</h4>
 <div class="outline-text-4" id="text-2-2-1">
 <p>
 一般而言，是数据等于标签的格式。以对话为例，可能就是"Q+[SEP]+A"这种。
 </p>
 </div>
 </div>
-<div id="outline-container-org0e487f1" class="outline-4">
-<h4 id="org0e487f1"><span class="section-number-4">2.2.2.</span> 微不足道的模型训练细节</h4>
+<div id="outline-container-org95b14fc" class="outline-4">
+<h4 id="org95b14fc"><span class="section-number-4">2.2.2.</span> 微不足道的模型训练细节</h4>
 <div class="outline-text-4" id="text-2-2-2">
 <p>
 由于是token预测问题，所以本质上属于一个分类问题，一般而言，会使用交叉熵，除了使用transformers库之外，还可以自己用以下的方式进行损失的定义和传播：
 </p>
 
 <div class="org-src-container">
-<pre class="src src-python"><span style="color: #62ff94;">loss_func_cls</span> <span style="color: #24f6d9;">=</span> CrossEntropyLoss<span style="color: #24f6d9;">(</span>ignore_index<span style="color: #24f6d9;">=</span>PAD_ID, reduction<span style="color: #24f6d9;">=</span><span style="color: #1cc24b;">'sum'</span><span style="color: #24f6d9;">)</span>
-<span style="color: #62ff94;">output_distributions</span><span style="color: #24f6d9;">=</span>Decoder<span style="color: #24f6d9;">(</span>utterance_input<span style="color: #24f6d9;">)[</span>0<span style="color: #24f6d9;">]</span>
-<span style="color: #62ff94;">output_prediction</span><span style="color: #24f6d9;">=</span>output_distributions.permute<span style="color: #24f6d9;">(</span><span style="color: #c770ff;">[</span>0,2,1<span style="color: #c770ff;">]</span><span style="color: #24f6d9;">)</span>
-<span style="color: #62ff94;">loss_autoencoder</span><span style="color: #24f6d9;">=</span>loss_func_cls<span style="color: #24f6d9;">(</span>output_prediction,utterance_input<span style="color: #24f6d9;">)</span>
-</pre>
+<pre class="src src-python"><code><span style="color: #D6D9E0;">loss_func_cls</span> <span style="color: #9AA2B1;">=</span> CrossEntropyLoss<span style="color: #82A7E8;">(</span>ignore_index<span style="color: #9AA2B1;">=</span>PAD_ID, reduction<span style="color: #9AA2B1;">=</span><span style="color: #8FBE83;">'sum'</span><span style="color: #82A7E8;">)</span>
+<span style="color: #D6D9E0;">output_distributions</span><span style="color: #9AA2B1;">=</span>Decoder<span style="color: #82A7E8;">(</span>utterance_input<span style="color: #82A7E8;">)[</span>0<span style="color: #82A7E8;">]</span>
+<span style="color: #D6D9E0;">output_prediction</span><span style="color: #9AA2B1;">=</span>output_distributions.permute<span style="color: #82A7E8;">(</span><span style="color: #B49ADD;">[</span>0,2,1<span style="color: #B49ADD;">]</span><span style="color: #82A7E8;">)</span>
+<span style="color: #D6D9E0;">loss_autoencoder</span><span style="color: #9AA2B1;">=</span>loss_func_cls<span style="color: #82A7E8;">(</span>output_prediction,utterance_input<span style="color: #82A7E8;">)</span>
+</code></pre>
 </div>
 <p>
 变量名的意义很有问题，不过所表达的训练细节的意思，是对的。
@@ -277,12 +278,12 @@ PLM的训练，依愚所见，多半是token级别groundtruth的思路，即预�
 </div>
 </div>
 </div>
-<div id="outline-container-orgc518a90" class="outline-3">
-<h3 id="orgc518a90"><span class="section-number-3">2.3.</span> 测试环节</h3>
+<div id="outline-container-org4dccd71" class="outline-3">
+<h3 id="org4dccd71"><span class="section-number-3">2.3.</span> 测试环节</h3>
 <div class="outline-text-3" id="text-2-3">
 </div>
-<div id="outline-container-orgb772ff6" class="outline-4">
-<h4 id="orgb772ff6"><span class="section-number-4">2.3.1.</span> 数据集封装形式</h4>
+<div id="outline-container-orgc1c0f16" class="outline-4">
+<h4 id="orgc1c0f16"><span class="section-number-4">2.3.1.</span> 数据集封装形式</h4>
 <div class="outline-text-4" id="text-2-3-1">
 <p>
 测试环节的数据集同训练环节有所不同，因为在测试环节，相当于是基于一个prefix去生成后面的话。
@@ -290,36 +291,36 @@ PLM的训练，依愚所见，多半是token级别groundtruth的思路，即预�
 </p>
 </div>
 </div>
-<div id="outline-container-orgbe5c11a" class="outline-4">
-<h4 id="orgbe5c11a"><span class="section-number-4">2.3.2.</span> NLG生成细节</h4>
+<div id="outline-container-orgfdbe78a" class="outline-4">
+<h4 id="orgfdbe78a"><span class="section-number-4">2.3.2.</span> NLG生成细节</h4>
 <div class="outline-text-4" id="text-2-3-2">
 <p>
 下面给出几种较为常见的NLG的具体实现，方便日后炼丹之用。
 </p>
 </div>
 <ol class="org-ol">
-<li><a id="org19936ee"></a>贪婪生成方案<br>
+<li><a id="org2ec28b4"></a>贪婪生成方案<br>
 <div class="outline-text-5" id="text-2-3-2-1">
 <div class="org-src-container">
-<pre class="src src-python"><span style="color: #62ff94;">beam_outputs</span><span style="color: #24f6d9;">=</span>Decoder.generate<span style="color: #24f6d9;">(</span>input_ids<span style="color: #24f6d9;">=</span>utterance_input, max_length<span style="color: #24f6d9;">=</span>64<span style="color: #24f6d9;">)</span>
-</pre>
+<pre class="src src-python"><code><span style="color: #D6D9E0;">beam_outputs</span><span style="color: #9AA2B1;">=</span>Decoder.generate<span style="color: #82A7E8;">(</span>input_ids<span style="color: #9AA2B1;">=</span>utterance_input, max_length<span style="color: #9AA2B1;">=</span>64<span style="color: #82A7E8;">)</span>
+</code></pre>
 </div>
 <p>
 注意，这个utterance_input的长度是需要小于最大长度的，前者生成完成后的句子长度最大为max_length。
 </p>
 </div>
 </li>
-<li><a id="org8b33bf2"></a>beam search 方案<br>
+<li><a id="org5ab1adf"></a>beam search 方案<br>
 <div class="outline-text-5" id="text-2-3-2-2">
 <div class="org-src-container">
-<pre class="src src-python"><span style="color: #62ff94;">outputs</span><span style="color: #24f6d9;">=</span>Decoder.generate<span style="color: #24f6d9;">(</span>input_ids<span style="color: #24f6d9;">=</span>utterance_input, max_length<span style="color: #24f6d9;">=</span>64,
-                                                       num_beams<span style="color: #24f6d9;">=</span>5,
-                                                       num_return_sequences<span style="color: #24f6d9;">=</span>5, early_stopping<span style="color: #24f6d9;">=</span><span style="color: #ffa83d;">True</span><span style="color: #24f6d9;">)</span>
-</pre>
+<pre class="src src-python"><code><span style="color: #D6D9E0;">outputs</span><span style="color: #9AA2B1;">=</span>Decoder.generate<span style="color: #82A7E8;">(</span>input_ids<span style="color: #9AA2B1;">=</span>utterance_input, max_length<span style="color: #9AA2B1;">=</span>64,
+                                                       num_beams<span style="color: #9AA2B1;">=</span>5,
+                                                       num_return_sequences<span style="color: #9AA2B1;">=</span>5, early_stopping<span style="color: #9AA2B1;">=</span><span style="color: #D5A06B;">True</span><span style="color: #82A7E8;">)</span>
+</code></pre>
 </div>
 </div>
 </li>
-<li><a id="org9372330"></a>其他方案<br>
+<li><a id="orge486000"></a>其他方案<br>
 <div class="outline-text-5" id="text-2-3-2-3">
 <p>
 参考这里： <a href="https://huggingface.co/blog/how-to-generate">https://huggingface.co/blog/how-to-generate</a>
@@ -332,7 +333,7 @@ PLM的训练，依愚所见，多半是token级别groundtruth的思路，即预�
 </div>
 </div>
 <div id="postamble" class="status">
-<hr class="Solid"> <div class="info"> <span class="author">Author: liangzid (<a href="mailto:2273067585@qq.com">2273067585@qq.com</a>)</span> <span class="date">Create Date: Wed Nov 17 19:40:30 2021</span> <span class="date">Last modified: 2026-05-12 Tue 20:20</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 30.2 (<a href="https://orgmode.org">Org</a> mode 9.7.11)</span> </div>
+<hr class="Solid"> <div class="info"> <span class="author">Author: liangzid (<a href="mailto:2273067585@qq.com">2273067585@qq.com</a>)</span> <span class="date">Create Date: Wed Nov 17 19:40:30 2021</span> <span class="date">Last modified: 2026-05-10 Sun 16:50</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 31.1 (<a href="https://orgmode.org">Org</a> mode 9.8.7)</span> </div>
 </div>
 </body>
 </html>

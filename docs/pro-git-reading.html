@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- 2026-05-29 Fri 10:11 -->
+<!-- 2026-11-30 Mon 19:57 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>阅读《Pro Git》有感</title>
@@ -19,26 +19,26 @@
 <h2>Table of Contents</h2>
 <div id="text-table-of-contents" role="doc-toc">
 <ul>
-<li><a href="#org167af70">1. VCS是什么？——以时间为方向的有向无环图。git是什么？——精妙的VCS</a></li>
-<li><a href="#org40fdd1a">2. 在上述有向无环图基础上添加一个新的维度：空间。——git里面的“储物间”以及储物间之间的“移动”方式</a></li>
-<li><a href="#org30f613a">3. 形成一张版本控制图</a>
+<li><a href="#org11e0edd">1. VCS是什么？——以时间为方向的有向无环图。git是什么？——精妙的VCS</a></li>
+<li><a href="#org9432b66">2. 在上述有向无环图基础上添加一个新的维度：空间。——git里面的“储物间”以及储物间之间的“移动”方式</a></li>
+<li><a href="#org079a1cc">3. 形成一张版本控制图</a>
 <ul>
-<li><a href="#orgc20a8c2">3.1. 通过branch、clone和fetch产生分支</a></li>
-<li><a href="#orgbca53c3">3.2. 通过merge和rebase合并分支</a></li>
-<li><a href="#orgdac0f43">3.3. 删除分支</a></li>
-<li><a href="#org0901843">3.4. 通过log访问图中的节点</a></li>
+<li><a href="#org5192400">3.1. 通过branch、clone和fetch产生分支</a></li>
+<li><a href="#orgbf5e970">3.2. 通过merge和rebase合并分支</a></li>
+<li><a href="#org9977f10">3.3. 删除分支</a></li>
+<li><a href="#org05e6e5c">3.4. 通过log访问图中的节点</a></li>
 </ul>
 </li>
-<li><a href="#org2c98781">4. 工作流</a>
+<li><a href="#org30e866f">4. 工作流</a>
 <ul>
-<li><a href="#org44e8265">4.1. 单人工作流</a></li>
-<li><a href="#org94c3c6d">4.2. 典型的多人工作流</a></li>
+<li><a href="#orge3b675d">4.1. 单人工作流</a></li>
+<li><a href="#org1251e68">4.2. 典型的多人工作流</a></li>
 </ul>
 </li>
-<li><a href="#org52b4952">5. 我的git个人适配文档</a>
+<li><a href="#org08facff">5. 我的git个人适配文档</a>
 <ul>
-<li><a href="#org67822d9">5.1. 我的gitignore</a></li>
-<li><a href="#org0455c80">5.2. 我的git脚本</a></li>
+<li><a href="#org52761ef">5.1. 我的gitignore</a></li>
+<li><a href="#org314803d">5.2. 我的git脚本</a></li>
 </ul>
 </li>
 </ul>
@@ -48,8 +48,8 @@
 git真是一个非常不错的版本控制工具！我以前只是在用add，commit，push，pull这几个操作，把github之流的网站当作是云备份平台。如今需要使用git中的一些分支、历史信息等功能，所以就自然而然重新找书读起来了。
 这篇笔记是个人对git的一点理解，不无谬误。
 </p>
-<div id="outline-container-org167af70" class="outline-2">
-<h2 id="org167af70"><span class="section-number-2">1.</span> VCS是什么？——以时间为方向的有向无环图。git是什么？——精妙的VCS</h2>
+<div id="outline-container-org11e0edd" class="outline-2">
+<h2 id="org11e0edd"><span class="section-number-2">1.</span> VCS是什么？——以时间为方向的有向无环图。git是什么？——精妙的VCS</h2>
 <div class="outline-text-2" id="text-1">
 <p>
 个人理解，git是服务于“文本文件”的，准确地说，是服务于程序代码那种文本文件的。所以git本自然的以 <b>行</b> 作为其最小粒度。所以后面在merge等处理冲突（或者说合并多个流）的时候，git都是以行为单位进行匹配。这样做比目前较为通用的云同步在粒度上稍微细了一点，因为后者主要是面向二进制文件的，而二进制文件，是一变百变的。
@@ -85,8 +85,8 @@ git则有些不同。git不以文件为单位，而以版本为单位，版本�
 </p>
 </div>
 </div>
-<div id="outline-container-org40fdd1a" class="outline-2">
-<h2 id="org40fdd1a"><span class="section-number-2">2.</span> 在上述有向无环图基础上添加一个新的维度：空间。——git里面的“储物间”以及储物间之间的“移动”方式</h2>
+<div id="outline-container-org9432b66" class="outline-2">
+<h2 id="org9432b66"><span class="section-number-2">2.</span> 在上述有向无环图基础上添加一个新的维度：空间。——git里面的“储物间”以及储物间之间的“移动”方式</h2>
 <div class="outline-text-2" id="text-2">
 <p>
 从物理上而言，git一般包含以下两类物理地址：若干个本地终端；若干个云终端。对不对？
@@ -121,10 +121,10 @@ git则有些不同。git不以文件为单位，而以版本为单位，版本�
 <li>commit 将暂存区的文件放到仓库里，在当前节点的基础上，形成一个新的version节点。并使得上一个版本变成只读模式（是这个样子吗？）。</li>
 <li>push 将若干个本地的commit，传递到远程的服务器的某个分支上。比如=git push origin master=，是说在origin这个名字的服务器上有一个分支叫做master，我把本地仓库和这个orgin下的master进行对齐。</li>
 <li>rm 删除暂存区域中的某文件。</li>
-<li>rm &#x2013;cached 将从法外之地移入暂存区的文件，再变为untracked的状态，但不删除文件。</li>
-<li>commit &#x2013;amend 用于重新提供提交信息。取消上一次的提交信息，并输入新的。</li>
+<li>rm &ndash;cached 将从法外之地移入暂存区的文件，再变为untracked的状态，但不删除文件。</li>
+<li>commit &ndash;amend 用于重新提供提交信息。取消上一次的提交信息，并输入新的。</li>
 <li>reset HEAD 把处于暂存区的、是modified过的文件，改为unstage状态。</li>
-<li>checkout &#x2013; 把unstaged状态下的文件，也就是一个之前被commit过，但是修改了还没有commit的文件，还原回上一次commit时的状态。</li>
+<li>checkout &ndash; 把unstaged状态下的文件，也就是一个之前被commit过，但是修改了还没有commit的文件，还原回上一次commit时的状态。</li>
 </ol>
 
 <p>
@@ -158,8 +158,8 @@ git则有些不同。git不以文件为单位，而以版本为单位，版本�
 </p>
 </div>
 </div>
-<div id="outline-container-org30f613a" class="outline-2">
-<h2 id="org30f613a"><span class="section-number-2">3.</span> 形成一张版本控制图</h2>
+<div id="outline-container-org079a1cc" class="outline-2">
+<h2 id="org079a1cc"><span class="section-number-2">3.</span> 形成一张版本控制图</h2>
 <div class="outline-text-2" id="text-3">
 <p>
 之前提及过，版本控制过程，本质上可以理解为一张有向无环图。那么两个操作是VCS中最重要的：建图，和看图。
@@ -171,8 +171,8 @@ git则有些不同。git不以文件为单位，而以版本为单位，版本�
 更特殊地，版本控制中，大多数节点其实入度出度都是一，就像是一个一字长蛇阵。我们在上一章节已经看到了怎么去用commit形成这样的一个一字长蛇阵，因此此处要玩点花样，看看同样频繁使用的分支等功能的实现。
 </p>
 </div>
-<div id="outline-container-orgc20a8c2" class="outline-3">
-<h3 id="orgc20a8c2"><span class="section-number-3">3.1.</span> 通过branch、clone和fetch产生分支</h3>
+<div id="outline-container-org5192400" class="outline-3">
+<h3 id="org5192400"><span class="section-number-3">3.1.</span> 通过branch、clone和fetch产生分支</h3>
 <div class="outline-text-3" id="text-3-1">
 <p>
 分支（branch）很简单，就是为了验证一个新的功能，或者“开辟一个新的试验田”去干别的事情。所以产生分支的方式主要有两种：
@@ -194,8 +194,8 @@ git则有些不同。git不以文件为单位，而以版本为单位，版本�
 </p>
 </div>
 </div>
-<div id="outline-container-orgbca53c3" class="outline-3">
-<h3 id="orgbca53c3"><span class="section-number-3">3.2.</span> 通过merge和rebase合并分支</h3>
+<div id="outline-container-orgbf5e970" class="outline-3">
+<h3 id="orgbf5e970"><span class="section-number-3">3.2.</span> 通过merge和rebase合并分支</h3>
 <div class="outline-text-3" id="text-3-2">
 <p>
 当分支上的功能完成了验证之后，后面就需要将其与主分支合并。一般而言，合并的方式有两种，merge形式，和rebase形式。二者的内核是一致的。
@@ -221,16 +221,16 @@ merge的过程是这样的：当前仓库处于分支A下，然后需要merge掉
 </p>
 </div>
 </div>
-<div id="outline-container-orgdac0f43" class="outline-3">
-<h3 id="orgdac0f43"><span class="section-number-3">3.3.</span> 删除分支</h3>
+<div id="outline-container-org9977f10" class="outline-3">
+<h3 id="org9977f10"><span class="section-number-3">3.3.</span> 删除分支</h3>
 <div class="outline-text-3" id="text-3-3">
 <p>
 git branch -d branchname
 </p>
 </div>
 </div>
-<div id="outline-container-org0901843" class="outline-3">
-<h3 id="org0901843"><span class="section-number-3">3.4.</span> 通过log访问图中的节点</h3>
+<div id="outline-container-org05e6e5c" class="outline-3">
+<h3 id="org05e6e5c"><span class="section-number-3">3.4.</span> 通过log访问图中的节点</h3>
 <div class="outline-text-3" id="text-3-4">
 <p>
 前面已经对如何建立版本控制图进行了全方位的讨论，现在可以看看如何遍历地访问这张图中的一些节点了。
@@ -242,20 +242,20 @@ git branch -d branchname
 </div>
 </div>
 </div>
-<div id="outline-container-org2c98781" class="outline-2">
-<h2 id="org2c98781"><span class="section-number-2">4.</span> 工作流</h2>
+<div id="outline-container-org30e866f" class="outline-2">
+<h2 id="org30e866f"><span class="section-number-2">4.</span> 工作流</h2>
 <div class="outline-text-2" id="text-4">
 </div>
-<div id="outline-container-org44e8265" class="outline-3">
-<h3 id="org44e8265"><span class="section-number-3">4.1.</span> 单人工作流</h3>
+<div id="outline-container-orge3b675d" class="outline-3">
+<h3 id="orge3b675d"><span class="section-number-3">4.1.</span> 单人工作流</h3>
 <div class="outline-text-3" id="text-4-1">
 <p>
 略。
 </p>
 </div>
 </div>
-<div id="outline-container-org94c3c6d" class="outline-3">
-<h3 id="org94c3c6d"><span class="section-number-3">4.2.</span> 典型的多人工作流</h3>
+<div id="outline-container-org1251e68" class="outline-3">
+<h3 id="org1251e68"><span class="section-number-3">4.2.</span> 典型的多人工作流</h3>
 <div class="outline-text-3" id="text-4-2">
 <p>
 累了不想写了。。。。
@@ -277,18 +277,18 @@ git branch -d branchname
 </div>
 </div>
 </div>
-<div id="outline-container-org52b4952" class="outline-2">
-<h2 id="org52b4952"><span class="section-number-2">5.</span> 我的git个人适配文档</h2>
+<div id="outline-container-org08facff" class="outline-2">
+<h2 id="org08facff"><span class="section-number-2">5.</span> 我的git个人适配文档</h2>
 <div class="outline-text-2" id="text-5">
 <p>
 有时间补充
 </p>
 </div>
-<div id="outline-container-org67822d9" class="outline-3">
-<h3 id="org67822d9"><span class="section-number-3">5.1.</span> 我的gitignore</h3>
+<div id="outline-container-org52761ef" class="outline-3">
+<h3 id="org52761ef"><span class="section-number-3">5.1.</span> 我的gitignore</h3>
 </div>
-<div id="outline-container-org0455c80" class="outline-3">
-<h3 id="org0455c80"><span class="section-number-3">5.2.</span> 我的git脚本</h3>
+<div id="outline-container-org314803d" class="outline-3">
+<h3 id="org314803d"><span class="section-number-3">5.2.</span> 我的git脚本</h3>
 <div class="outline-text-3" id="text-5-2">
 <p>
 没想到写一篇笔记的时间比看这本书的时间还长。。。
@@ -298,7 +298,7 @@ git branch -d branchname
 </div>
 </div>
 <div id="postamble" class="status">
-<hr class="Solid"> <div class="info"> <span class="author">Author: liangzid (<a href="mailto:2273067585@qq.com">2273067585@qq.com</a>)</span> <span class="date">Create Date: Tue Sep 21 21:08:07 2021</span> <span class="date">Last modified: 2026-05-12 Tue 20:20</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 30.2 (<a href="https://orgmode.org">Org</a> mode 9.7.11)</span> </div>
+<hr class="Solid"> <div class="info"> <span class="author">Author: liangzid (<a href="mailto:2273067585@qq.com">2273067585@qq.com</a>)</span> <span class="date">Create Date: Tue Sep 21 21:08:07 2021</span> <span class="date">Last modified: 2026-05-10 Sun 16:50</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 31.1 (<a href="https://orgmode.org">Org</a> mode 9.8.7)</span> </div>
 </div>
 </body>
 </html>

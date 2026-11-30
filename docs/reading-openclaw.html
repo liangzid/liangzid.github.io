@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- 2026-05-29 Fri 10:11 -->
+<!-- 2026-11-30 Mon 19:56 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>OpenClaw 代码乱读笔记1</title>
@@ -56,6 +56,7 @@
   pre.src-asymptote:before { content: 'Asymptote'; }
   pre.src-awk:before { content: 'Awk'; }
   pre.src-authinfo::before { content: 'Authinfo'; }
+  pre.src-c:before { content: 'C'; }
   pre.src-C:before { content: 'C'; }
   /* pre.src-C++ doesn't work in CSS */
   pre.src-clojure:before { content: 'Clojure'; }
@@ -70,7 +71,7 @@
   pre.src-haskell:before { content: 'Haskell'; }
   pre.src-hledger:before { content: 'hledger'; }
   pre.src-java:before { content: 'Java'; }
-  pre.src-js:before { content: 'Javascript'; }
+  pre.src-js:before { content: 'JavaScript'; }
   pre.src-latex:before { content: 'LaTeX'; }
   pre.src-ledger:before { content: 'Ledger'; }
   pre.src-lisp:before { content: 'Lisp'; }
@@ -204,88 +205,88 @@
 <h2>Table of Contents</h2>
 <div id="text-table-of-contents" role="doc-toc">
 <ul>
-<li><a href="#orga9f3b86">1. 前言：我为什么要读这个代码？</a>
+<li><a href="#org25297da">1. 前言：我为什么要读这个代码？</a>
 <ul>
-<li><a href="#orgcbc451d">1.1. 免责声明</a></li>
-<li><a href="#org6fb73aa">1.2. 我的装备</a></li>
+<li><a href="#org7c2cdbe">1.1. 免责声明</a></li>
+<li><a href="#orgf79d9fa">1.2. 我的装备</a></li>
 </ul>
 </li>
-<li><a href="#orgf0b9a52">2. 第一章：哇，文件夹好多 —— 先随便看看结构</a>
+<li><a href="#org00e9ea7">2. 第一章：哇，文件夹好多 —— 先随便看看结构</a>
 <ul>
-<li><a href="#org9b726de">2.1. 1.1 根目录都有啥？</a></li>
-<li><a href="#org24d6dde">2.2. 1.2 先看看 package.json —— 这项目是干嘛的？</a></li>
-<li><a href="#org51188a7">2.3. 1.3 重头戏：src/ 目录里面有啥？</a></li>
-<li><a href="#org89fe118">2.4. 1.4 这章看完的感觉</a></li>
+<li><a href="#org220bdb4">2.1. 1.1 根目录都有啥？</a></li>
+<li><a href="#org003dbbe">2.2. 1.2 先看看 package.json —— 这项目是干嘛的？</a></li>
+<li><a href="#orga638f96">2.3. 1.3 重头戏：src/ 目录里面有啥？</a></li>
+<li><a href="#orgc6fd332">2.4. 1.4 这章看完的感觉</a></li>
 </ul>
 </li>
-<li><a href="#org8ac54d5">3. 第二章：Gateway 是怎么启动的？—— 我来追踪一下 <code>openclaw gateway</code></a>
+<li><a href="#orgdb658c0">3. 第二章：Gateway 是怎么启动的？—— 我来追踪一下 <code>openclaw gateway</code></a>
 <ul>
-<li><a href="#orgf4206b7">3.1. 2.1 先看看入口：openclaw.mjs</a></li>
-<li><a href="#orgfba61f0">3.2. 2.2 CLI 命令是怎么注册的？</a></li>
-<li><a href="#orgee7057b">3.3. 2.3 找到了！启动函数在这：src/gateway/server.impl.ts</a>
+<li><a href="#org38c380a">3.1. 2.1 先看看入口：openclaw.mjs</a></li>
+<li><a href="#orgff8dca8">3.2. 2.2 CLI 命令是怎么注册的？</a></li>
+<li><a href="#org6ad9852">3.3. 2.3 找到了！启动函数在这：src/gateway/server.impl.ts</a>
 <ul>
-<li><a href="#org23bd80b">3.3.1. 2.3.1 第一步：先把配置读了，还要迁移旧配置</a></li>
-<li><a href="#orga7320ed">3.3.2. 2.3.2 第二步：初始化运行时状态</a></li>
-<li><a href="#orgc530b03">3.3.3. 2.3.3 第三步：启动 HTTP 和 WebSocket 服务器</a></li>
-<li><a href="#orgb507978">3.3.4. 2.3.4 第四步：加载插件</a></li>
-<li><a href="#org49960a7">3.3.5. 2.3.5 第五步：启动各个渠道</a></li>
-<li><a href="#org96d2d49">3.3.6. 2.3.6 第六步：启动各种杂七杂八的服务</a></li>
-<li><a href="#orgbc14042">3.3.7. 2.3.7 第七步：健康检查和日志</a></li>
+<li><a href="#org01fd705">3.3.1. 2.3.1 第一步：先把配置读了，还要迁移旧配置</a></li>
+<li><a href="#org6c30db3">3.3.2. 2.3.2 第二步：初始化运行时状态</a></li>
+<li><a href="#org3a1f019">3.3.3. 2.3.3 第三步：启动 HTTP 和 WebSocket 服务器</a></li>
+<li><a href="#org63dc730">3.3.4. 2.3.4 第四步：加载插件</a></li>
+<li><a href="#orgcccd3b4">3.3.5. 2.3.5 第五步：启动各个渠道</a></li>
+<li><a href="#org1338584">3.3.6. 2.3.6 第六步：启动各种杂七杂八的服务</a></li>
+<li><a href="#org6feb090">3.3.7. 2.3.7 第七步：健康检查和日志</a></li>
 </ul>
 </li>
-<li><a href="#orga58518d">3.4. 2.4 启动时都能配什么？GatewayServerOptions</a></li>
-<li><a href="#org212958f">3.5. 2.5 这章看完的感觉</a></li>
+<li><a href="#org43b1902">3.4. 2.4 启动时都能配什么？GatewayServerOptions</a></li>
+<li><a href="#org3eedf67">3.5. 2.5 这章看完的感觉</a></li>
 </ul>
 </li>
-<li><a href="#orge861d46">4. 第三章：Gateway 服务器里面都有啥？—— HTTP、WebSocket 和认证</a>
+<li><a href="#org5ab6ee8">4. 第三章：Gateway 服务器里面都有啥？—— HTTP、WebSocket 和认证</a>
 <ul>
-<li><a href="#orgb9e47dd">4.1. 3.1 HTTP 服务器：src/gateway/server-http.ts</a></li>
-<li><a href="#orgcd91bed">4.2. 3.2 认证系统：src/gateway/auth.ts</a>
+<li><a href="#org0496a0e">4.1. 3.1 HTTP 服务器：src/gateway/server-http.ts</a></li>
+<li><a href="#orgea14252">4.2. 3.2 认证系统：src/gateway/auth.ts</a>
 <ul>
-<li><a href="#org346c23a">4.2.1. 3.2.1 都支持哪几种认证方式？</a></li>
-<li><a href="#org789f2e9">4.2.2. 3.2.2 认证流程：authorizeGatewayConnect()</a></li>
-<li><a href="#orgd263dd2">4.2.3. 3.2.3 什么算是"本地直接请求"？</a></li>
+<li><a href="#org1a22fe0">4.2.1. 3.2.1 都支持哪几种认证方式？</a></li>
+<li><a href="#orgb9d7b86">4.2.2. 3.2.2 认证流程：authorizeGatewayConnect()</a></li>
+<li><a href="#org9fb0c76">4.2.3. 3.2.3 什么算是"本地直接请求"？</a></li>
 </ul>
 </li>
-<li><a href="#org10d84bc">4.3. 3.3 WebSocket 服务器：src/gateway/server/ws-connection.ts</a></li>
-<li><a href="#orge5968da">4.4. 3.4 Gateway 方法：src/gateway/server-methods/</a></li>
-<li><a href="#orge187f1e">4.5. 3.5 网络绑定：src/gateway/net.ts</a>
+<li><a href="#org8456611">4.3. 3.3 WebSocket 服务器：src/gateway/server/ws-connection.ts</a></li>
+<li><a href="#orga7da9ae">4.4. 3.4 Gateway 方法：src/gateway/server-methods/</a></li>
+<li><a href="#org4b4ec6e">4.5. 3.5 网络绑定：src/gateway/net.ts</a>
 <ul>
-<li><a href="#org4e2e578">4.5.1. 3.5.1 都有哪几种绑定模式？</a></li>
+<li><a href="#orge0105e5">4.5.1. 3.5.1 都有哪几种绑定模式？</a></li>
 </ul>
 </li>
-<li><a href="#orgdfbc6f8">4.6. 3.6 这章看完的感觉</a></li>
+<li><a href="#orgce622b2">4.6. 3.6 这章看完的感觉</a></li>
 </ul>
 </li>
-<li><a href="#org0eadf75">5. 第四章：渠道（Channels）是怎么工作的？—— WhatsApp、Telegram 等逐个看</a>
+<li><a href="#orge7567d8">5. 第四章：渠道（Channels）是怎么工作的？—— WhatsApp、Telegram 等逐个看</a>
 <ul>
-<li><a href="#orga3210fa">5.1. 4.1 先看整体结构</a></li>
-<li><a href="#org51ebcfc">5.2. 4.2 WhatsApp 渠道：src/web/</a>
+<li><a href="#org6466596">5.1. 4.1 先看整体结构</a></li>
+<li><a href="#org31a469e">5.2. 4.2 WhatsApp 渠道：src/web/</a>
 <ul>
-<li><a href="#org9a724dc">5.2.1. 4.2.1 访问控制：src/web/inbound/access-control.ts</a></li>
+<li><a href="#org24cfcc5">5.2.1. 4.2.1 访问控制：src/web/inbound/access-control.ts</a></li>
 </ul>
 </li>
-<li><a href="#org4ad4703">5.3. 4.3 Telegram 渠道：src/telegram/</a></li>
-<li><a href="#org8dac42e">5.4. 4.4 其他渠道</a></li>
-<li><a href="#orgbbd0ece">5.5. 4.5 几个通用概念</a></li>
-<li><a href="#org92c86cf">5.6. 4.6 这章看完的感觉</a></li>
+<li><a href="#org220f5a0">5.3. 4.3 Telegram 渠道：src/telegram/</a></li>
+<li><a href="#org5234bf1">5.4. 4.4 其他渠道</a></li>
+<li><a href="#orgc6ae169">5.5. 4.5 几个通用概念</a></li>
+<li><a href="#orgad513ec">5.6. 4.6 这章看完的感觉</a></li>
 </ul>
 </li>
-<li><a href="#org25dbdc5">6. 第五章：安全审计工具 —— <code>openclaw security audit</code> 是怎么实现的？</a>
+<li><a href="#org572b9ca">6. 第五章：安全审计工具 —— <code>openclaw security audit</code> 是怎么实现的？</a>
 <ul>
-<li><a href="#orgf04171c">6.1. 5.1 先看审计结果类型</a></li>
-<li><a href="#org7fc51ed">6.2. 5.2 都检查哪些东西？</a>
+<li><a href="#org66d7f0a">6.1. 5.1 先看审计结果类型</a></li>
+<li><a href="#org571d81e">6.2. 5.2 都检查哪些东西？</a>
 <ul>
-<li><a href="#orgd4183db">6.2.1. 5.2.1 文件系统权限检查</a></li>
-<li><a href="#org7a6c038">6.2.2. 5.2.2 Gateway 配置检查</a></li>
-<li><a href="#org7c0d1e9">6.2.3. 5.2.3 还有更多检查项</a></li>
+<li><a href="#org557f4c3">6.2.1. 5.2.1 文件系统权限检查</a></li>
+<li><a href="#orgc08dbe4">6.2.2. 5.2.2 Gateway 配置检查</a></li>
+<li><a href="#org3b55f5d">6.2.3. 5.2.3 还有更多检查项</a></li>
 </ul>
 </li>
-<li><a href="#org7b89c08">6.3. 5.3 怎么运行审计？</a></li>
-<li><a href="#org0a3c6fc">6.4. 5.4 这章看完的感觉</a></li>
+<li><a href="#org9bb9af9">6.3. 5.3 怎么运行审计？</a></li>
+<li><a href="#org1bde6de">6.4. 5.4 这章看完的感觉</a></li>
 </ul>
 </li>
-<li><a href="#org0422fd9">7. 暂时写到这里</a></li>
+<li><a href="#org2732935">7. 暂时写到这里</a></li>
 </ul>
 </div>
 </div>
@@ -294,8 +295,8 @@
 警告：这不是官方文档，是我的个人笔记，可能理解有误！
 </p>
 </blockquote>
-<div id="outline-container-orga9f3b86" class="outline-2">
-<h2 id="orga9f3b86"><span class="section-number-2">1.</span> 前言：我为什么要读这个代码？</h2>
+<div id="outline-container-org25297da" class="outline-2">
+<h2 id="org25297da"><span class="section-number-2">1.</span> 前言：我为什么要读这个代码？</h2>
 <div class="outline-text-2" id="text-1">
 <p>
 前几天刷 GitHub 看到 OpenClaw 这个项目 —— "多渠道 AI 网关"，听起来挺厉害的，能连 WhatsApp、Telegram、Slack 啥的。但是翻了一遍 README，感觉还是云里雾里的。
@@ -309,8 +310,8 @@
 这篇就是我读代码时随手记的笔记，想到哪写到哪，可能有点乱，但都是真实的阅读过程。如果你也想读这个代码，也许我的笔记能给你点参考。
 </p>
 </div>
-<div id="outline-container-orgcbc451d" class="outline-3">
-<h3 id="orgcbc451d"><span class="section-number-3">1.1.</span> 免责声明</h3>
+<div id="outline-container-org7c2cdbe" class="outline-3">
+<h3 id="org7c2cdbe"><span class="section-number-3">1.1.</span> 免责声明</h3>
 <div class="outline-text-3" id="text-1-1">
 <ul class="org-ul">
 <li>我不是 OpenClaw 的开发者</li>
@@ -320,8 +321,8 @@
 </ul>
 </div>
 </div>
-<div id="outline-container-org6fb73aa" class="outline-3">
-<h3 id="org6fb73aa"><span class="section-number-3">1.2.</span> 我的装备</h3>
+<div id="outline-container-orgf79d9fa" class="outline-3">
+<h3 id="orgf79d9fa"><span class="section-number-3">1.2.</span> 我的装备</h3>
 <div class="outline-text-3" id="text-1-2">
 <ul class="org-ul">
 <li>项目：openclaw (commit 887ca6086)</li>
@@ -332,21 +333,21 @@
 </div>
 </div>
 </div>
-<div id="outline-container-orgf0b9a52" class="outline-2">
-<h2 id="orgf0b9a52"><span class="section-number-2">2.</span> 第一章：哇，文件夹好多 —— 先随便看看结构</h2>
+<div id="outline-container-org00e9ea7" class="outline-2">
+<h2 id="org00e9ea7"><span class="section-number-2">2.</span> 第一章：哇，文件夹好多 —— 先随便看看结构</h2>
 <div class="outline-text-2" id="text-2">
 <p>
 刚 <code>git clone</code> 完，打开目录一看，好家伙，这么多文件夹！让我先随便逛逛，看看都是些啥。
 </p>
 </div>
-<div id="outline-container-org9b726de" class="outline-3">
-<h3 id="org9b726de"><span class="section-number-3">2.1.</span> 1.1 根目录都有啥？</h3>
+<div id="outline-container-org220bdb4" class="outline-3">
+<h3 id="org220bdb4"><span class="section-number-3">2.1.</span> 1.1 根目录都有啥？</h3>
 <div class="outline-text-3" id="text-2-1">
 <p>
 先 <code>ls -la</code> 一下（我只列重要的）：
 </p>
 
-<pre class="example" id="org3f874fd">
+<pre class="example" id="org66b4b7c">
 openclaw/
 ├── src/              ← 这个看起来是主要代码
 ├── apps/             ← 看来还有手机/电脑客户端
@@ -368,8 +369,8 @@ openclaw/
 </p>
 </div>
 </div>
-<div id="outline-container-org24d6dde" class="outline-3">
-<h3 id="org24d6dde"><span class="section-number-3">2.2.</span> 1.2 先看看 package.json —— 这项目是干嘛的？</h3>
+<div id="outline-container-org003dbbe" class="outline-3">
+<h3 id="org003dbbe"><span class="section-number-3">2.2.</span> 1.2 先看看 package.json —— 这项目是干嘛的？</h3>
 <div class="outline-text-3" id="text-2-2">
 <p>
 文件路径：=package.json=
@@ -380,7 +381,7 @@ openclaw/
 </p>
 
 <div class="org-src-container">
-<pre class="src src-json">{
+<pre class="src src-json"><code>{
   "name": "openclaw",
   "version": "2026.2.15",
   "description": "Multi-channel AI gateway with extensible messaging integrations",
@@ -399,7 +400,7 @@ openclaw/
   },
   ...
 }
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -411,7 +412,7 @@ openclaw/
 </p>
 
 <div class="org-src-container">
-<pre class="src src-json">"dependencies": {
+<pre class="src src-json"><code>"dependencies": {
   "@mariozechner/pi-agent-core": "0.52.12",
   "@mariozechner/pi-ai": "0.52.12",
   "@mariozechner/pi-coding-agent": "0.52.12",
@@ -424,7 +425,7 @@ openclaw/
   "zod": "^4.3.6",
   ...
 }
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -445,8 +446,8 @@ openclaw/
 </p>
 </div>
 </div>
-<div id="outline-container-org51188a7" class="outline-3">
-<h3 id="org51188a7"><span class="section-number-3">2.3.</span> 1.3 重头戏：src/ 目录里面有啥？</h3>
+<div id="outline-container-orga638f96" class="outline-3">
+<h3 id="orga638f96"><span class="section-number-3">2.3.</span> 1.3 重头戏：src/ 目录里面有啥？</h3>
 <div class="outline-text-3" id="text-2-3">
 <p>
 文件路径：=src/=
@@ -456,7 +457,7 @@ openclaw/
 让我们 <code>ls src/</code> 看看（我挑重要的列）：
 </p>
 
-<pre class="example" id="org366c418">
+<pre class="example" id="orgad38ff9">
 src/
 ├── agents/            ← AI 代理相关？
 ├── auto-reply/        ← 自动回复？
@@ -510,14 +511,14 @@ src/
 </p>
 </div>
 </div>
-<div id="outline-container-org89fe118" class="outline-3">
-<h3 id="org89fe118"><span class="section-number-3">2.4.</span> 1.4 这章看完的感觉</h3>
+<div id="outline-container-orgc6fd332" class="outline-3">
+<h3 id="orgc6fd332"><span class="section-number-3">2.4.</span> 1.4 这章看完的感觉</h3>
 <div class="outline-text-3" id="text-2-4">
 <ul class="org-ul">
 <li>OpenClaw 是个 Node.js 项目，用 TypeScript，而且是 ESM</li>
 <li>核心代码肯定在 <code>src/</code> 里</li>
 <li><code>src/gateway/</code> 看起来是核心中的核心</li>
-<li>支持的渠道真多：WhatsApp、Telegram、Slack、Discord、Signal、iMessage、Line&#x2026;</li>
+<li>支持的渠道真多：WhatsApp、Telegram、Slack、Discord、Signal、iMessage、Line&hellip;</li>
 <li>还有 <code>security/</code> 目录，说明开发者还是考虑了安全的</li>
 </ul>
 
@@ -527,15 +528,15 @@ src/
 </div>
 </div>
 </div>
-<div id="outline-container-org8ac54d5" class="outline-2">
-<h2 id="org8ac54d5"><span class="section-number-2">3.</span> 第二章：Gateway 是怎么启动的？—— 我来追踪一下 <code>openclaw gateway</code></h2>
+<div id="outline-container-orgdb658c0" class="outline-2">
+<h2 id="orgdb658c0"><span class="section-number-2">3.</span> 第二章：Gateway 是怎么启动的？—— 我来追踪一下 <code>openclaw gateway</code></h2>
 <div class="outline-text-2" id="text-3">
 <p>
 行了，大概知道文件夹结构了。现在我们来搞明白：当你敲入 <code>openclaw gateway</code> 时，到底发生了什么？
 </p>
 </div>
-<div id="outline-container-orgf4206b7" class="outline-3">
-<h3 id="orgf4206b7"><span class="section-number-3">3.1.</span> 2.1 先看看入口：openclaw.mjs</h3>
+<div id="outline-container-org38c380a" class="outline-3">
+<h3 id="org38c380a"><span class="section-number-3">3.1.</span> 2.1 先看看入口：openclaw.mjs</h3>
 <div class="outline-text-3" id="text-3-1">
 <p>
 文件路径：=openclaw.mjs=
@@ -546,30 +547,30 @@ src/
 </p>
 
 <div class="org-src-container">
-<pre class="src src-javascript"><span style="color: #8ca391; font-style: italic;">#!/usr/bin/env node
+<pre class="src src-javascript"><code><span style="color: #9AA2B1; font-style: italic;">#!/usr/bin/env node
 </span>
-<span style="color: #c770ff; font-weight: bold;">import</span> module from <span style="color: #1cc24b;">"node:module"</span>;
+<span style="color: #B49ADD;">import</span> module from <span style="color: #8FBE83;">"node:module"</span>;
 
-<span style="color: #8ca391;">// </span><span style="color: #8ca391; font-style: italic;">&#21551;&#29992;&#32534;&#35793;&#32531;&#23384;
-</span><span style="color: #c770ff; font-weight: bold;">if</span> <span style="color: #24f6d9;">(</span>module.enableCompileCache &amp;&amp; !process.env.NODE_DISABLE_COMPILE_CACHE<span style="color: #24f6d9;">)</span> <span style="color: #24f6d9;">{</span>
-  <span style="color: #c770ff; font-weight: bold;">try</span> <span style="color: #c770ff;">{</span>
-    module.enableCompileCache<span style="color: #e6ff57;">()</span>;
-  <span style="color: #c770ff;">}</span> <span style="color: #c770ff; font-weight: bold;">catch</span> <span style="color: #c770ff;">{</span>
-    <span style="color: #8ca391;">// </span><span style="color: #8ca391; font-style: italic;">Ignore errors
-</span>  <span style="color: #c770ff;">}</span>
-<span style="color: #24f6d9;">}</span>
+<span style="color: #697282;">// </span><span style="color: #9AA2B1; font-style: italic;">&#21551;&#29992;&#32534;&#35793;&#32531;&#23384;
+</span><span style="color: #B49ADD;">if</span> <span style="color: #82A7E8;">(</span>module.enableCompileCache &amp;&amp; !process.env.NODE_DISABLE_COMPILE_CACHE<span style="color: #82A7E8;">)</span> <span style="color: #82A7E8;">{</span>
+  <span style="color: #B49ADD;">try</span> <span style="color: #B49ADD;">{</span>
+    module.enableCompileCache<span style="color: #77BEB7;">()</span>;
+  <span style="color: #B49ADD;">}</span> <span style="color: #B49ADD;">catch</span> <span style="color: #B49ADD;">{</span>
+    <span style="color: #697282;">// </span><span style="color: #9AA2B1; font-style: italic;">Ignore errors
+</span>  <span style="color: #B49ADD;">}</span>
+<span style="color: #82A7E8;">}</span>
 
-<span style="color: #8ca391;">// </span><span style="color: #8ca391; font-style: italic;">... &#19968;&#20123;&#35686;&#21578;&#36807;&#28388;&#30340;&#20195;&#30721; ...
+<span style="color: #697282;">// </span><span style="color: #9AA2B1; font-style: italic;">... &#19968;&#20123;&#35686;&#21578;&#36807;&#28388;&#30340;&#20195;&#30721; ...
 </span>
-<span style="color: #8ca391;">// </span><span style="color: #8ca391; font-style: italic;">&#23581;&#35797;&#23548;&#20837;&#32534;&#35793;&#21518;&#30340;&#20837;&#21475;&#25991;&#20214;
-</span><span style="color: #c770ff; font-weight: bold;">if</span> <span style="color: #24f6d9;">(</span><span style="color: #c770ff; font-weight: bold;">await</span> tryImport<span style="color: #c770ff;">(</span><span style="color: #1cc24b;">"./dist/entry.js"</span><span style="color: #c770ff;">)</span><span style="color: #24f6d9;">)</span> <span style="color: #24f6d9;">{</span>
-  <span style="color: #8ca391;">// </span><span style="color: #8ca391; font-style: italic;">OK
-</span><span style="color: #24f6d9;">}</span> <span style="color: #c770ff; font-weight: bold;">else</span> <span style="color: #c770ff; font-weight: bold;">if</span> <span style="color: #24f6d9;">(</span><span style="color: #c770ff; font-weight: bold;">await</span> tryImport<span style="color: #c770ff;">(</span><span style="color: #1cc24b;">"./dist/entry.mjs"</span><span style="color: #c770ff;">)</span><span style="color: #24f6d9;">)</span> <span style="color: #24f6d9;">{</span>
-  <span style="color: #8ca391;">// </span><span style="color: #8ca391; font-style: italic;">OK
-</span><span style="color: #24f6d9;">}</span> <span style="color: #c770ff; font-weight: bold;">else</span> <span style="color: #24f6d9;">{</span>
-  <span style="color: #c770ff; font-weight: bold;">throw</span> <span style="color: #c770ff; font-weight: bold;">new</span> <span style="color: #e6ff57;">Error</span><span style="color: #c770ff;">(</span><span style="color: #1cc24b;">"openclaw: missing dist/entry.(m)js (build output)."</span><span style="color: #c770ff;">)</span>;
-<span style="color: #24f6d9;">}</span>
-</pre>
+<span style="color: #697282;">// </span><span style="color: #9AA2B1; font-style: italic;">&#23581;&#35797;&#23548;&#20837;&#32534;&#35793;&#21518;&#30340;&#20837;&#21475;&#25991;&#20214;
+</span><span style="color: #B49ADD;">if</span> <span style="color: #82A7E8;">(</span><span style="color: #B49ADD;">await</span> tryImport<span style="color: #B49ADD;">(</span><span style="color: #8FBE83;">"./dist/entry.js"</span><span style="color: #B49ADD;">)</span><span style="color: #82A7E8;">)</span> <span style="color: #82A7E8;">{</span>
+  <span style="color: #697282;">// </span><span style="color: #9AA2B1; font-style: italic;">OK
+</span><span style="color: #82A7E8;">}</span> <span style="color: #B49ADD;">else</span> <span style="color: #B49ADD;">if</span> <span style="color: #82A7E8;">(</span><span style="color: #B49ADD;">await</span> tryImport<span style="color: #B49ADD;">(</span><span style="color: #8FBE83;">"./dist/entry.mjs"</span><span style="color: #B49ADD;">)</span><span style="color: #82A7E8;">)</span> <span style="color: #82A7E8;">{</span>
+  <span style="color: #697282;">// </span><span style="color: #9AA2B1; font-style: italic;">OK
+</span><span style="color: #82A7E8;">}</span> <span style="color: #B49ADD;">else</span> <span style="color: #82A7E8;">{</span>
+  <span style="color: #B49ADD;">throw</span> <span style="color: #B49ADD;">new</span> <span style="color: #D8BE7B;">Error</span><span style="color: #B49ADD;">(</span><span style="color: #8FBE83;">"openclaw: missing dist/entry.(m)js (build output)."</span><span style="color: #B49ADD;">)</span>;
+<span style="color: #82A7E8;">}</span>
+</code></pre>
 </div>
 
 <p>
@@ -577,8 +578,8 @@ src/
 </p>
 </div>
 </div>
-<div id="outline-container-orgfba61f0" class="outline-3">
-<h3 id="orgfba61f0"><span class="section-number-3">3.2.</span> 2.2 CLI 命令是怎么注册的？</h3>
+<div id="outline-container-orgff8dca8" class="outline-3">
+<h3 id="orgff8dca8"><span class="section-number-3">3.2.</span> 2.2 CLI 命令是怎么注册的？</h3>
 <div class="outline-text-3" id="text-3-2">
 <p>
 我翻了一下 <code>src/cli/</code> 目录，发现命令是用 <code>commander</code> 库定义的。
@@ -589,7 +590,7 @@ src/
 </p>
 
 <div class="org-src-container">
-<pre class="src src-typescript">export function buildProgram() {
+<pre class="src src-typescript"><code>export function buildProgram() {
   const program = new Command();
   const ctx = createProgramContext();
   const argv = process.argv;
@@ -602,7 +603,7 @@ src/
 
   return program;
 }
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -618,8 +619,8 @@ src/
 </p>
 </div>
 </div>
-<div id="outline-container-orgee7057b" class="outline-3">
-<h3 id="orgee7057b"><span class="section-number-3">3.3.</span> 2.3 找到了！启动函数在这：src/gateway/server.impl.ts</h3>
+<div id="outline-container-org6ad9852" class="outline-3">
+<h3 id="org6ad9852"><span class="section-number-3">3.3.</span> 2.3 找到了！启动函数在这：src/gateway/server.impl.ts</h3>
 <div class="outline-text-3" id="text-3-3">
 <p>
 文件路径：=src/gateway/server.impl.ts=
@@ -634,33 +635,33 @@ src/
 </p>
 
 <div class="org-src-container">
-<pre class="src src-typescript">export async function startGatewayServer(
+<pre class="src src-typescript"><code>export async function startGatewayServer(
   port = 18789,
   opts: GatewayServerOptions = {},
 ): Promise&lt;GatewayServer&gt; {
   // 哇，这个函数有 44KB 那么长！
   // 让我慢慢读...
 }
-</pre>
+</code></pre>
 </div>
 
 <p>
-44KB 的一个函数！这是要干嘛？我一开始以为看错了，后来确认了一下，真的是一个函数写了 44KB。这设计&#x2026; 有点意思，一个函数干所有事情。
+44KB 的一个函数！这是要干嘛？我一开始以为看错了，后来确认了一下，真的是一个函数写了 44KB。这设计&hellip; 有点意思，一个函数干所有事情。
 </p>
 
 <p>
 让我们试着拆解一下它的步骤（我按代码顺序整理的）：
 </p>
 </div>
-<div id="outline-container-org23bd80b" class="outline-4">
-<h4 id="org23bd80b"><span class="section-number-4">3.3.1.</span> 2.3.1 第一步：先把配置读了，还要迁移旧配置</h4>
+<div id="outline-container-org01fd705" class="outline-4">
+<h4 id="org01fd705"><span class="section-number-4">3.3.1.</span> 2.3.1 第一步：先把配置读了，还要迁移旧配置</h4>
 <div class="outline-text-4" id="text-3-3-1">
 <p>
 函数一开始先做这些：
 </p>
 
 <div class="org-src-container">
-<pre class="src src-typescript">// 先把环境变量里的端口设上，让其他地方也能读到
+<pre class="src src-typescript"><code>// 先把环境变量里的端口设上，让其他地方也能读到
 process.env.OPENCLAW_GATEWAY_PORT = String(port);
 
 // 读取配置文件快照
@@ -672,7 +673,7 @@ if (configSnapshot.legacyIssues.length &gt; 0) {
   const { config: migrated, changes } = migrateLegacyConfig(configSnapshot.parsed);
   await writeConfigFile(migrated);
 }
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -680,20 +681,20 @@ if (configSnapshot.legacyIssues.length &gt; 0) {
 </p>
 </div>
 </div>
-<div id="outline-container-orga7320ed" class="outline-4">
-<h4 id="orga7320ed"><span class="section-number-4">3.3.2.</span> 2.3.2 第二步：初始化运行时状态</h4>
+<div id="outline-container-org6c30db3" class="outline-4">
+<h4 id="org6c30db3"><span class="section-number-4">3.3.2.</span> 2.3.2 第二步：初始化运行时状态</h4>
 <div class="outline-text-4" id="text-3-3-2">
 <p>
 然后创建运行时状态：
 </p>
 
 <div class="org-src-container">
-<pre class="src src-typescript">const runtimeState = createGatewayRuntimeState({
+<pre class="src src-typescript"><code>const runtimeState = createGatewayRuntimeState({
   initialPort: port,
   configSnapshot,
   // ... 其他参数
 });
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -701,15 +702,15 @@ if (configSnapshot.legacyIssues.length &gt; 0) {
 </p>
 </div>
 </div>
-<div id="outline-container-orgc530b03" class="outline-4">
-<h4 id="orgc530b03"><span class="section-number-4">3.3.3.</span> 2.3.3 第三步：启动 HTTP 和 WebSocket 服务器</h4>
+<div id="outline-container-org3a1f019" class="outline-4">
+<h4 id="org3a1f019"><span class="section-number-4">3.3.3.</span> 2.3.3 第三步：启动 HTTP 和 WebSocket 服务器</h4>
 <div class="outline-text-4" id="text-3-3-3">
 <p>
 接下来是启动服务器：
 </p>
 
 <div class="org-src-container">
-<pre class="src src-typescript">// 加载 TLS 配置（如果需要 HTTPS）
+<pre class="src src-typescript"><code>// 加载 TLS 配置（如果需要 HTTPS）
 const tlsRuntime = await loadGatewayTlsRuntime({
   config: cfg,
   log: logTls,
@@ -719,7 +720,7 @@ const tlsRuntime = await loadGatewayTlsRuntime({
 // ...
 // 处理 WebSocket 升级
 // ...
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -727,21 +728,21 @@ const tlsRuntime = await loadGatewayTlsRuntime({
 </p>
 </div>
 </div>
-<div id="outline-container-orgb507978" class="outline-4">
-<h4 id="orgb507978"><span class="section-number-4">3.3.4.</span> 2.3.4 第四步：加载插件</h4>
+<div id="outline-container-org63dc730" class="outline-4">
+<h4 id="org63dc730"><span class="section-number-4">3.3.4.</span> 2.3.4 第四步：加载插件</h4>
 <div class="outline-text-4" id="text-3-3-4">
 <p>
 然后加载插件：
 </p>
 
 <div class="org-src-container">
-<pre class="src src-typescript">const pluginRegistry = await loadGatewayPlugins({
+<pre class="src src-typescript"><code>const pluginRegistry = await loadGatewayPlugins({
   cfg,
   runtimeState,
   deps,
   log: logPlugins,
 });
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -749,22 +750,22 @@ const tlsRuntime = await loadGatewayTlsRuntime({
 </p>
 </div>
 </div>
-<div id="outline-container-org49960a7" class="outline-4">
-<h4 id="org49960a7"><span class="section-number-4">3.3.5.</span> 2.3.5 第五步：启动各个渠道</h4>
+<div id="outline-container-orgcccd3b4" class="outline-4">
+<h4 id="orgcccd3b4"><span class="section-number-4">3.3.5.</span> 2.3.5 第五步：启动各个渠道</h4>
 <div class="outline-text-4" id="text-3-3-5">
 <p>
 然后启动渠道管理器：
 </p>
 
 <div class="org-src-container">
-<pre class="src src-typescript">const channelManager = createChannelManager({
+<pre class="src src-typescript"><code>const channelManager = createChannelManager({
   cfg,
   runtimeState,
   pluginRegistry,
   deps,
   log: logChannels,
 });
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -772,15 +773,15 @@ const tlsRuntime = await loadGatewayTlsRuntime({
 </p>
 </div>
 </div>
-<div id="outline-container-org96d2d49" class="outline-4">
-<h4 id="org96d2d49"><span class="section-number-4">3.3.6.</span> 2.3.6 第六步：启动各种杂七杂八的服务</h4>
+<div id="outline-container-org1338584" class="outline-4">
+<h4 id="org1338584"><span class="section-number-4">3.3.6.</span> 2.3.6 第六步：启动各种杂七杂八的服务</h4>
 <div class="outline-text-4" id="text-3-3-6">
 <p>
 然后启动一堆服务：
 </p>
 
 <div class="org-src-container">
-<pre class="src src-typescript">// 定时任务
+<pre class="src src-typescript"><code>// 定时任务
 const cronService = buildGatewayCronService({ ... });
 
 // 服务发现
@@ -796,19 +797,19 @@ await startGatewaySidecars({ ... });
 refreshGatewayHealthSnapshot({ ... });
 
 // 还有更多...
-</pre>
+</code></pre>
 </div>
 </div>
 </div>
-<div id="outline-container-orgbc14042" class="outline-4">
-<h4 id="orgbc14042"><span class="section-number-4">3.3.7.</span> 2.3.7 第七步：健康检查和日志</h4>
+<div id="outline-container-org6feb090" class="outline-4">
+<h4 id="org6feb090"><span class="section-number-4">3.3.7.</span> 2.3.7 第七步：健康检查和日志</h4>
 <div class="outline-text-4" id="text-3-3-7">
 <p>
 最后记录启动日志：
 </p>
 
 <div class="org-src-container">
-<pre class="src src-typescript">logGatewayStartup({
+<pre class="src src-typescript"><code>logGatewayStartup({
   cfg,
   port: boundPort,
   host: finalHost,
@@ -816,7 +817,7 @@ refreshGatewayHealthSnapshot({ ... });
   hasActiveChannels: channelManager.hasActiveChannels(),
   log,
 });
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -825,15 +826,15 @@ refreshGatewayHealthSnapshot({ ... });
 </div>
 </div>
 </div>
-<div id="outline-container-orga58518d" class="outline-3">
-<h3 id="orga58518d"><span class="section-number-3">3.4.</span> 2.4 启动时都能配什么？GatewayServerOptions</h3>
+<div id="outline-container-org43b1902" class="outline-3">
+<h3 id="org43b1902"><span class="section-number-3">3.4.</span> 2.4 启动时都能配什么？GatewayServerOptions</h3>
 <div class="outline-text-3" id="text-3-4">
 <p>
 让我们看看启动时可以传什么参数：
 </p>
 
 <div class="org-src-container">
-<pre class="src src-typescript">export type GatewayServerOptions = {
+<pre class="src src-typescript"><code>export type GatewayServerOptions = {
   bind?: GatewayBindMode;        // loopback/lan/tailnet/auto
   host?: string;                  // 可以强行指定绑定地址
   controlUiEnabled?: boolean;     // 要不要开控制 UI
@@ -843,7 +844,7 @@ refreshGatewayHealthSnapshot({ ... });
   tailscale?: GatewayTailscaleConfig;
   // ... 还有一些测试用的选项
 };
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -851,8 +852,8 @@ refreshGatewayHealthSnapshot({ ... });
 </p>
 </div>
 </div>
-<div id="outline-container-org212958f" class="outline-3">
-<h3 id="org212958f"><span class="section-number-3">3.5.</span> 2.5 这章看完的感觉</h3>
+<div id="outline-container-org3eedf67" class="outline-3">
+<h3 id="org3eedf67"><span class="section-number-3">3.5.</span> 2.5 这章看完的感觉</h3>
 <div class="outline-text-3" id="text-3-5">
 <ul class="org-ul">
 <li>Gateway 启动入口是 <code>startGatewayServer()=，在 =src/gateway/server.impl.ts</code></li>
@@ -868,15 +869,15 @@ refreshGatewayHealthSnapshot({ ... });
 </div>
 </div>
 </div>
-<div id="outline-container-orge861d46" class="outline-2">
-<h2 id="orge861d46"><span class="section-number-2">4.</span> 第三章：Gateway 服务器里面都有啥？—— HTTP、WebSocket 和认证</h2>
+<div id="outline-container-org5ab6ee8" class="outline-2">
+<h2 id="org5ab6ee8"><span class="section-number-2">4.</span> 第三章：Gateway 服务器里面都有啥？—— HTTP、WebSocket 和认证</h2>
 <div class="outline-text-2" id="text-4">
 <p>
 上一章我们看到 Gateway 启动了 HTTP 和 WebSocket 服务器，这一章我们详细挖挖它们是怎么实现的。
 </p>
 </div>
-<div id="outline-container-orgb9e47dd" class="outline-3">
-<h3 id="orgb9e47dd"><span class="section-number-3">4.1.</span> 3.1 HTTP 服务器：src/gateway/server-http.ts</h3>
+<div id="outline-container-org0496a0e" class="outline-3">
+<h3 id="org0496a0e"><span class="section-number-3">4.1.</span> 3.1 HTTP 服务器：src/gateway/server-http.ts</h3>
 <div class="outline-text-3" id="text-4-1">
 <p>
 文件路径：=src/gateway/server-http.ts=
@@ -970,8 +971,8 @@ refreshGatewayHealthSnapshot({ ... });
 </ol>
 </div>
 </div>
-<div id="outline-container-orgcd91bed" class="outline-3">
-<h3 id="orgcd91bed"><span class="section-number-3">4.2.</span> 3.2 认证系统：src/gateway/auth.ts</h3>
+<div id="outline-container-orgea14252" class="outline-3">
+<h3 id="orgea14252"><span class="section-number-3">4.2.</span> 3.2 认证系统：src/gateway/auth.ts</h3>
 <div class="outline-text-3" id="text-4-2">
 <p>
 文件路径：=src/gateway/auth.ts=
@@ -981,16 +982,16 @@ refreshGatewayHealthSnapshot({ ... });
 这个文件很重要！我仔细读了一下，这是 Gateway 的保安 —— 决定谁能进来，谁不能进来。
 </p>
 </div>
-<div id="outline-container-org346c23a" class="outline-4">
-<h4 id="org346c23a"><span class="section-number-4">4.2.1.</span> 3.2.1 都支持哪几种认证方式？</h4>
+<div id="outline-container-org1a22fe0" class="outline-4">
+<h4 id="org1a22fe0"><span class="section-number-4">4.2.1.</span> 3.2.1 都支持哪几种认证方式？</h4>
 <div class="outline-text-4" id="text-4-2-1">
 <p>
 先看类型定义：
 </p>
 
 <div class="org-src-container">
-<pre class="src src-typescript">export type ResolvedGatewayAuthMode = "none" | "token" | "password" | "trusted-proxy";
-</pre>
+<pre class="src src-typescript"><code>export type ResolvedGatewayAuthMode = "none" | "token" | "password" | "trusted-proxy";
+</code></pre>
 </div>
 
 <p>
@@ -1008,7 +1009,7 @@ refreshGatewayHealthSnapshot({ ... });
 </p>
 
 <div class="org-src-container">
-<pre class="src src-typescript">export type GatewayAuthResult = {
+<pre class="src src-typescript"><code>export type GatewayAuthResult = {
   ok: boolean;
   method?: "none" | "token" | "password" | "tailscale" | "device-token" | "trusted-proxy";
   user?: string;
@@ -1016,12 +1017,12 @@ refreshGatewayHealthSnapshot({ ... });
   rateLimited?: boolean;      // 是否被限流了
   retryAfterMs?: number;      // 限流的话要等多久
 };
-</pre>
+</code></pre>
 </div>
 </div>
 </div>
-<div id="outline-container-org789f2e9" class="outline-4">
-<h4 id="org789f2e9"><span class="section-number-4">4.2.2.</span> 3.2.2 认证流程：authorizeGatewayConnect()</h4>
+<div id="outline-container-orgb9d7b86" class="outline-4">
+<h4 id="orgb9d7b86"><span class="section-number-4">4.2.2.</span> 3.2.2 认证流程：authorizeGatewayConnect()</h4>
 <div class="outline-text-4" id="text-4-2-2">
 <p>
 这个函数是核心，让我们看看它都做了哪些检查（按代码顺序）：
@@ -1039,15 +1040,15 @@ refreshGatewayHealthSnapshot({ ... });
 </p>
 </div>
 </div>
-<div id="outline-container-orgd263dd2" class="outline-4">
-<h4 id="orgd263dd2"><span class="section-number-4">4.2.3.</span> 3.2.3 什么算是"本地直接请求"？</h4>
+<div id="outline-container-org9fb0c76" class="outline-4">
+<h4 id="org9fb0c76"><span class="section-number-4">4.2.3.</span> 3.2.3 什么算是"本地直接请求"？</h4>
 <div class="outline-text-4" id="text-4-2-3">
 <p>
 这个函数 <code>isLocalDirectRequest()</code> 很有意思，让我们看看代码：
 </p>
 
 <div class="org-src-container">
-<pre class="src src-typescript">export function isLocalDirectRequest(
+<pre class="src src-typescript"><code>export function isLocalDirectRequest(
   req?: IncomingMessage,
   trustedProxies?: string[],
 ): boolean {
@@ -1075,7 +1076,7 @@ refreshGatewayHealthSnapshot({ ... });
   // 最终判断
   return (hostIsLocal || hostIsTailscaleServe) &amp;&amp; (!hasForwarded || remoteIsTrustedProxy);
 }
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -1093,8 +1094,8 @@ refreshGatewayHealthSnapshot({ ... });
 </div>
 </div>
 </div>
-<div id="outline-container-org10d84bc" class="outline-3">
-<h3 id="org10d84bc"><span class="section-number-3">4.3.</span> 3.3 WebSocket 服务器：src/gateway/server/ws-connection.ts</h3>
+<div id="outline-container-org8456611" class="outline-3">
+<h3 id="org8456611"><span class="section-number-3">4.3.</span> 3.3 WebSocket 服务器：src/gateway/server/ws-connection.ts</h3>
 <div class="outline-text-3" id="text-4-3">
 <p>
 文件路径：=src/gateway/server/ws-connection.ts=
@@ -1119,8 +1120,8 @@ WebSocket 是 Gateway 的主要通信方式。毕竟 HTTP 是一问一答，而 
 </ol>
 </div>
 </div>
-<div id="outline-container-orge5968da" class="outline-3">
-<h3 id="orge5968da"><span class="section-number-3">4.4.</span> 3.4 Gateway 方法：src/gateway/server-methods/</h3>
+<div id="outline-container-orga7da9ae" class="outline-3">
+<h3 id="orga7da9ae"><span class="section-number-3">4.4.</span> 3.4 Gateway 方法：src/gateway/server-methods/</h3>
 <div class="outline-text-3" id="text-4-4">
 <p>
 文件路径：=src/gateway/server-methods/=
@@ -1209,9 +1210,9 @@ WebSocket 是 Gateway 的主要通信方式。毕竟 HTTP 是一问一答，而 
 </tr>
 
 <tr>
-<td class="org-left">&#x2026;</td>
-<td class="org-left">&#x2026;</td>
-<td class="org-left">&#x2026;</td>
+<td class="org-left">&hellip;</td>
+<td class="org-left">&hellip;</td>
+<td class="org-left">&hellip;</td>
 </tr>
 </tbody>
 </table>
@@ -1221,8 +1222,8 @@ WebSocket 是 Gateway 的主要通信方式。毕竟 HTTP 是一问一答，而 
 </p>
 </div>
 </div>
-<div id="outline-container-orge187f1e" class="outline-3">
-<h3 id="orge187f1e"><span class="section-number-3">4.5.</span> 3.5 网络绑定：src/gateway/net.ts</h3>
+<div id="outline-container-org4b4ec6e" class="outline-3">
+<h3 id="org4b4ec6e"><span class="section-number-3">4.5.</span> 3.5 网络绑定：src/gateway/net.ts</h3>
 <div class="outline-text-3" id="text-4-5">
 <p>
 文件路径：=src/gateway/net.ts=
@@ -1232,12 +1233,12 @@ WebSocket 是 Gateway 的主要通信方式。毕竟 HTTP 是一问一答，而 
 这个文件决定了 Gateway 怎么绑定到网络接口。
 </p>
 </div>
-<div id="outline-container-org4e2e578" class="outline-4">
-<h4 id="org4e2e578"><span class="section-number-4">4.5.1.</span> 3.5.1 都有哪几种绑定模式？</h4>
+<div id="outline-container-orge0105e5" class="outline-4">
+<h4 id="orge0105e5"><span class="section-number-4">4.5.1.</span> 3.5.1 都有哪几种绑定模式？</h4>
 <div class="outline-text-4" id="text-4-5-1">
 <div class="org-src-container">
-<pre class="src src-typescript">type GatewayBindMode = "loopback" | "lan" | "tailnet" | "auto";
-</pre>
+<pre class="src src-typescript"><code>type GatewayBindMode = "loopback" | "lan" | "tailnet" | "auto";
+</code></pre>
 </div>
 
 <p>
@@ -1266,8 +1267,8 @@ WebSocket 是 Gateway 的主要通信方式。毕竟 HTTP 是一问一答，而 
 </div>
 </div>
 </div>
-<div id="outline-container-orgdfbc6f8" class="outline-3">
-<h3 id="orgdfbc6f8"><span class="section-number-3">4.6.</span> 3.6 这章看完的感觉</h3>
+<div id="outline-container-orgce622b2" class="outline-3">
+<h3 id="orgce622b2"><span class="section-number-3">4.6.</span> 3.6 这章看完的感觉</h3>
 <div class="outline-text-3" id="text-4-6">
 <ul class="org-ul">
 <li>Gateway 同时提供 HTTP 和 WebSocket 服务</li>
@@ -1284,21 +1285,21 @@ WebSocket 是 Gateway 的主要通信方式。毕竟 HTTP 是一问一答，而 
 </div>
 </div>
 </div>
-<div id="outline-container-org0eadf75" class="outline-2">
-<h2 id="org0eadf75"><span class="section-number-2">5.</span> 第四章：渠道（Channels）是怎么工作的？—— WhatsApp、Telegram 等逐个看</h2>
+<div id="outline-container-orge7567d8" class="outline-2">
+<h2 id="orge7567d8"><span class="section-number-2">5.</span> 第四章：渠道（Channels）是怎么工作的？—— WhatsApp、Telegram 等逐个看</h2>
 <div class="outline-text-2" id="text-5">
 <p>
 这一章是我最好奇的部分：OpenClaw 是怎么连这么多消息渠道的？让我们逐个挖。
 </p>
 </div>
-<div id="outline-container-orga3210fa" class="outline-3">
-<h3 id="orga3210fa"><span class="section-number-3">5.1.</span> 4.1 先看整体结构</h3>
+<div id="outline-container-org6466596" class="outline-3">
+<h3 id="org6466596"><span class="section-number-3">5.1.</span> 4.1 先看整体结构</h3>
 <div class="outline-text-3" id="text-5-1">
 <p>
 在 OpenClaw 中，每个渠道都是相对独立的模块，但它们共享一些公共的抽象。先看看渠道相关的目录：
 </p>
 
-<pre class="example" id="org6554c28">
+<pre class="example" id="org9ab0685">
 src/
 ├── channels/           # 渠道抽象和公共代码
 ├── discord/            # Discord 具体实现
@@ -1316,8 +1317,8 @@ src/
 </p>
 </div>
 </div>
-<div id="outline-container-org51ebcfc" class="outline-3">
-<h3 id="org51ebcfc"><span class="section-number-3">5.2.</span> 4.2 WhatsApp 渠道：src/web/</h3>
+<div id="outline-container-org31a469e" class="outline-3">
+<h3 id="org31a469e"><span class="section-number-3">5.2.</span> 4.2 WhatsApp 渠道：src/web/</h3>
 <div class="outline-text-3" id="text-5-2">
 <p>
 文件路径：=src/web/=
@@ -1331,7 +1332,7 @@ WhatsApp 是通过 WhatsApp Web 实现的，用的是 <code>@whiskeysockets/bail
 先看看 <code>src/web/</code> 的目录结构：
 </p>
 
-<pre class="example" id="org33c0727">
+<pre class="example" id="orge3be563">
 src/web/
 ├── inbound/              # 入站消息处理
 │   ├── access-control.ts # 访问控制！这个很重要
@@ -1344,8 +1345,8 @@ src/web/
 └── ...
 </pre>
 </div>
-<div id="outline-container-org9a724dc" class="outline-4">
-<h4 id="org9a724dc"><span class="section-number-4">5.2.1.</span> 4.2.1 访问控制：src/web/inbound/access-control.ts</h4>
+<div id="outline-container-org24cfcc5" class="outline-4">
+<h4 id="org24cfcc5"><span class="section-number-4">5.2.1.</span> 4.2.1 访问控制：src/web/inbound/access-control.ts</h4>
 <div class="outline-text-4" id="text-5-2-1">
 <p>
 文件路径：=src/web/inbound/access-control.ts=
@@ -1356,7 +1357,7 @@ src/web/
 </p>
 
 <div class="org-src-container">
-<pre class="src src-typescript">export async function checkInboundAccessControl(params: {
+<pre class="src src-typescript"><code>export async function checkInboundAccessControl(params: {
   accountId: string;
   from: string;
   selfE164: string | null;
@@ -1429,7 +1430,7 @@ src/web/
   // 所有检查都通过了，允许这条消息
   return { allowed: true, ... };
 }
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -1449,8 +1450,8 @@ src/web/
 </div>
 </div>
 </div>
-<div id="outline-container-org4ad4703" class="outline-3">
-<h3 id="org4ad4703"><span class="section-number-3">5.3.</span> 4.3 Telegram 渠道：src/telegram/</h3>
+<div id="outline-container-org220f5a0" class="outline-3">
+<h3 id="org220f5a0"><span class="section-number-3">5.3.</span> 4.3 Telegram 渠道：src/telegram/</h3>
 <div class="outline-text-3" id="text-5-3">
 <p>
 文件路径：=src/telegram/=
@@ -1470,8 +1471,8 @@ Telegram 用的是 <code>grammy</code> 库。我翻了一下，它支持两种�
 </p>
 </div>
 </div>
-<div id="outline-container-org8dac42e" class="outline-3">
-<h3 id="org8dac42e"><span class="section-number-3">5.4.</span> 4.4 其他渠道</h3>
+<div id="outline-container-org5234bf1" class="outline-3">
+<h3 id="org5234bf1"><span class="section-number-3">5.4.</span> 4.4 其他渠道</h3>
 <div class="outline-text-3" id="text-5-4">
 <p>
 我简单翻了一下其他渠道：
@@ -1489,8 +1490,8 @@ Telegram 用的是 <code>grammy</code> 库。我翻了一下，它支持两种�
 </p>
 </div>
 </div>
-<div id="outline-container-orgbbd0ece" class="outline-3">
-<h3 id="orgbbd0ece"><span class="section-number-3">5.5.</span> 4.5 几个通用概念</h3>
+<div id="outline-container-orgc6ae169" class="outline-3">
+<h3 id="orgc6ae169"><span class="section-number-3">5.5.</span> 4.5 几个通用概念</h3>
 <div class="outline-text-3" id="text-5-5">
 <p>
 不管是哪个渠道，都有一些共同的概念：
@@ -1504,8 +1505,8 @@ Telegram 用的是 <code>grammy</code> 库。我翻了一下，它支持两种�
 </ul>
 </div>
 </div>
-<div id="outline-container-org92c86cf" class="outline-3">
-<h3 id="org92c86cf"><span class="section-number-3">5.6.</span> 4.6 这章看完的感觉</h3>
+<div id="outline-container-orgad513ec" class="outline-3">
+<h3 id="orgad513ec"><span class="section-number-3">5.6.</span> 4.6 这章看完的感觉</h3>
 <div class="outline-text-3" id="text-5-6">
 <ul class="org-ul">
 <li>每个渠道都有独立的实现，但共享公共抽象</li>
@@ -1521,15 +1522,15 @@ Telegram 用的是 <code>grammy</code> 库。我翻了一下，它支持两种�
 </div>
 </div>
 </div>
-<div id="outline-container-org25dbdc5" class="outline-2">
-<h2 id="org25dbdc5"><span class="section-number-2">6.</span> 第五章：安全审计工具 —— <code>openclaw security audit</code> 是怎么实现的？</h2>
+<div id="outline-container-org572b9ca" class="outline-2">
+<h2 id="org572b9ca"><span class="section-number-2">6.</span> 第五章：安全审计工具 —— <code>openclaw security audit</code> 是怎么实现的？</h2>
 <div class="outline-text-2" id="text-6">
 <p>
 我翻代码的时候发现了一个好东西：=src/security/= 目录。OpenClaw 居然自带了安全审计工具！这章我们专门看这个。
 </p>
 </div>
-<div id="outline-container-orgf04171c" class="outline-3">
-<h3 id="orgf04171c"><span class="section-number-3">6.1.</span> 5.1 先看审计结果类型</h3>
+<div id="outline-container-org66d7f0a" class="outline-3">
+<h3 id="org66d7f0a"><span class="section-number-3">6.1.</span> 5.1 先看审计结果类型</h3>
 <div class="outline-text-3" id="text-6-1">
 <p>
 文件路径：=src/security/audit.ts=
@@ -1540,7 +1541,7 @@ Telegram 用的是 <code>grammy</code> 库。我翻了一下，它支持两种�
 </p>
 
 <div class="org-src-container">
-<pre class="src src-typescript">export type SecurityAuditSeverity = "info" | "warn" | "critical";
+<pre class="src src-typescript"><code>export type SecurityAuditSeverity = "info" | "warn" | "critical";
 
 export type SecurityAuditFinding = {
   checkId: string;
@@ -1567,7 +1568,7 @@ export type SecurityAuditReport = {
     };
   };
 };
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -1580,15 +1581,15 @@ export type SecurityAuditReport = {
 </ul>
 </div>
 </div>
-<div id="outline-container-org7fc51ed" class="outline-3">
-<h3 id="org7fc51ed"><span class="section-number-3">6.2.</span> 5.2 都检查哪些东西？</h3>
+<div id="outline-container-org571d81e" class="outline-3">
+<h3 id="org571d81e"><span class="section-number-3">6.2.</span> 5.2 都检查哪些东西？</h3>
 <div class="outline-text-3" id="text-6-2">
 <p>
 我数了一下，检查项还挺多的。让我从代码里整理一下：
 </p>
 </div>
-<div id="outline-container-orgd4183db" class="outline-4">
-<h4 id="orgd4183db"><span class="section-number-4">6.2.1.</span> 5.2.1 文件系统权限检查</h4>
+<div id="outline-container-org557f4c3" class="outline-4">
+<h4 id="org557f4c3"><span class="section-number-4">6.2.1.</span> 5.2.1 文件系统权限检查</h4>
 <div class="outline-text-4" id="text-6-2-1">
 <p>
 在 <code>collectFilesystemFindings()</code> 函数里，检查这些：
@@ -1659,7 +1660,7 @@ export type SecurityAuditReport = {
 </p>
 
 <div class="org-src-container">
-<pre class="src src-typescript">if (configPerms.worldWritable || configPerms.groupWritable) {
+<pre class="src src-typescript"><code>if (configPerms.worldWritable || configPerms.groupWritable) {
   findings.push({
     checkId: "fs.config.perms_writable",
     severity: "critical",
@@ -1674,7 +1675,7 @@ export type SecurityAuditReport = {
     }),
   });
 }
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -1682,8 +1683,8 @@ export type SecurityAuditReport = {
 </p>
 </div>
 </div>
-<div id="outline-container-org7a6c038" class="outline-4">
-<h4 id="org7a6c038"><span class="section-number-4">6.2.2.</span> 5.2.2 Gateway 配置检查</h4>
+<div id="outline-container-orgc08dbe4" class="outline-4">
+<h4 id="orgc08dbe4"><span class="section-number-4">6.2.2.</span> 5.2.2 Gateway 配置检查</h4>
 <div class="outline-text-4" id="text-6-2-2">
 <p>
 在 <code>collectGatewayConfigFindings()</code> 函数里，检查这些：
@@ -1693,7 +1694,7 @@ export type SecurityAuditReport = {
 <li>Gateway bind mode —— 如果不是 loopback，会 warn</li>
 <li>Gateway auth mode —— 如果是 none，会 critical！</li>
 <li>Tailscale mode —— 如果是 funnel 但没有 password auth，会 critical</li>
-<li>等等&#x2026;</li>
+<li>等等&hellip;</li>
 </ul>
 
 <p>
@@ -1701,8 +1702,8 @@ export type SecurityAuditReport = {
 </p>
 </div>
 </div>
-<div id="outline-container-org7c0d1e9" class="outline-4">
-<h4 id="org7c0d1e9"><span class="section-number-4">6.2.3.</span> 5.2.3 还有更多检查项</h4>
+<div id="outline-container-org3b55f5d" class="outline-4">
+<h4 id="org3b55f5d"><span class="section-number-4">6.2.3.</span> 5.2.3 还有更多检查项</h4>
 <div class="outline-text-4" id="text-6-2-3">
 <p>
 我看了一下 =audit-extra.ts=，还有这些检查：
@@ -1716,7 +1717,7 @@ export type SecurityAuditReport = {
 <li><code>collectPluginsTrustFindings()</code> —— 插件信任</li>
 <li><code>collectInstalledSkillsCodeSafetyFindings()</code> —— 已安装技能的代码安全</li>
 <li><code>collectChannelSecurityFindings()</code> —— 渠道安全</li>
-<li>等等&#x2026;</li>
+<li>等等&hellip;</li>
 </ul>
 
 <p>
@@ -1725,16 +1726,16 @@ export type SecurityAuditReport = {
 </div>
 </div>
 </div>
-<div id="outline-container-org7b89c08" class="outline-3">
-<h3 id="org7b89c08"><span class="section-number-3">6.3.</span> 5.3 怎么运行审计？</h3>
+<div id="outline-container-org9bb9af9" class="outline-3">
+<h3 id="org9bb9af9"><span class="section-number-3">6.3.</span> 5.3 怎么运行审计？</h3>
 <div class="outline-text-3" id="text-6-3">
 <p>
 看代码，审计是通过 <code>openclaw security audit</code> 命令运行的。如果你正在用 OpenClaw，记得定期跑一下这个命令！
 </p>
 </div>
 </div>
-<div id="outline-container-org0a3c6fc" class="outline-3">
-<h3 id="org0a3c6fc"><span class="section-number-3">6.4.</span> 5.4 这章看完的感觉</h3>
+<div id="outline-container-org1bde6de" class="outline-3">
+<h3 id="org1bde6de"><span class="section-number-3">6.4.</span> 5.4 这章看完的感觉</h3>
 <div class="outline-text-3" id="text-6-4">
 <ul class="org-ul">
 <li>OpenClaw 自带了很完善的安全审计工具</li>
@@ -1750,8 +1751,8 @@ export type SecurityAuditReport = {
 </div>
 </div>
 </div>
-<div id="outline-container-org0422fd9" class="outline-2">
-<h2 id="org0422fd9"><span class="section-number-2">7.</span> 暂时写到这里</h2>
+<div id="outline-container-org2732935" class="outline-2">
+<h2 id="org2732935"><span class="section-number-2">7.</span> 暂时写到这里</h2>
 <div class="outline-text-2" id="text-7">
 <p>
 我已经写了五章了，包括：
@@ -1767,7 +1768,7 @@ export type SecurityAuditReport = {
 </div>
 </div>
 <div id="postamble" class="status">
-<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang (<a href="mailto:zi1415926.liang@connect.polyu.hk">zi1415926.liang@connect.polyu.hk</a>)</span> <span class="date">Create Date: Thu Feb 19 11:59:55 2026</span> <span class="date">Last modified: 2026-05-12 Tue 20:20</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 30.2 (<a href="https://orgmode.org">Org</a> mode 9.7.11)</span> </div>
+<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang (<a href="mailto:zi1415926.liang@connect.polyu.hk">zi1415926.liang@connect.polyu.hk</a>)</span> <span class="date">Create Date: Thu Feb 19 11:59:55 2026</span> <span class="date">Last modified: 2026-05-10 Sun 16:50</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 31.1 (<a href="https://orgmode.org">Org</a> mode 9.8.7)</span> </div>
 </div>
 </body>
 </html>
