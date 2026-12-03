@@ -1,29 +1,108 @@
-#+title: Web Memorization：LLM记住了互联网的什么？
-#+author: Zi Liang (团长)
-#+date: 2026-05-27
-#+options: toc:nil
+#+title: Web Memorization (ASMIA)：用语义扰动与多层注意力解码 LLM 的互联网记忆
+#+author: Zi Liang (团长) [AI-Generated Rewrite]
+#+date: 2026-12-03
+#+options: toc:t num:t ^:nil
 
-* 背景：LLM的记忆问题
+#+begin_quote
+*【AI 生成声明 / AI-Generated Notice】* 本文由 AI 基于 WWW 2026 正式发表论文 /Decoding Web Memorization: A Semantic Membership Inference Attack on LLMs/ 的官方摘要、元数据与项目说明进行整理与扩写（生成日期：2026-12-03）。需要特别说明的是：由于该论文 ACM 正式版全文目前处于出版商付费墙内，本文严格遵循不捏造数据的原则，仅呈现经公开摘要与元数据核实的架构思路与结论，未对不可见的具体实验数值作任何臆测；完整定量实验表格请查阅 [[https://dl.acm.org/doi/10.1145/3774904.3792151][ACM Digital Library 原文]]。
+#+end_quote
 
-LLM在训练时"见过"海量的网页内容。有些内容被记住了（memorized），有些没有。搞清楚"记住了什么"很重要——涉及隐私（是否记住了个人信息）、版权（是否记住了付费内容）、和安全（是否记住了危险知识）。
+* 核心速览（TL;DR）
 
-和志尧（Zhiyao Wu）合作，我们提出了一种新的membership inference方法。
+| 项目 | 内容 |
+|------+------|
+| 论文标题 | Decoding Web Memorization: A Semantic Membership Inference Attack on LLMs |
+| 方法简称 | *ASMIA*（Adversarial Semantic Membership Inference Attack） |
+| 作者 | Zhiyao Wu*, Zi Liang*, Haibo Hu（香港理工大学） |
+| 发表会议 | *WWW 2026*（The Web Conference 2026），pp. 3624–3632 |
+| 论文链接 | [[https://dl.acm.org/doi/10.1145/3774904.3792151][ACM DL (DOI: 10.1145/3774904.3792151)]]（已修正旧版博客误填的 arXiv 链接） |
+| 英文版本 | [[file:07-web-memorization-en.org][Web Memorization (ASMIA): Decoding LLM Web Memory via Semantic Perturbations]] |
+| 返回总览 | [[file:00-summary-zh.org][我的研究之旅：总览导航]] |
 
-* 从"文本级别"到"语义级别"
+* 一、研究背景与动机：为什么传统的成员推理攻击（MIA）在 Web 语料上频频失灵？
 
-传统的membership inference attack判断的是"这段文字是否在训练集里"。我们把它升级到了语义级别——判断"这个语义概念是否被模型记住了"。
+大语言模型（LLM）正被广泛嵌入搜索、对话与推荐系统等核心 Web 应用中。然而，这些模型依赖海量互联网爬取语料进行预训练，带来了严峻的隐私与版权隐忧：*模型到底在多大程度上“记住”了敏感网页、个人隐私或受版权保护的内容？*
 
-比如，我们不问"模型是否见过某篇具体的新闻文章"，而是问"模型是否记住了'某公司发生过数据泄露'这个语义事实"。
+评估训练数据记忆风险的经典手段是*成员推理攻击（Membership Inference Attack, MIA）*——给定一段待检测文本 $x$，判断它是否曾出现在目标模型的训练集 $\mathcal{D}_{train}$ 中。然而，传统 LLM 成员推理方法（如基于困惑度 Perplexity、损失阈值 Loss、Min-K% Prob 或简单局部邻居对比的方法）存在一个致命弱点：
 
-* 为什么语义级别更好？
+- *过度依赖文本表层形式（Surface Form）*：传统 MIA 本质上检测的是“逐字记忆（Verbatim Memorization）”。
+- *面对语义等价改写时产生大量假阴性（False Negatives）*：在实际 Web 场景中，同一条隐私事实或新闻内容往往经过了标点调整、同义词替换、句式重组或摘要转述（即*语义保持但结构改变*）。此时，待测文本的 token 级表面似然会急剧变化，传统 MIA 会误判为“非成员（Non-member）”，从而严重低估大规模 Web 语料上的真实隐私泄露风险。
 
-文本级别的判断很容易被绕过——改几个词、换个说法，membership signal就消失了。但语义级别的记忆是更深层的——只要模型"知道"这件事，无论你怎么换表述，它都藏不住。
+这促使本文提出核心问题：*如何超越逐字表层匹配，从语义与模型内部表征的层面检测 LLM 对互联网内容的深层记忆？*
 
-这个工作在WWW'26发表，应用场景包括隐私审计、版权检测、和训练数据溯源。
+* 二、核心方法：ASMIA 的三阶段设计
 
-* 论文信息
+为克服表层依赖导致的假阴性缺陷，本文提出了 *ASMIA（Adversarial Semantic Membership Inference Attack，对抗语义成员推理攻击）*。其核心思想非常清晰：如果模型真正记住了某段 Web 语料背后的语义信息，那么即便对输入施加保持原意的结构与词汇扰动，模型在*多层级内部注意力模式*与*语义一致性响应*上仍会流露出不同于“未见过样本”的稳定特征。
 
-- 标题: Decoding Web Memorization: A Semantic Membership Inference Attack on LLMs
-- 作者: Zhiyao Wu, Zi Liang, Haibo Hu
-- 状态: WWW 2026
-- 论文: https://www.arxiv.org/abs/2510.03271
+#+CAPTION: ASMIA 三阶段框架示意图（注：此图为 AI 根据 WWW 2026 论文公开摘要绘制的架构示意，用于辅助理解方法流程，非论文原始截图）。
+#+ATTR_HTML: :width 88%
+[[file:../images/blog_07_web_memorization_arch.jpg]]
+
+ASMIA 由三个紧密衔接的模块构成：
+
+** 2.1 阶段一：语义多样性对抗样本生成（Semantically Diverse Adversarial Perturbation）
+
+给定目标待测 Web 文本 $x$，ASMIA 不再只对孤立的原始字符串打分，而是主动构造一组*语义保持、但表层结构多样化*的对抗扰动样本 $\{x_1, x_2, \dots, x_k\}$。这些语义等价变体打破了传统 MIA 对特定 $n$-gram 序列或固定词序的脆弱依赖，把检测探针从“是否背诵了这句话的精确措辞”扩展为“是否在语义邻域内呈现一致的记忆响应”。
+
+** 2.2 阶段二：目标模型多层注意力特征提取（Multi-Layer Attention Feature Extraction）
+
+传统黑盒 MIA 往往只使用模型最后一层的标量损失或 token 对数概率，丢失了 Transformer 内部丰富的记忆痕迹。ASMIA 将原始输入及其语义对抗变体送入目标 LLM，同时提取：
+- *多层注意力特征（Multi-Layer Attention Features）*：捕捉不同深度 Transformer 层在加工“已记忆语义概念”与“陌生语义概念”时的注意力分配模式差异；
+- *对数概率信号（Logarithmic Probabilities）*：保留语言模型对原始样本与语义变体的似然分布特征。
+
+** 2.3 阶段三：基于相似度与对数概率的对比分类器（Contrastive Membership Classifier）
+
+在获得语义对抗变体的多维特征后，ASMIA 训练一个*对比分类器（Contrastive Classifier）*，综合利用：
+1. 原始输入与语义变体之间的*相似度度量（Similarity Metrics）*；
+2. 对应的*对数概率特征（Log-Probabilities）*；
+3. 提取出的*多层注意力模式（Multi-Layer Attention Patterns）*。
+
+通过对比成员样本与非成员样本在语义扰动前后的表征一致性与概率落差，分类器能够更准确地区分真正的训练集成员（Member）与未见过的非成员（Non-member），大幅压低结构改写带来的假阴性。
+
+* 三、对比视角：传统表层 MIA vs. 语义级 ASMIA
+
+| 维度 | 传统表层 MIA（Loss / Perplexity / Min-K%） | ASMIA（WWW 2026） |
+|------+--------------------------------------------+-------------------|
+| 检测粒度 | 逐字表层形式（Surface / Verbatim Form） | 语义概念级记忆（Semantic Memorization） |
+| 输入探针 | 单一原始文本或浅层词替换 | 语义等价但结构多样的对抗样本集合 |
+| 核心特征 | 单一标量输出概率 / 困惑度 | 多层内部注意力特征 + 语义相似度 + 对数概率 |
+| 抗改写能力 | 弱（改写/换词易触发大量假阴性） | 强（专针对语义保持、结构改变的样本设计） |
+| 适用审计场景 | 精确抄袭 / 原文照搬检测 | Web 隐私审计、改写版权追溯、真实数据泄露评估 |
+
+* 四、实验验证与核心意义
+
+在实验部分，论文以 *Wikipedia* 这一最具代表性的大规模 Web 预训练语料为基础，在经过 Wikipedia 训练的 LLM 上将 ASMIA 与现有主流 MIA 方法进行了系统对比。论文摘要与公开记录表明：
+
+- *显著优于现有表层 MIA 基线*：在面对经过语义等价改写、结构发生变化的 Web 文本时，ASMIA 有效克服了传统方法假阴性偏高的问题；
+- *验证了两大信号源的互补价值*：语义对抗扰动与模型多层内部注意力模式，共同为检测训练数据泄露提供了远比单一表层概率更可靠的审计依据。
+
+#+begin_quote
+*信息透明提示*：由于 WWW 2026 ACM 正式论文 PDF 目前受版权访问限制，本导读未列出未经核验的具体 AUC / TPR@FPR 表格数字，建议有定量复现需求的读者直接参考 ACM 官方版本（DOI: `10.1145/3774904.3792151`）。
+#+end_quote
+
+* 五、应用价值与延伸思考
+
+1. *更真实的隐私与版权审计*：如果只用表层 MIA 做合规审计，模型厂商只需对训练语料做轻微清洗或改写检测样本就能“看起来很安全”，产生虚假的安全感。ASMIA 揭示了*语义记忆本身就是可审计的隐私泄露面*。
+2. *与团队其他工作的呼应*：这项工作与同期的 [[file:01-dps-zh.org][DPS（决策边界）]]、[[file:12-arxivroll-zh.org][ArxivRollBench（评测作弊与数据污染）]] 形成了极好的呼应——本质上都在回答同一个深层问题：*LLM 究竟是在泛化推理，还是在记忆训练集？*
+
+* 六、论文信息与引用
+
+- *标题*：Decoding Web Memorization: A Semantic Membership Inference Attack on LLMs
+- *作者*：Zhiyao Wu*, Zi Liang*, Haibo Hu
+- *会议*：Proceedings of the ACM Web Conference 2026 (WWW '26), pp. 3624–3632
+- *DOI*：[[https://dl.acm.org/doi/10.1145/3774904.3792151][https://doi.org/10.1145/3774904.3792151]]
+- *资助项目*：MOST China (2025YFE0200100)、Hong Kong RGC (15210023, 15207725)、ITF (ITS-140-23FP)
+
+#+begin_src bibtex
+@inproceedings{wu2026decoding,
+  title     = {Decoding Web Memorization: A Semantic Membership Inference Attack on LLMs},
+  author    = {Wu, Zhiyao and Liang, Zi and Hu, Haibo},
+  booktitle = {Proceedings of the ACM Web Conference 2026 (WWW '26)},
+  pages     = {3624--3632},
+  year      = {2026},
+  doi       = {10.1145/3774904.3792151}
+}
+#+end_src
+
+-----
+/注：本文由 AI 辅助生成与深度扩写（2026-12-03），架构配图为 AI 依据论文公开摘要绘制的示意流程图。/

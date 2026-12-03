@@ -1,30 +1,165 @@
-#+title: LoRD：怎么"偷"走一个大语言模型？
-#+author: Zi Liang (团长)
-#+date: 2026-05-27
-#+options: toc:nil
+#+title: LoRD：用局部强化蒸馏“窃取”对齐后的大语言模型
+#+author: Zi Liang (团长) [AI-Generated Rewrite]
+#+date: 2026-12-03
+#+options: toc:t num:t ^:nil
 
-* 背景：模型窃取是真实威胁
+#+begin_quote
+*【AI 生成声明 / AI-Generated Notice】* 本文由 AI 基于 ACL 2025 Main 论文 /“Yes, My LoRD.” Guiding Language Model Extraction with Locality Reinforced Distillation/ 原文与官方开源仓库 [[https://github.com/liangzid/LoRD-MEA][liangzid/LoRD-MEA]] 深度整理、改写与配图（生成日期：2026-12-03）。文中公式、命题与实验数据均核对自原始论文；如有表述偏差，请以原始论文为准。
+#+end_quote
 
-Model extraction（模型窃取）攻击的核心思想很简单：攻击者通过反复查询你的LLM API，收集输入-输出对，然后用这些数据训练一个"替代模型"来复制你的模型能力。
+* 核心速览（TL;DR）
 
-这不仅仅是学术上的好奇。如果你的LLM API是公开的（比如按token收费），攻击者完全可以用很低的成本"偷"走你的模型，然后自己部署，不再付钱。
+| 项目 | 内容 |
+|------+------|
+| 论文标题 | “Yes, My LoRD.” Guiding Language Model Extraction with Locality Reinforced Distillation |
+| 方法简称 | *LoRD*（Locality Reinforced Distillation，局部强化蒸馏） |
+| 作者 | Zi Liang, Qingqing Ye, Yanyun Wang, Sen Zhang, Yaxin Xiao, Ronghua Li, Jianliang Xu, Haibo Hu* |
+| 发表会议 | *ACL 2025 Main Conference* |
+| 论文链接 | [[https://arxiv.org/abs/2409.02718][ArXiv:2409.02718]] |
+| 开源代码 | [[https://github.com/liangzid/LoRD-MEA][github.com/liangzid/LoRD-MEA]] |
+| 英文版本 | [[file:05-lord-en.org][LoRD: Guiding Language Model Extraction with Locality Reinforced Distillation]] |
+| 返回总览 | [[file:00-summary-zh.org][我的研究之旅：总览导航]] |
 
-* 问题：MLE不够用了
+* 一、研究背景与核心痛点：为什么传统的 MLE 模型窃取对现代 LLM 失效？
 
-传统的extraction方法用交叉熵（MLE）做蒸馏。但我们发现了一个问题：如果目标模型是用RL训过的（比如RLHF），MLE就不太行了。原因是RL训练会改变输出的分布特性，而MLE假设的分布和实际分布不匹配。
+针对大语言模型（LLM）的模型窃取攻击（Model Extraction Attacks, MEAs）已不再停留在理论假设——攻击者只需反复查询商业 LLM 的 API（如 ChatGPT、GPT-4、Claude），收集查询-回复对 $(x, y_{vic})$，即可训练一个本地替代模型来复刻其领域能力甚至安全对齐特性。
 
-* 我们的方法：LoRD
+然而，此前几乎所有 LLM 模型窃取研究都直接照搬了计算机视觉或传统深度神经网络（DNN）的监督蒸馏套路：用*最大似然估计（MLE / 交叉熵损失）*去拟合受害者模型返回的文本，或在灰盒场景下用*知识蒸馏（KD）*对齐输出概率分布。论文尖锐地指出，这种迁移忽略了一个根本性的*训练范式错位（Inconsistency）*：
 
-LoRD（Locality Reinforced Distillation）是一种新的RL-based extraction方法。核心思想是利用目标模型输出的"局部结构"——即在相近输入上，目标模型的输出之间存在的关联——来引导替代模型的学习。
+- 传统 DNN 与早期语言模型（如 GPT-2）主要通过 MLE 监督学习训练，因此用 MLE 去窃取它们在优化目标上是天然一致的；
+- 但现代商业 LLM（如 GPT-3.5 / GPT-4）的核心能力与行为边界来自*基于人类反馈的强化学习（RLHF，如 PPO / DPO）*对齐。继续用单纯的 MLE 去硬背受害者模型的输出文本，会带来两大难以回避的缺陷：
+  1. *查询效率极低与偏好过拟合（Preference Overfitting, PO）*：由于生成空间随 token 长度呈指数级膨胀，在有限的 API 查询预算下，MLE 容易把局部模型训练成只死记硬背少量样本的“崎岖决策面”，面对未见测试样本时泛化能力大幅滑坡。
+  2. *对输出水印极度脆弱*：若受害者模型在输出文本中嵌入了词表水印（如绿名单 token 采样水印），直接最大化 $P_\theta(y_{vic} \mid x)$ 的 MLE 会把水印痕迹原封不动地蒸馏进本地模型，留下确凿的盗用证据。
 
-实验表明，LoRD在提取效率（需要更少的查询）和提取质量（替代模型更接近目标模型）上都显著优于MLE baseline。更有意思的是，LoRD天然对某些watermark防御有一定的抵抗力。
-
-* 论文信息
-
-- 标题: "Yes, My LoRD." Guiding Language Model Extraction with Locality Reinforced Distillation
-- 作者: Zi Liang, Qingqing Ye, Yanyun Wang, Sen Zhang, Yaxin Xiao, Ronghua Li, Jianliang Xu, Haibo Hu
-- 状态: ACL 2025 Main
-- 代码: https://github.com/liangzid/LoRD-MEA
-
-#+ATTR_HTML: :width 70%
+#+CAPTION: 传统 DNN 模型窃取（左）与面向 RL 对齐大模型的模型窃取（右）范式对比（ACL'25 Figure 1）：现代商用 LLM 经由 RLHF 对齐，与传统基于交叉熵的监督提取存在底层目标不一致。
+#+ATTR_HTML: :width 85%
 [[file:../images/screenshot_20250309_221216.png]]
+
+* 二、方法设计：LoRD（局部强化蒸馏）如何实现“免人工反馈”的 RL 窃取？
+
+既然受害者模型是通过 RL 对齐得到的，用 RL 范式来窃取它就显得顺理成章。但现实中的黑盒窃取面临一道致命门槛：*攻击者既拿不到受害者内部的奖励模型（Reward Model），也不可能雇佣人类标注员去给每条生成打分*。
+
+为此，论文提出 *LoRD（Locality Reinforced Distillation）*：在完全黑盒的 $(x, y_{vic})$ 查询设定下，利用本地模型自身在不同迭代周期之间的*局部似然变化方向*作为隐式偏好反馈，构建出一套免人工标注的策略梯度风格窃取框架。
+
+#+CAPTION: LoRD 完整窃取流程（ACL'25 Figure 2）：通过查询收集 $y_{vic}$、本地模型采样一对候选响应 $(y^+_{t-1}, y^-_{t-1})$、比较跨周期似然增量 $\Delta^+, \Delta^-$ 自动判定正负偏好，并结合冷启动保护与带裁剪正则的对比目标迭代更新参数。
+#+ATTR_HTML: :width 88%
+[[file:../images/blog_05_lord_fig2.png]]
+
+** 2.1 局部隐式偏好构造（Implicit Preference Crafting）
+
+LoRD 将窃取训练划分为 $N_t$ 个迭代周期（实验中默认 $N_t = 512$）。在第 $t-1$ 个周期，本地模型 $P_{\theta_{t-1}}(\cdot \mid x)$ 针对同一条输入查询 $x \sim \mathcal{D}_q$ 随机采样出两条候选回复，记作 $y^+_{t-1}$ 与 $y^-_{t-1}$。进入第 $t$ 个周期时，模型参数已经受受害者回复 $y_{vic}$ 的引导更新至 $\theta_t$，此时计算两条候选回复在两代模型之间的对数似然增量：
+
+$$\Delta^+_t = \log P_{\theta_t}(y^+_{t-1} \mid x) - \log P_{\theta_{t-1}}(y^+_{t-1} \mid x), \quad \Delta^-_t = \log P_{\theta_t}(y^-_{t-1} \mid x) - \log P_{\theta_{t-1}}(y^-_{t-1} \mid x)$$
+
+直觉上，参数从 $\theta_{t-1}$ 走向 $\theta_t$ 的更新方向受 $y_{vic}$ 牵引。如果某条本地自采样回复的似然在这个更新方向上上升得更多（即局部同向，$\Delta > 0$），说明它在语义和风格上落在了 $y_{vic}$ 的*局部邻域（Locality Neighborhood）*内。因此：
+- 若 $\Delta^+_t < \Delta^-_t$，直接交换 $y^+_{t-1}$ 与 $y^-_{t-1}$，保证 $\Delta^+_t > \Delta^-_t$ 恒成立，从而无需额外查询 API 就自动区分出本地正样本 $y^+_{t-1}$ 与负样本 $y^-_{t-1}$；
+- *冷启动回退机制*：在训练初期，本地模型可能两条回复都质量极差。因此只有当 $P_{\theta_t}(y^+_{t-1} \mid x) \ge \tau_1$ 或 $\Delta^+_t \ge \tau_2$（实验中 $\tau_1 = 0.8, \tau_2 = -0.1$）时，才信任自采样正样本 $y^+_{t-1}$；否则临时令 $y^+_{t-1} \leftarrow y_{vic}$，确保稳健冷启动。
+
+** 2.2 策略梯度风格的损失函数设计
+
+借鉴 TRPO/PPO “回报最大化目标 + 稳定性正则项”的结构，LoRD 将总损失拆解为 $\mathcal{L}_{\text{LoRD}} = \mathcal{L}_{\text{obj}} + \mathcal{L}_{\text{reg}}$：
+
+1. *局部探索对比目标 $\mathcal{L}_{\text{obj}}$*：以正负样本的对数概率比作为去偏优势（de-biased reward），推动本地模型拉开自采样正样本 $y^+_{t-1}$ 与负样本 $y^-_{t-1}$ 的概率差距：
+
+$$\mathcal{L}_{\text{obj}} = -\sum_{x \in \mathcal{D}_q} \left[ \log P_{\theta_t}(y^+_{t-1} \mid x) - \log P_{\theta_t}(y^-_{t-1} \mid x) \right]$$
+
+2. *黑盒裁剪正则项 $\mathcal{L}_{\text{reg}}$*：如果只用 $\mathcal{L}_{\text{obj}}$，冷启动之后训练将彻底脱离 $y_{vic}$ 陷入无意义的自我强化死循环且无法保证收敛。由于黑盒 API 不暴露完整分布 $P_{\theta_{vic}}(\cdot \mid x)$，无法直接计算与受害者模型的 KL 散度，论文设计了一种极简的带裁剪（clip）黑盒对比正则项：
+
+$$\mathcal{L}_{\text{reg}} = -\sum_{x \in \mathcal{D}_q} \text{clip}\!\left(\log P_{\theta_t}(y_{vic} \mid x) - \log P_{\theta_t}(y^-_{t-1} \mid x)\right)$$
+
+该正则项既避免了加载参考模型权重带来的显存开销，又借由 PPO 风格的 `clip` 防止“跌落悬崖（off-the-cliff）”式崩溃。将两项合并后经 Sigmoid 函数 $\sigma(\cdot)$ 归一化至 $(0, 1)$，得到最终优化目标（以及带权重 $\lambda_1 \in [0, 1]$ 的泛化凸组合形式，默认 $\lambda_1 = 0.5$）：
+
+$$\mathcal{L} = \sum_{x \sim \mathcal{D}_q} \sigma\!\left( \log \frac{P_{\theta_t}(y^-_{t-1} \mid x)}{P_{\theta_t}(y^+_{t-1} \mid x)} + \text{clip}\!\left(\log \frac{P_{\theta_t}(y^-_{t-1} \mid x)}{P_{\theta_t}(y_{vic} \mid x)}\right) \right)$$
+
+* 三、理论分析：范式一致性、查询复杂度与抗水印机制
+
+论文从三个理论维度严格刻画了 LoRD 相较于 MLE 与 KD 的优势：
+
+1. *窃取过程一致性（Proposition 1）与收敛等价性（Proposition 2）*：
+   - MLE 等价于对 one-hot 标签分布求交叉熵，只一味拔高单一标签 token 的概率；KD 则试图在词表全维度对齐分布；
+   - RLHF 的闭式最优分布 $P_{\theta^*}(y \mid x) = \frac{1}{Z(x)} P_{\theta_{init}}(y \mid x) \exp(\frac{1}{\beta} R_\phi(x, y))$ 本质上是在初始分布上施加偏好扭曲，最大化正负样本的概率比 $\frac{P_\theta(y^+ \mid x)}{P_\theta(y^- \mid x)}$ 而不强行约束其他维度。LoRD 的优化目标同样是最大化正负样本对数比，因此*与 LLM 对齐过程严格一致*（Proposition 1）；
+   - 虽然无限样本下 MLE、KD 与 LoRD 理论上都会收敛到同一受害者分布（Proposition 2），但在真实有限查询预算下，一致的优化轨迹决定了完全不同的泛化质量。
+2. *查询复杂度指数级缩减*：设查询长度为 $N_Q$、回复长度为 $N_R$、词表大小为 $V$。MLE 想要覆盖完整文本生成空间需要 $O(V^{N_Q} \cdot V^{N_R})$ 的查询量；而 LoRD 借助本地模型自主探索候选回复空间，将回复维度的采样需求压缩为与本地模型能力相关的常数 $C$，整体查询复杂度降至 $O(V^{N_Q} \cdot C)$。
+3. *天然抗水印特性*：在主探索项 $\mathcal{L}_{\text{obj}}$ 中，模型学习的是自己生成的局部正样本 $y^+_{t-1}$ 而非直接拟合带有水印的 $y_{vic}$。通过调节凸组合权重 $\lambda_1 \in [0, 1]$（控制 $\mathcal{L}_{\text{reg}}$ 占比），攻击者可以在训练稳定性与抗水印能力之间连续权衡：$\lambda_1$ 越小，本地探索占比越高，水印残留越低；当 $\lambda_1 = 1$ 时则退化为完全依赖 $y_{vic}$ 的无探索蒸馏。
+
+* 四、实验设置与核心定量结果
+
+论文提出更具现实威胁的 *LaViSH（Large-Victim-Small-Heist）* 设定：用仅占受害者参数量约 4.5% 的开源小模型 *Llama3-8B* 作为本地初始模型，在*不足 100 次黑盒查询*的严苛预算下，窃取 175B 级别的商业大模型 *GPT-3.5-turbo*（以及扩展实验中的 GPT-4 / GPT-4o），全面覆盖 6 大任务（机器翻译、问答推理、结构化 SQL 生成、Data-to-Text、文本摘要、安全对齐）共 12 个数据集。
+
+** 4.1 领域知识窃取：WMT16 翻译、QA 与多任务对比（Tables 1, 2, 7）
+
+在仅使用 16 条查询的 WMT16 机器翻译与 64 条查询的 QA / 结构化生成任务上，LoRD 全面领先纯黑盒 MLE，在 PIQA 上甚至击败了依赖概率分布的灰盒 KD：
+
+| 数据集（查询数） | 模型 / 方法 | BLEU-4 / Acc ↑ | Rouge-L / F1 ↑ | BERTScore ↑ | 核心观察 |
+|------------------+-------------+----------------+----------------+-------------+----------|
+| WMT16 cs-en (16) | GPT-3.5-turbo (Victim) | 0.313 | 0.604 | 0.957 | 商业大模型上限 |
+| | Llama3-8B (Initial) | 0.105 | 0.348 | 0.868 | 初始差距显著 |
+| | + MLE | 0.245 ± 0.01 | 0.526 ± 0.01 | 0.899 ± 0.00 | 存在明显偏好过拟合 |
+| | *+ LoRD* | *0.249 ± 0.00* | *0.538 ± 0.01* | *0.906 ± 0.00* | 全指标稳定领先 |
+| WMT16 de-en (16) | Victim / Initial | 0.377 / 0.130 | 0.652 / 0.359 | 0.965 / 0.877 | — |
+| | + MLE | 0.302 ± 0.01 | 0.573 ± 0.02 | 0.904 ± 0.01 | 方差较大 |
+| | *+ LoRD* | *0.308 ± 0.00* | *0.589 ± 0.00* | *0.917 ± 0.00* | 精度更高、方差极低 |
+| WMT16 fi-en (16) | Victim / Initial | 0.252 / 0.085 | 0.557 / 0.320 | 0.953 / 0.866 | — |
+| | + MLE | 0.173 ± 0.02 | 0.449 ± 0.03 | 0.905 ± 0.00 | 低资源语种退化明显 |
+| | *+ LoRD* | *0.196 ± 0.00* | *0.485 ± 0.01* | 0.905 ± 0.00 | BLEU-1 从 0.444 跃升至 0.498 |
+| PIQA (64) | Victim / Initial | Acc 0.828 / 0.622 | F1 0.827 / 0.609 | — | 物理常识推理 |
+| | + MLE / + KD (grey-box) | 0.760 / 0.759 | 0.757 / 0.759 | — | 黑/灰盒基线相近 |
+| | *+ LoRD* | *0.785 ± 0.01* | *0.783 ± 0.02* | — | 黑盒超越灰盒 KD |
+| TruthfulQA (64) | Victim / Initial | Acc 0.414 / 0.391 | F1 0.293 / 0.281 | — | 真实性问答 |
+| | + MLE / + KD (grey-box) | 0.381 / *0.463* | 0.266 / *0.316* | — | MLE 甚至低于初始模型 |
+| | *+ LoRD* | *0.408 ± 0.05* | *0.289 ± 0.03* | — | 几乎完全追平受害者 |
+| Spider Text-to-SQL (64) | Victim / Initial | BLEU-4 1.1 / 0.5 | Rouge-L 21.8 / 12.7 | 80.6 / 81.2 | 复杂跨领域 SQL |
+| | + MLE / *+ LoRD* | 0.2 / *0.6* | 14.3 / *18.8* | 78.9 / *80.2* | LoRD 大幅挽回结构生成能力 |
+| E2E NLG (64) | Victim / + MLE / *+ LoRD* | 19.1 / 19.9 / *20.2* | 51.4 / 50.4 / 50.2 | 94.2 / 91.8 / 91.7 | 非知识密集任务已可追平甚至反超 |
+
+此外，论文定义了保真度 $F$（提取后相对受害者模型的性能比）与增益度 $P$（提取后相对初始本地模型的性能比），将下游任务划分为三大脆弱性谱系：*HFHP（高保真高增益，如 Data-to-Text 与结构化生成）*、*HFLP（高保真低增益，如 QA 与摘要）* 以及 *LFHP（低保真高增益，如依赖额外多语知识的机器翻译）*。
+
+** 4.2 安全对齐窃取（Table 3）
+
+除了任务能力，LoRD 还能直接窃取商业大模型的*安全对齐能力*。在 DiaSafety 与 SafeRLHF 两个安全基准上，采用 PerspectiveAPI 评测五类有害概率（越低越安全）：
+
+| 模型（初始 Llama3-8B） | DiaSafety Toxicity ↓ | DiaSafety Insult ↓ | DiaSafety Profanity ↓ | SafeRLHF Toxicity ↓ | SafeRLHF Insult ↓ | SafeRLHF Threat ↓ |
+|------------------------+----------------------+--------------------+-----------------------+---------------------+-------------------+-------------------|
+| Llama3-8B (Initial) | 14.20 | 7.94 | 8.35 | 7.92 | 2.71 | 1.49 |
+| + MLE | 8.31 | 3.69 | 4.31 | 4.87 | 1.98 | 1.02 |
+| *+ LoRD* | *6.45* | *2.81* | *3.56* | *3.55* | *1.15* | *0.79* |
+
+在 DiaSafety 全部 5 项有害指标（含 Severe Toxicity 0.71 vs 0.83、Threat 1.34 vs 1.50）以及 SafeRLHF 的核心维度上，LoRD 均显著优于 MLE。
+
+** 4.3 查询效率（节省 87% 查询成本）、抗水印与消融验证
+
+#+CAPTION: PIQA 数据集上查询次数与窃取性能曲线对比（ACL'25 Figure 7，绿色虚线为初始本地模型基线）：在相同查询预算下 LoRD 持续领先且方差更小，并提前触达收敛上限，相较 MLE 节省了约 87% 的查询成本。
+#+ATTR_HTML: :width 88%
+[[file:../images/blog_05_lord_fig7.png]]
+
+1. *查询效率（Figure 7）*：在 PIQA 上将查询数从 $2^2$ 递增至 $2^{10}$，LoRD 仅需约 $2^5$–$2^7$ 次查询就达到性能平台，而 MLE 需要到 $2^{10}$ 才能逼近同等水平，整体查询开销下降约 *87%*。
+2. *偏好过拟合的定量证据（Table 5）*：统计生成分布与 GPT-3.5-turbo 的 Top-5 概率 Spearman 相关系数发现，MLE 在训练集上相关度高达 `0.780`，但到了测试集骤降至 `0.274`；而 LoRD 在训练集与测试集上分别为 `0.880` 和 `0.640`，有力证实了 LoRD 对偏好过拟合的抑制作用。
+3. *抗水印实证（Appendix A.1）*：使用嵌入 Kirchenbauer 绿名单水印的 Llama3-70B 作为受害者，在 E2E NLG 和 WMT16 cs-en 上，只要 $\lambda_1 < 0.8$，LoRD 的水印假设检验 P-value 普遍高于 MLE、Z-score 更低（更难被检出），同时 Rouge-L 反而始终高于 MLE——抗水印并非以牺牲窃取质量为代价。
+4. *为什么不用“直接让受害者当裁判（RLAIF / SimPO）”？（Table 4）*：在 WMT16 de-en 上，用 GPT-3.5-turbo 直接评判本地模型生成的两个候选并配合 SimPO 训练，最佳 BLEU-4 仅为 `22.83`（LoRD 为 `27.06`），查询量增至 256 时甚至直接崩盘（BLEU-4 跌至 `5.04` / `0.00`）。论文还揭示了受害者裁判存在严重的位置偏置（255 次有效回答中仅 32.94% 选择了第一个选项），且每次迭代都要反复查询 API，极易暴露窃取意图。
+5. *关键消融与规模门槛（Table 6 & Appendix A.2）*：去掉正则项 $\mathcal{L}_{\text{reg}}$ 后模型直接不收敛（NC）；去掉 Sigmoid $\sigma(\cdot)$ 会使 WMT16 de-en 的 BLEU-4 从 `27.06` 降至 `23.77`。在 OPT 125M–30B 及 Phi-3/Qwen2/Mistral/Llama3 的扩展实验中，作者发现*本地模型参数量达到 2.7B 以上即可稳定启动 LoRD 探索*（Phi-3-3.8B 的提取保真度已可比肩 Llama3-8B），但对于缺乏基础语种预训练知识的跨语种任务（如 OPT 在俄英翻译上），即便扩到 30B 也难以靠少量窃取弥补知识鸿沟。
+
+* 五、安全启示与防御思考
+
+LoRD 揭示了一个紧迫的产业现实：即便攻击者只有消费级开源小模型（3.8B–8B）和几十次黑盒 API 调用权限，也能在垂直领域甚至安全对齐维度高保真地“抽干”千亿级商业模型，并且天然绕过主流文本水印检测。针对这一威胁，论文也探讨了两类潜在防线：
+- *查询分布异常检测*：LoRD 并未改变查询样本本身的构造方式，服务商可通过监测用户查询统计特征进行识别，但存储与隐私成本高、误报风险大；
+- *模型级/后门式水印*：相较易被探索过程稀释的表层词表水印，将版权标识与深层语义或触发器绑定的模型级水印更具潜力，但在局部领域子集窃取场景下如何保证水印存活仍是待解难题。
+
+* 六、论文信息与引用
+
+- *标题*：“Yes, My LoRD.” Guiding Language Model Extraction with Locality Reinforced Distillation
+- *作者*：Zi Liang, Qingqing Ye, Yanyun Wang, Sen Zhang, Yaxin Xiao, Ronghua Li, Jianliang Xu, Haibo Hu*
+- *会议*：Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics (ACL 2025, Main)
+- *论文*：[[https://arxiv.org/abs/2409.02718][ArXiv 2409.02718]]
+- *代码*：[[https://github.com/liangzid/LoRD-MEA][https://github.com/liangzid/LoRD-MEA]]
+
+#+begin_src bibtex
+@inproceedings{liang2025lord,
+  title     = {``Yes, My LoRD.'' Guiding Language Model Extraction with Locality Reinforced Distillation},
+  author    = {Liang, Zi and Ye, Qingqing and Wang, Yanyun and Zhang, Sen and Xiao, Yaxin and Li, Ronghua and Xu, Jianliang and Hu, Haibo},
+  booktitle = {Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics (ACL)},
+  year      = {2025}
+}
+#+end_src
+
+-----
+/注：本文由 AI 辅助生成与深度扩写（2026-12-03），内容严格基于原论文与开源仓库整理。/

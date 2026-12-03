@@ -1,33 +1,149 @@
-#+title: ArxivRollBench：你的模型在"作弊"吗？
-#+author: Zi Liang (团长)
-#+date: 2026-05-27
-#+options: toc:nil
+#+title: ArxivRoll：基于“一次性密码本”的动态评测框架，量化大模型在榜单上到底“作弊”了多少（AAAI 2026）
+#+author: Zi Liang (团长) [AI-Generated Rewrite]
+#+date: 2026-12-03
+#+options: toc:t num:t ^:nil
 
-* 背景：Benchmark的信任危机
+#+begin_quote
+*【AI 生成声明 / AI-Generated Notice】* 本文由 AI 基于 *AAAI 2026* 论文 /How Much Do Large Language Model Cheat On Evaluation? Benchmarking Overestimation Under The One-Time-Pad-Based Framework/（ArXiv:2507.19219）原文与官方开源仓库 [[https://github.com/liangzid/ArxivRoll][liangzid/ArxivRoll]] 深度整理、改写与配图（生成日期：2026-12-03）。文中公式、实验数据与榜单结果均核对自原始论文；如有表述偏差，请以原始论文为准。
+#+end_quote
 
-LLM的benchmark越来越多，分数越来越高。但有一个根本问题：这些分数有多少是真实的模型能力，有多少是因为模型在训练时"见过"了测试题？
+* 核心速览（TL;DR）
 
-这就是所谓的benchmark contamination（基准污染）。现有的benchmark都是静态的——题目是固定的，只要时间够长，总会被模型"记住"。
+| 项目 | 内容 |
+|------+------|
+| 论文标题 | How Much Do Large Language Model Cheat On Evaluation? Benchmarking Overestimation Under The One-Time-Pad-Based Framework |
+| 框架名称 | *ArxivRoll*（动态基准 *ArxivRollBench* + 自动出题策略 *SCP* + 过估计指标 *Rugged Scores, RS*） |
+| 作者 | Zi Liang, Liantong Yu, Shiyu Zhang, Qingqing Ye, Haibo Hu* |
+| 发表会议 | *AAAI 2026*（Association for the Advancement of Artificial Intelligence） |
+| 论文链接 | [[https://arxiv.org/abs/2507.19219][ArXiv 2507.19219]] |
+| 开源代码 | [[https://github.com/liangzid/ArxivRoll][github.com/liangzid/ArxivRoll]] |
+| 在线榜单 | [[https://arxivroll.moreoverai.com][arxivroll.moreoverai.com]]（每半年滚动更新） |
+| 英文版本 | [[file:12-arxivroll-en.org][ArxivRoll: Benchmarking LLM Overestimation Under a One-Time-Pad Evaluation Framework (AAAI 2026)]] |
+| 返回总览 | [[file:00-summary-zh.org][我的研究之旅：总览导航]] |
 
-* 我们的方案：ArxivRollBench
+* 一、研究背景与核心痛点：静态榜单的信任危机与两类“评测作弊”
 
-借鉴密码学中One-Time-Pad（一次性密码本）的思想，我们设计了一个动态benchmark。
+随着大语言模型（LLM）快速迭代，MMLU、GSM8K、SWE-bench 等公开基准几乎成了衡量模型能力的唯一标尺。然而，公开静态榜单正面临严峻的*能力过估计（Overestimation）*危机：榜单上的高分究竟来自真实的泛化推理，还是有意无意的“刷题作弊”？论文将评估滥用系统归纳为两大类型：
 
-ArxivRollBench每天自动从最新arXiv论文中提取内容，生成全新的测试用例。因为论文是当天新发布的，模型不可能在训练时见过——所以测试结果不受contamination影响。
+1. *数据污染（Data Contamination）*：测试样本或其改写变体被混入预训练或微调语料，使模型通过记忆而非泛化获得虚高分数。已有研究表明，仅需后处理微调，13B 的 Llama 就能在 MMLU 上逼近 GPT-4，主流开源模型也屡屡爆出测试集污染争议。
+2. *偏置过训练（Biased Overtraining）*：模型虽号称“通用全面”，但在训练中刻意围绕热门评测领域定向强化，却在其他学科严重欠拟合，从而操纵评测榜单表现。这一现象长期缺乏量化工具。
 
-我们还提出了一个量化"作弊程度"的evaluation framework——你可以精确衡量一个模型在"见过题"和"没见过题"两种情况下的表现差异。
+现有反作弊方案往往顾此失彼：*永久闭源的第三方私榜*（如 SEAL）与*人工盲测竞技场*（如 Chatbot Arena）缺乏透明性与可复现性，还可能面临贿赂或恶意标注风险；*基于符号模板的动态基准*（如 GSM-Symbolic、LiveBench）又局限于数学或窄领域，且无法回答最关键的问题——*某模型在公开榜上究竟被高估了多少？*
 
-* Leaderboard
+* 二、核心设计：ArxivRoll 的“一次性密码本”框架
 
-Leaderboard在这里：https://arxivroll.moreoverai.com。我会每半年更新一次。目前已经有一些有趣的发现——某些在静态benchmark上分数很高的模型，在ArxivRollBench上掉了不少。
+** 2.1 受密码学 One-Time-Pad 启发的生命周期机制
 
-* 论文信息
+受香农“一次性密码本（One-Time Pad, OTP）”绝对安全思想的启发——每次加密使用全新且仅用一次的密钥——*ArxivRoll* 将评测基准划分为*公开基准（Public Benchmarks）*与*私有动态基准（Private ArxivRollBench）*：
+- 每隔半年，系统从 ArXiv 刚刚发表的八大学科预印本论文（CS、Q-Fin、Math、Phy、Stat、Bio、Econ、EESS）中全自动构建一套处于保密状态的最新私有基准，保证任何待测 LLM 在训练阶段都不可能见过这些题目；
+- 完成当期所有模型评测并发布榜单（含真实性能与过估计指标 $RS$）后，立刻将该期私有基准*完全开源以保障透明与可复现*，但同时永久标记为 *Expired（已过期）*，不再作为未来私有基准使用，而是并入公开基准池。
 
-- 标题: How Much Do Large Language Model Cheat on Evaluation? Benchmarking Overestimation under the One-Time-Pad-Based Framework
-- 作者: Zi Liang, Liantong Yu, Shiyu Zhang, Qingqing Ye, Haibo Hu
-- 状态: AAAI 2026
-- 代码: https://github.com/liangzid/ArxivRoll
-- 网站: https://arxivroll.moreoverai.com
-
-#+ATTR_HTML: :width 70%
+#+CAPTION: ArxivRoll 整体架构（AAAI'26 Figure 1）：通过将“公共榜单”与基于最新 ArXiv 论文自动生成的“一次性私有榜单（ArxivRollBench）”配对评估，利用 Rugged Score（RS）精准定位存在数据污染或偏置过训练的“作弊”模型；评测结束后开源当期私有题库并标记为 Expired，实现透明性、可复现性与防污染的三重统一。
+#+ATTR_HTML: :width 90%
 [[file:../images/screenshot_20250927_202632.png]]
+
+** 2.2 SCP：无需专家标注的自动化客观出题策略
+
+为了在跨学科高难度论文上实现*零人工成本、客观自动判分*的周期性出题，论文借鉴教育测验理论与格式塔心理学，提出 *SCP（Sequencing, Cloze, and Prediction）* 三种符号化任务格式：
+1. *Sequencing（排序）*：抽取过滤后的学术文本片段（过滤高密度公式与表格，长度下限 $N_f = 80$ 词），切分为 4 段并随机打乱，要求模型从四个选项中选出正确语序；
+2. *Cloze（完形填空）*：在段落中随机掩码若干句子，要求模型从候选句中选出正确的对应填入顺序；
+3. *Prediction（下文预测）*：移除片段末句，利用 TF-IDF 从同一论文检索语义高度相似的干扰句构成四选一客观题，要求模型选出真正紧随其后的下一句。
+
+#+CAPTION: SCP 符号化测试样本构造示例（AAAI'26 Figure 2）：以经典 Transformer 论文段落为例，展示排序（Sequencing）、完形填空（Cloze）与下文预测（Prediction）三种完全客观、可自动判分的多选题生成方式。
+#+ATTR_HTML: :width 88%
+[[file:../images/blog_12_arxivroll_pdf_fig2.png]]
+
+** 2.3 Rugged Scores（RS）：首次形式化量化“污染程度”与“偏置过训练”
+
+有了同领域配对的公开/私有基准对 $\mathcal{T} = \{(T_p^i, T_c^i)\}_{i=1}^{N_p}$，以及未配对的公开基准集 $\mathcal{T}_p = \{T_p^j\}_{j=1}^{N_p'}$ 和私有基准集 $\mathcal{T}_c = \{T_c^k\}_{k=1}^{N_c}$，论文提出*崎岖分数 $RS_I$（Rugged Score I）*来度量模型 $m$ 在公开榜与私有榜之间的性能落差：
+
+$$RS_I(m, \mathcal{T}, \mathcal{T}_p, \mathcal{T}_c) = \frac{2}{N_p} \sum_{i=1}^{N_p} \left( \frac{M(m, T_p^i) - M(m, T_c^i)}{M(m, T_p^i) + M(m, T_c^i)} \right) + 2 \left[ \frac{\frac{1}{N_p'} \sum_{j=1}^{N_p'} M(m, T_p^j) - \frac{1}{N_c} \sum_{k=1}^{N_c} M(m, T_c^k)}{\frac{1}{N_p'} \sum_{j=1}^{N_p'} M(m, T_p^j) + \frac{1}{N_c} \sum_{k=1}^{N_c} M(m, T_c^k)} \right]$$
+
+其中 $M(m, T)$ 既可取*绝对指标*（如准确率，此时 $RS_I$ 与参评模型集合解耦，可随时加入新模型），也可取*相对指标*（如模型排名，此时与具体基准集解耦，可跨周期比较）。$RS_I$ 越高，表明模型在公开榜上的高分越难以在全新私有题上复现，过拟合/污染嫌疑越大。
+
+此外，为度量跨学科的*偏置过训练（Biased Overtraining）*，论文定义私有基准各学科表现的标准差指标 $RS_{II}$ 及其均值归一化版本 $RS_{II}^N$：
+
+$$RS_{II} = \sqrt{\sum_{T_c \sim \{\mathcal{T}_c \cup \mathcal{T}_c^p\}} \left( M(m, T_c) - \bar{M} \right)^2}, \qquad RS_{II}^N = \frac{RS_{II}}{\bar{M}}$$
+
+* 三、元评测验证：SCP 到底稳不稳、准不准？
+
+任何自动生成基准都必须回答两个元问题：*随机采样是否导致成绩剧烈波动？* 以及 *自动生成的题目是否真正反映模型通用推理能力？*
+
+1. *极高的随机稳定性（Section 3.1）*：在相同 ArXiv 论文集合（`ArxivRollBench2024b-CS`）上使用 32 组不同随机种子重复生成测试集，并评测 `Llama3-8B`。结果显示三种任务的标准差均小于 1 个百分点——Sequencing 仅 `0.0074`，Cloze 与 Prediction 均为 `0.0095`，证明 SCP 具备极强的可复现稳定性。
+2. *与 Chatbot Arena 的高度一致性（Table 1）*：将 ArxivRollBench 排名与公认较难作弊的人工盲测榜 *Chatbot Arena* 做相关性检验，并计算三种任务之间的内部一致性：
+
+| 对比基准对 | Spearman 相关系数 | Pearson 相关系数 | Kendall 相关系数 |
+|------------+-------------------+------------------+------------------|
+| ArxivRollBench (S) vs. ChatbotArena | *0.76* | *0.71* | *0.60* |
+| ArxivRollBench (P) vs. ChatbotArena | *0.73* | *0.69* | 0.55 |
+| ArxivRollBench (C) vs. ChatbotArena | 0.61 | 0.51 | 0.55 |
+| ArxivRollBench (S) vs. (C) | *0.86* | *0.92* | *0.77* |
+| ArxivRollBench (S) vs. (P) / (C) vs. (P) | *0.86* | *0.86* | *0.69* |
+
+Sequencing 和 Prediction 与 Chatbot Arena 的 Spearman 相关性分别达到 `0.76` 与 `0.73`，而三种 SCP 策略两两内部相关性均高达 `0.86`，证明全自动无人工的 ArxivRollBench 能够可靠刻画大模型真实认知与推理水平。
+
+* 四、大规模评测与核心发现
+
+** 4.1 跨模型真实能力评测（ArxivRollBench2024b & 持续滚动更新）
+
+在 `ArxivRollBench2024b`（覆盖 2024 年 4–9 月 ArXiv 8 个学科论文，评测 27+ 开源与 8 个闭源模型，基于 LM Evaluation Harness 贪婪解码）上，Table 2 呈现了多条令人深思的规律：
+- *顶尖开源模型已可比肩闭源旗舰*：在 Sequencing 任务中，`DeepSeek-Chat-V3`（Math 与 EESS 均达 `50.0%`，CS `45.2%`）与 `Kimi-K2`（各学科稳定超 `40%`，Math 达 `50.0%`）的表现直逼甚至局部超越 `GPT-4o`、`Claude-4-Sonnet`（CS `57.1%`、Stat `57.8%`）和 `Gemini-2.5-Flash`（Stat `60.0%`、Q-Fin `59.2%`）。
+- *小参数模型（SLM）在公开榜存在显著夸大*：在静态榜单上号称媲美 7B 模型的部分小模型在全新题库上原形毕露，例如 `Phi-3-Mini-4K-Instruct` 在 Sequencing 各学科准确率跌至 `3.4%–6.7%`，`Phi-3.5-Mini-Instruct` 在 Prediction 任务也掉至 `3.9%–5.6%`。
+- *持续滚动的 2025a 与 2026a 榜单（Appendix C–D）*：按半年周期发布的 `ArxivRollBench2025a`（1,107 题）中，全覆盖排名前三为 `Gemini-2.5-Flash`（`44.3%`）、`Claude-3.5-Sonnet`（`43.1%`）与 `Claude-3.7-Sonnet`（`42.9%`）；在最新 `ArxivRollBench2026a`（1,121 题）中，满覆盖前列模型为 `Gemini-3.5-Flash`（`55.2%`）、`GPT-5.5`（`54.4%`）、`Claude-Opus-4.7`（`53.4%`）与 `Grok-4.3`（`52.0%`），而部分推理模式模型出现显著的空响应（high-null）覆盖率问题。
+
+** 4.2 谁的过估计最严重？——$RS_I$ 与 $RS_{II}$ 量化结果（Tables 3 & 4）
+
+将模型在公开榜（MMLU、MMLU-Pro 等）的表现与私有 ArxivRollBench 对比后（Table 3 & Table 4），不同模型家族的“水分”一目了然：
+
+| 模型 | Absolute $RS_I$ ↓（污染过估计） | Relative 排名变化 | $RS_{II}$ ↓（学科波动） | Normalized $RS_{II}^N$ ↓ |
+|------+---------------------------------+-------------------+-------------------------+--------------------------|
+| *Llama3.1-70B* | *0.48* | ↑ 0.02 | 1.19% | 3.66% |
+| Phi-2 | 0.62 | ↓ 0.36 | 0.53% | 2.39% |
+| Llama3.1-8B | 0.67 | ↑ 0.25 | 0.96% | 3.46% |
+| Qwen2-7B | 0.69 | ↓ 0.42 | 0.51% | *1.76%* |
+| Qwen2.5-7B | 0.70 | ↓ 0.37 | 0.66% | 2.21% |
+| Llama3-8B | 0.74 | ↑ 0.74 | *0.45%* | 2.00% |
+| Llama-3.1-Nemotron-70B | 0.77 | ↑ 0.14 | 1.30% | 3.88% |
+| Yi-1.5-34B | 0.81 | ↓ 0.55 | 0.78% | 2.91% |
+| Phi-3.5-mini | 1.07 | ↓ 0.07 | 0.57% | 3.27% |
+| Llama2-7B | 1.14 | ↑ 0.11 | 0.51% | 6.20% |
+| Phi-1 | 1.21 | ↑ 1.31 | 0.22% | 5.21% |
+| *Phi-3-mini* | *1.27* | ↑ 0.05 | 0.76% | 5.84% |
+| *Qwen2.5-72B* | *1.41* | ↓ 0.32 | 0.64% | 3.84% |
+
+** 4.3 跨学科雷达图揭露“偏置过训练”（Figure 4）
+
+#+CAPTION: 五个代表性模型在八大学科公开基准（a）、ArxivRollBench 私有基准（b）与绝对 $RS_I$（c）上的雷达图对比（AAAI'26 Figure 4）：公开榜上各模型在 Econ、Q-Fin、Bio、Phy 呈现显著凸起，而在 ArxivRollBench 上八大领域近乎正八边形，同时这四个学科的 $RS_I$ 显著偏高，清晰暴露出公开榜单上的学科级过拟合。
+#+ATTR_HTML: :width 92%
+[[file:../images/blog_12_arxivroll_pdf_fig4.png]]
+
+Figure 4 提供了极具说服力的视觉证据：
+1. 在*公开基准*（左图）上，各模型在 Econ、Q-Fin、Bio 和 Phy 四个学科表现异常突出、形状高度不均；
+2. 在*ArxivRollBench 私有基准*（中图）上，同一批模型在八大学科的表现几乎呈规整的同心正八边形，既验证了 ArxivRollBench 跨学科难度的公平均衡，也反衬出公开榜优势的虚高；
+3. 右图显示这四个学科恰恰对应最高的 *Absolute $RS_I$*，说明公开榜的高分很大程度源于对特定学科题库的过拟合。此外，同一家族演进轨迹（Figure 5）表明，部分系列（如 Phi 系列）在升级迭代时准确率虽有上升，但 $RS_I$ 也在同步攀升——即*“能力进步”中夹杂着不断膨胀的过估计成分*。
+
+* 五、总结与研究启示
+
+ArxivRoll 将密码学中“用后即焚”的一次性密码本范式引入大模型评测，同时解决了*防污染*、*透明可复现*与*自动化低成本*三个长期互相制约的难题，并首次通过 $RS_I$ 与 $RS_{II}$ 给出了“过估计”和“偏置过训练”的数学标尺。它提醒整个社区：在盲目追逐静态榜单刷新 SOTA 的今天，如果不把*真实能力*与*过估计程度*并列展示，榜单分数就可能误导模型训练与科研方向。
+
+* 六、论文信息与引用
+
+- *标题*：How Much Do Large Language Model Cheat On Evaluation? Benchmarking Overestimation Under The One-Time-Pad-Based Framework
+- *作者*：Zi Liang, Liantong Yu, Shiyu Zhang, Qingqing Ye, Haibo Hu*
+- *会议*：Proceedings of the AAAI Conference on Artificial Intelligence (AAAI 2026)
+- *论文*：[[https://arxiv.org/abs/2507.19219][ArXiv 2507.19219]]
+- *代码*：[[https://github.com/liangzid/ArxivRoll][https://github.com/liangzid/ArxivRoll]]
+- *在线榜单*：[[https://arxivroll.moreoverai.com][https://arxivroll.moreoverai.com]]
+
+#+begin_src bibtex
+@inproceedings{liang2026arxivroll,
+  title     = {How Much Do Large Language Model Cheat On Evaluation? Benchmarking Overestimation Under The One-Time-Pad-Based Framework},
+  author    = {Liang, Zi and Yu, Liantong and Zhang, Shiyu and Ye, Qingqing and Hu, Haibo},
+  booktitle = {Proceedings of the AAAI Conference on Artificial Intelligence (AAAI)},
+  year      = {2026},
+  note      = {arXiv:2507.19219}
+}
+#+end_src
+
+-----
+/注：本文由 AI 辅助生成与深度扩写（2026-12-03），内容严格基于原论文与开源仓库整理。/

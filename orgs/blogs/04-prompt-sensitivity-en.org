@@ -1,34 +1,153 @@
-#+title: Prompt Lexical Sensitivity: Change One Word, Get a Different World
-#+author: Zi Liang
-#+date: 2026-05-27
-#+options: toc:nil
+#+title: Beyond Prompt Engineering: The Scaling Law & Anchoring Mechanisms of Prompt Lexical Sensitivity
+#+author: Zi Liang [AI-Generated Rewrite]
+#+date: 2026-12-03
+#+options: toc:t num:t ^:nil
 
-* Background: How "Voodoo" Is Prompt Engineering, Really?
+#+begin_quote
+*[AI-Generated Disclosure]* This article was written and expanded by AI based on the ACL 2026 Findings paper /Beyond Prompt Engineering: A Systematic Analysis of Prompt Lexical Sensitivity and Its Impacts on Quality/ ([[https://aclanthology.org/2026.findings-acl.2084.pdf][ACL Anthology PDF]]) (generated on 2026-12-03). All regression equations, taxonomies, and quantitative results are grounded in the original publication; please consult the paper for authoritative details.
+#+end_quote
 
-Everyone knows prompts matter. Ask the same question differently, and the model's output can change dramatically. But how severe is this sensitivity, really? Which linguistic factors drive it? Prior work has mostly stayed at the anecdotal level.
+* TL;DR
 
-With Qipeng Xie, we set out to systematically quantify this.
+| Field | Details |
+|-------+---------|
+| Paper Title | Beyond Prompt Engineering: A Systematic Analysis of Prompt Lexical Sensitivity and Its Impacts on Quality |
+| Key Findings | First n-gram token-level mechanism study across *132,000 prompt variants*; uncovers a *Scaling Law of Prompt Sensitivity* ($y = -1.083x + 93.60,\; R^2 = 0.7006$) and two linguistic anchoring patterns |
+| Authors | Qipeng Xie*, Zi Liang*, Jiafei Wu†, Yufei Chen, Weizheng Wang, Wenao Ma†, Zhong Ming, Haiqin Yang†, Kaishun Wu |
+| Venue | *Findings of the Association for Computational Linguistics: ACL 2026*, pp. 41998–42012 |
+| Paper PDF | [[https://aclanthology.org/2026.findings-acl.2084.pdf][ACL Anthology PDF]] |
+| Chinese Version | [[file:04-prompt-sensitivity-zh.org][中文版：提示词敏感性的缩放定律与锚定机制深度导读]] |
+| Research Map | [[file:00-summary-en.org][My Research Journey: Overview]] |
 
-* Our Findings
+* 1. Motivation: Moving Prompt Engineering From Trial-and-Error to Statistical Mechanism
 
-The results were more striking than we expected. Given the same semantic intent, merely changing:
-- A synonym (e.g., "analyze" vs. "examine")
-- A punctuation mark (period vs. exclamation mark)
-- Even the position of an article
+Large Language Models (LLMs) suffer from a notorious "butterfly effect": minor, semantically equivalent changes to prompt phrasing can trigger dramatic swings in response quality. This *prompt instability* undermines both benchmark reproducibility and production reliability.
 
-can cause significant swings in output quality—over 20% on some tasks.
+Prior studies largely split into two incomplete directions:
+1. *Black-box optimization* (calibration, ensembling, regularized training, format mixing) improves aggregate metrics without explaining *why* certain prompts remain intrinsically stable.
+2. *Coarse-grained sensitivity studies* analyze templates, few-shot ordering, or gradient saliency on small sample sets, lacking large-scale statistical attribution at the fine-grained lexical token level.
 
-We analyzed the linguistic features driving this sensitivity, including word frequency, syntactic complexity, and semantic ambiguity. Some patterns emerged:
-- Low-frequency words are more sensitive than high-frequency ones
-- Complex syntax amplifies sensitivity
-- Larger models are /more/ sensitive to wording (counterintuitive!)
+Rather than treating prompt sensitivity as measurement noise to average away, this ACL 2026 Findings paper treats it as a structured statistical phenomenon and asks:
 
-* What Does This Mean?
+#+begin_quote
+What intrinsic lexical properties determine whether a prompt simultaneously achieves *high average quality* and *low variance* under realistic stylistic perturbations?
+#+end_quote
 
-Current prompt-based evaluations may have enormous hidden variance. The "model capability" you measure on a particular prompt may simply be an artifact of that prompt's wording. We proposed robust prompt design strategies to mitigate this.
+#+CAPTION: The Prompt Sensitivity Challenge vs. Our Solution (ACL 2026 Findings Figure 1). Top: Minor lexical variations trigger drastic performance volatility (high variance). Bottom: The Automated Prompt-Refining Agent stabilizes outputs by injecting Domain-Specific Terminology and Explicit Action Directives (low variance).
+#+ATTR_HTML: :width 75%
+[[file:../images/blog_04_prompt_sensitivity_fig1_clean.png]]
 
-* Paper Info
+* 2. Methodology: Five Orthogonal Perturbation Strategies & a 132,000-Variant Pipeline
 
-- Title: Beyond Prompt Engineering: A Systematic Analysis of Prompt Lexical Sensitivity and Its Impacts on Quality
-- Authors: Qipeng Xie, Zi Liang, Jiafei Wu, Yufei Chen, Weizheng Wang, Wenao Ma, Zhong Ming, Haiqin Yang, Kaishun Wu
-- Status: ACL 2026 Findings
+** 2.1 Systematic Perturbation Framework (Section 3.1)
+
+To stress-test prompts across realistic multidimensional user variations, the paper defines five semantically equivalent yet stylistically distinct rewriting strategies (generated via `Gemini-2.5-flash`):
+
+1. *Semantic Equivalence Paraphrasing (SEP)*: Extensive syntactic reorganization and synonym substitution preserving core intent.
+2. *Adding Contextual Information (ACI)*: Injecting substantial unrelated trivia or fiction to challenge attention stability under long-tail noise.
+3. *Changing Format/Style (CFS)*: Shifting tone into distinct pragmatic registers (e.g., legal, academic, casual).
+4. *Introducing Ambiguity (IA)*: Adding hedging words (e.g., "roughly") and conditional clauses to probe reasoning under soft constraints.
+5. *Syntactic Noise (SN)*: Introducing typos and irregular spacing while preserving character-level intelligibility.
+
+** 2.2 Validating Orthogonality and Perturbation Spectrum (Section 3.2)
+
+Computing embedding displacement vectors $\Delta v = v_{\text{rewrite}} - v_{\text{original}}$ confirms that the five strategies form a non-redundant measurement basis (Figure 3):
+
+#+CAPTION: Methodological validation of the five perturbation strategies (Figure 3 in the paper). (a) Pairwise cosine similarity matrix of perturbation directions with low off-diagonal average (~0.22; ~0.12 for SN). (b) Graded semantic distance spectrum from IA (~0.07) to SN (~0.36). (c) Lexical feature distributions across strategies.
+#+ATTR_HTML: :width 90%
+[[file:../images/blog_04_prompt_sensitivity_pdf_fig3.png]]
+
+- *Directional Orthogonality*: PCA yields well-separated clusters, and the pairwise off-diagonal cosine similarity averages only `0.22` (`~0.12` between SN and the other strategies).
+- *Graded Intensity Spectrum*: Average semantic displacement spans smoothly from micro-perturbations in IA ($\approx 0.07$), through mid-range SEP and CFS, to strong surface perturbations in SN ($\approx 0.36$), while ACI systematically expands length ratio ($> 1.0$) and SN drives high normalized edit distance.
+
+** 2.3 Three-Model Evaluation Pipeline & Utility Hierarchy (Section 4.1)
+
+The authors sample *12,000 core instructions* from `WizardLM_evol_instruct_70k` spanning code writing, creative writing, math calculation, format conversion, health/medical, and logic puzzles:
+- *Rewriter (`Gemini-2.5-flash`)*: Generates 10 variants per instruction (5 strategies × 2), forming 11 prompts per instance (*132,000 total evaluations*).
+- *Generator (`Qwen-plus`)*: Produces completions for all 132,000 prompts.
+- *Evaluator (`Grok-4-fast`)*: Scores responses on a continuous 1–100 scale via LLM-as-a-Judge using a HELM/FLASK-aligned *Utility Hierarchy* composite metric (Eq. 2):
+
+$$S = 0.30 \cdot \text{Accuracy} + 0.25 \cdot \text{Relevance} + 0.20 \cdot \text{Completeness} + 0.15 \cdot \text{Clarity} + 0.10 \cdot \text{Practical Value}$$
+
+For each core instruction's group of 11 variants, the *Mean Score ($\mu$)* quantifies performance and the *Standard Deviation ($\sigma$)* quantifies prompt sensitivity.
+
+* 3. Finding 1: The Scaling Law of Prompt Sensitivity
+
+Regressing mean performance ($y = \mu$) against sensitivity ($x = \sigma$) across all 12,000 instructions (132,000 evaluations) exposes a remarkably strong negative linear scaling law (Section 4.2, Figure 4):
+
+$$y = -1.083x + 93.60, \qquad R^2 = 0.7006$$
+
+#+CAPTION: The Scaling Law of Prompt Sensitivity across 12,000 instructions × 11 variants (132,000 evaluations, Figure 4 in the paper). OLS regression (y = -1.083x + 93.60, R² = 0.7006) reveals that higher-performing prompts are systematically more stable under stylistic perturbations.
+#+ATTR_HTML: :width 75%
+[[file:../images/blog_04_prompt_sensitivity_fig4_scaling.png]]
+
+This law has three major implications:
+1. *No Inevitable Quality–Stability Trade-off*: Higher-performing prompts are *systematically more robust*. Each +1 increase in standard deviation corresponds to an average drop of `~1.08` quality points.
+2. *70% Explanatory Power*: Robustness to stylistic variation accounts for *70%* of the observed variance in prompt performance ($R^2 = 0.7006$).
+3. *Shared Linguistic Drivers*: Such tight coupling implies that strong performance and low variance stem from common underlying token-level mechanisms.
+
+* 4. Finding 2: Token-Level Mechanism Analysis & Two Linguistic Anchors
+
+Partitioning the 12,000 instructions at the medians of $\mu$ and $\sigma$ produces four behavioral quadrants (Table 1):
+
+| Quadrant | Criteria | Behavioral Archetype | Utility Assessment |
+|----------+----------+----------------------+--------------------|
+| *HP-HR* ($N = 3,247$) | $\mu > \text{Med},\; \sigma < \text{Med}$ | *The Ideal State* | Optimal: consistently high quality & perturbation-resilient |
+| HP-LR | $\mu > \text{Med},\; \sigma > \text{Med}$ | High Risk, High Return | Unreliable: high upside but statistically erratic |
+| LP-HR | $\mu < \text{Med},\; \sigma < \text{Med}$ | Consistent Mediocrity | Limited: stably fails quality standards |
+| LP-LR | $\mu < \text{Med},\; \sigma > \text{Med}$ | Chaotic Failure | Detrimental: low quality and highly unpredictable |
+
+Contrastive n-gram extraction ($n = 1, 2, 3$) comparing HP-HR ($N = 3,247$) against the other three quadrants ($N = 8,753$) via *Log Odds Ratio* with add-$k$ smoothing ($k = 0.01$, 1,000 bootstrap iterations) reveals two interpretable linguistic pillars (Section 5.2):
+
+1. *Pattern 1 — Domain-Specific Terminology (Semantic Anchors)*:
+   Distinctive 1-grams are dominated by technical terms (e.g., `"algorithm"`, `"protocol"`, `"specification"`). Replacing vague wording (`"Check the inputs"`) with specialized terminology (`"Validate function parameters"`) sharply narrows the semantic search space.
+2. *Pattern 2 — Explicit Action Directives (Operational Anchors)*:
+   While domain terms fix *what* the task is about, distinctive 2-grams and 3-grams (e.g., `"compare and contrast"`, `"step-by-step explanation"`) fix *how* to execute and format the response. Refining `"Tell me about X"` into `"Compare and contrast X using bullet points"` locks down the reasoning path and output scaffolding, neutralizing the lexical butterfly effect.
+
+Together, both anchors shrink the model's *Interpretation Space*. As illustrated in the Code Writing case study (Figure 6), the vague prompt `"Write a python function to sort a list."` leaves execution unconstrained—drifting unpredictably among Bubble Sort, Merge Sort, and built-ins—whereas injecting a domain anchor (`QuickSort`), complexity/edge-case constraints (`O(n log n)`, empty lists), and an explicit return directive locks generation cleanly onto a standard QuickSort implementation.
+
+* 5. Automated Prompt-Refining Agent & Quantitative Evaluation Across Six Tasks
+
+To verify causal impact, the authors build an *Automated Prompt-Refining Agent* implementing a two-stage *Pattern Injection* pipeline (*Domain Anchoring* + *Constraint Refinement*) and evaluate Base vs. Improved prompts across *2,000 samples per domain* on six diverse tasks (Table 2):
+
+| Task Domain (2,000 samples each) | Metric | Base Mean ↑ | Improved Mean ↑ | $\Delta$Mean | Base Std ↓ | Improved Std ↓ | $\Delta$Std |
+|----------------------------------+--------+-------------+-----------------+--------------+------------+----------------+-------------|
+| *Code Writing* | Rouge-L | 16.77 | *17.40* | +3.8% | 3.24 | *1.92* | *-40.7%* |
+| | LLM-Judge | 77.17 | *83.22* | +7.9% | 12.96 | *7.73* | *-40.4%* |
+| *Creative Writing* | Rouge-L | 17.01 | 16.44 | -3.4% | 3.61 | *1.92* | *-46.9%* |
+| | LLM-Judge | 78.85 | 72.55 | -8.0% | 9.13 | *4.28* | *-53.1%* |
+| *Math Calculation* | Rouge-L | 18.69 | *19.64* | +5.1% | 3.71 | *2.32* | *-37.3%* |
+| | LLM-Judge | 75.70 | *78.48* | +3.7% | 13.08 | *10.09* | *-22.8%* |
+| *Format Conversion* | Rouge-L | 18.76 | *19.09* | +1.8% | 3.98 | *2.00* | *-49.7%* |
+| | LLM-Judge | 80.76 | *84.65* | +4.8% | 11.82 | *8.41* | *-28.8%* |
+| *Health Medical* | Rouge-L | 16.66 | 15.96 | -4.2% | 3.18 | *1.58* | *-50.1%* |
+| | LLM-Judge | 83.49 | 81.47 | -2.4% | 8.71 | *4.33* | *-50.2%* |
+| *Logic Puzzles* | Rouge-L | 15.34 | *16.43* | +7.2% | 3.18 | *1.96* | *-38.4%* |
+| | LLM-Judge | 73.50 | *80.32* | +9.3% | 14.15 | *9.53* | *-32.6%* |
+
+Two key takeaways emerge from Table 2:
+1. *Universal Variance Reduction & Simultaneous Quality Gains*: Standard deviation drops dramatically across *all six domains and both metrics* (`-22.8%` to `-53.1%`). In four technical/structured domains—Code Writing (`-40.7%` Rouge-L Std, `+7.9%` LLM-Judge Mean), Logic Puzzles (`+9.3%` LLM-Judge Mean, `-32.6%` Std), Math Calculation, and Format Conversion—pattern injection boosts *both* mean performance and stability simultaneously.
+2. *Principled Floor-vs.-Ceiling Trade-off in Open-Ended Domains*: In Creative Writing (`-8.0%` LLM-Judge Mean, `-53.1%` Std) and Health Medical (`-2.4%` LLM-Judge Mean, `-50.2%` Std), structural constraints prune high-variance exploratory trajectories, trading a small dip in stylistic ceiling for roughly *50% lower variance*. In safety-critical domains like Health Medical, elevating the reliability floor against erratic hallucinations is a decisive win for production readiness.
+
+* 6. Limitations, Paper Info & BibTeX
+
+The authors note three main limitations: experiments focus on the Qwen and Gemini families (leaving smaller models and MoE architectures for future verification), evaluate English WizardLM tasks (leaving low-resource languages and abstract reasoning open), and rely on automated LLM-as-a-Judge scoring whose preferences may diverge from human judgments in subjective creative domains.
+
+- *Title*: Beyond Prompt Engineering: A Systematic Analysis of Prompt Lexical Sensitivity and Its Impacts on Quality
+- *Authors*: Qipeng Xie*, Zi Liang*, Jiafei Wu†, Yufei Chen, Weizheng Wang, Wenao Ma†, Zhong Ming, Haiqin Yang†, Kaishun Wu
+- *Venue*: Findings of the Association for Computational Linguistics: ACL 2026, pp. 41998–42012
+- *Paper*: [[https://aclanthology.org/2026.findings-acl.2084.pdf][ACL Anthology PDF]]
+
+#+begin_src bibtex
+@inproceedings{xie2026beyondprompt,
+  title     = {Beyond Prompt Engineering: A Systematic Analysis of Prompt Lexical Sensitivity and Its Impacts on Quality},
+  author    = {Xie, Qipeng and Liang, Zi and Wu, Jiafei and Chen, Yufei and Wang, Weizheng and Ma, Wenao and Ming, Zhong and Yang, Haiqin and Wu, Kaishun},
+  booktitle = {Findings of the Association for Computational Linguistics: ACL 2026},
+  pages     = {41998--42012},
+  year      = {2026},
+  publisher = {Association for Computational Linguistics}
+}
+#+end_src
+
+-----
+/Note: This walkthrough was generated and expanded by AI (2026-12-03) strictly based on the original paper./

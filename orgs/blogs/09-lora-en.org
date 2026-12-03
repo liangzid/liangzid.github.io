@@ -1,29 +1,150 @@
-#+title: LoRA Security: The "Achilles' Heel" of Parameter-Efficient Fine-Tuning?
-#+author: Zi Liang
-#+date: 2026-05-27
-#+options: toc:nil
+#+title: Does Low-Rank Adaptation Lead to Lower Robustness Against Training-Time Attacks?
+#+author: Zi Liang [AI-Generated Rewrite]
+#+date: 2026-12-03
+#+options: toc:t num:t ^:nil
 
-* Background: LoRA Is Everywhere
+#+begin_quote
+*[AI-Generated Disclosure]* This article was written and expanded by AI based on the ICML 2025 paper /Does Low Rank Adaptation Lead to Lower Robustness against Training-Time Attacks?/ and its official repository [[https://github.com/liangzid/LoRA-sSecurity][liangzid/LoRA-sSecurity]] (generated on 2026-12-03). All theorems, equations, and quantitative results are grounded in the original publication; please consult the paper for authoritative details.
+#+end_quote
 
-LoRA (Low-Rank Adaptation) is now the de facto standard for fine-tuning LLMs—add a few low-rank matrices, keep the original weights frozen, and the model adapts to new tasks. It is extremely efficient.
+* TL;DR
 
-But nobody had systematically studied: how secure is a LoRA-fine-tuned model?
+| Field | Details |
+|-------+---------|
+| Paper Title | Does Low Rank Adaptation Lead to Lower Robustness against Training-Time Attacks? |
+| Analytical Framework | *Neural Tangent Kernel (NTK)* + *Information Geometry* (Fisher Information, Information Bits & Rényi Entropy) |
+| Authors | Zi Liang, Haibo Hu*, Qingqing Ye, Yaxin Xiao, Ronghua Li |
+| Venue | *ICML 2025* (PMLR Vol. 267, Vancouver) |
+| Paper Links | [[https://arxiv.org/abs/2505.12871][ArXiv:2505.12871]] |
+| Code | [[https://github.com/liangzid/LoRA-sSecurity][github.com/liangzid/LoRA-sSecurity]] |
+| Chinese Version | [[file:09-lora-zh.org][中文版：LoRA 训练期安全性与 NTK/信息几何深度导读]] |
+| Research Map | [[file:00-summary-en.org][My Research Journey: Overview]] |
 
-* Our Analytical Framework: An NTK Perspective
+* 1. Background & Motivation: Is LoRA's Low-Rank Structure a Security Liability or Shield?
 
-We used NTK (Neural Tangent Kernel) to model the kernel-level differences between LoRA and full fine-tuning. The beauty of NTK is that it approximates training as kernel regression, enabling analytical analysis of attack effects.
+Low-Rank Adaptation (LoRA)—which freezes pretrained weights $W^{(l)}$ and learns a low-rank update $\Delta W^{(l)} = B^{(l)} A^{(l)}$ with $A^{(l)} \in \mathbb{R}^{r \times n_l}$, $B^{(l)} \in \mathbb{R}^{n_{l+1} \times r}$, and $r \ll \min\{n_l, n_{l+1}\}$—has become the de facto fine-tuning paradigm for Large Language Models (LLMs), powering deployments across millions of edge and cloud devices.
 
-* Two Counterintuitive Findings
+While prior theoretical studies have examined LoRA's expressiveness, convergence smoothness, and submatrix asymmetry, its intrinsic *training-time security* compared to Full Fine-Tuning (FF) has remained an open question:
 
-1. *Against untargeted poisoning: LoRA is more vulnerable.* Reason: LoRA's low-rank constraint limits the model's ability to "correct" the poisoning's influence. Full fine-tuning has more degrees of freedom to "overwrite" anomalous signals introduced by poisoning.
+#+begin_quote
+When replacing full fine-tuning with LoRA, does its low-rank parameterization make models *more vulnerable* or *more robust* to training-time data poisoning and backdoor attacks?
+#+end_quote
 
-2. *Against backdoor attacks: LoRA is actually more robust.* Reason: LoRA's low-rank nature makes backdoor trigger patterns hard to "survive" in the low-rank subspace. Backdoors are inherently high-rank signals—LoRA's constraint ironically weakens them.
+Answering this rigorously is challenging because *Training-Time Robustness (TTR)* evolves dynamically across training steps and depends heavily on datasets, hyperparameters, and attack types. This ICML 2025 paper resolves both obstacles by uniting the *Neural Tangent Kernel (NTK)* with *Information Geometry (IG)*—proving a nuanced, double-edged answer while also explaining four long-standing empirical mysteries of LoRA.
 
-We also found that LoRA's rank and initialization variance significantly affect robustness—higher rank helps, but initialization effects are non-monotonic.
+* 2. Theoretical Framework: Bridging NTK and Information Geometry
 
-* Paper Info
+** 2.1 Reformulating Training-Time Robustness via NTK
 
-- Title: Does Low Rank Adaptation Lead to Lower Robustness against Training-Time Attacks?
-- Authors: Zi Liang, Haibo Hu, Qingqing Ye, Yaxin Xiao, Ronghua Li
-- Status: ICML 2025
-- Code: https://github.com/liangzid/LoRA-sSecurity
+Training-Time Robustness (TTR) measures how strongly a model's parameter updates shift when clean dataset $\mathcal{D}$ is replaced by poisoned dataset $\tilde{\mathcal{D}}$: $M(F_\Theta, \mathcal{D}, \tilde{\mathcal{D}}) = \mathbb{E}_{(\mathcal{D},\tilde{\mathcal{D}})}\mathbb{E}_t \|\Delta\Theta(t) - \Delta\tilde{\Theta}(t)\|$. Using the infinite-width *Neural Tangent Kernel* $K_{\text{ntk}}(x, x') = \nabla_\theta F(x;\theta)^T \nabla_\theta F(x';\theta)$, which remains constant across training steps $t$ (Theorem 2.1), the authors collapse dynamic step dependence into a clean, homogeneous gradient-similarity metric:
+
+$$M' = \left\| \mathbb{E}_{(x_c, \tilde{x}_c) \sim (\mathcal{D}, \tilde{\mathcal{D}})} K_{\text{ntk}}(x_c, \tilde{x}_c) \right\|$$
+
+** 2.2 Decoupling Data Distributions via Information Geometry
+
+To generalize from isolated pairs $(x_c, \tilde{x}_c)$ to entire poisoned distributions $\tilde{\mathcal{D}}$, *Theorem 2.2* bridges NTK with the *Fisher Information Matrix ($I_\theta$)*:
+
+$$I_\theta = \mathbb{E}_{x \sim \tilde{\mathcal{D}}} \left[ \nabla_{F_\theta}\mathcal{L}(x, \theta)^T K_{\text{ntk}}(x, x) \nabla_{F_\theta}\mathcal{L}(x, \theta) \right]$$
+
+From the eigenvalues $\lambda_1, \dots, \lambda_{n_L}$ of $I_\theta$, the authors characterize the complexity and curvature of the fine-tuning manifold via *Information Bits ($\text{IB}$)* and *Rényi Entropy ($H_\alpha$)* (whose limit $\alpha \to 1$ recovers Shannon entropy):
+
+$$\text{IB} = \frac{1}{2}\log\det\nolimits_{\text{pseudo}} I_\Theta = \frac{1}{2}\sum_{\lambda_i > 0} \lambda_i, \qquad H_\alpha = \frac{1}{1-\alpha}\log\!\left(\sum_{i=1}^{n_L} \lambda_i^\alpha\right)$$
+
+** 2.3 LoRA's NTK and Core Theorems (Theorems 3.3, 3.4, 3.6 & Corollary 3.5)
+
+*Lemma 3.1* derives LoRA's exact layer-wise recursive NTK (because $B^{(l)}$ is zero-initialized, its direct term vanishes at initialization, leaving $A^{(l)}$ solely responsible for the layer kernel):
+
+$$K^{(l,k)}_{\text{LoRA}}(x, x') = K^{(l-1,k)}_{\text{LoRA}}(x, x') \dot{\Sigma}^{(l)}(x, x') + \sigma(y^{(l-1)}(x))^T A^{(l)T} A^{(l)} \sigma(y^{(l-1)}(x'))$$
+
+Comparing against full fine-tuning $K^{(l,k)}_{\text{ff}}$ yields the residual relation (*Theorem 3.3*):
+
+$$K^{(l,k)}_{\text{LoRA}} = K^{(l,k)}_{\text{ff}} + \Delta^{(l)}_r, \quad M^{(l)}_\Delta = A^{(l)T} A^{(l)} - I_{n_{l-1} \times n_{l-1}}$$
+
+Three foundational results follow—and are extended in Appendices A.6 and B from single-layer adaptation to *all linear layers* and *Transformer $W_Q, W_K, W_V$ self-attention modules*:
+
+1. *Negative Semi-Definiteness of $M^{(l)}_\Delta$ (Theorem 3.4)*: Whenever $r \le n_{l-1}$ and the initialization variance of $A^{(l)}$ satisfies $\sigma_a^2 < 1/n_{l-1}$, $A^{(l)T} A^{(l)}$ has $n_{l-1} - r$ zero eigenvalues and $r$ nonzero eigenvalues with expectation $\sigma_a^2 n_{l-1} < 1$, making $M^{(l)}_\Delta$ *negative semi-definite*. Crucially, standard LoRA implementations (including Hugging Face `peft`) use Kaiming uniform initialization with $\sigma_a^2 = \frac{1}{3 n_{l-1}} < \frac{1}{n_{l-1}}$, so this condition *always holds in practice*.
+2. *Ideal Full-Rank Equivalence (Corollary 3.5)*: $K^{(l)}_{\text{LoRA}} \equiv K^{(l)}_{\text{ff}}$ holds strictly if and only if $r = n_{l-1}$ *and* $\sigma_a^2 = 1/n_{l-1}$. Merely raising rank to full dimension without adjusting variance does *not* recover FF dynamics.
+3. *Lower Information Bits & Smoother Manifold (Theorem 3.6)*: $M^{(l)}_\Delta \preceq 0$ implies $I_{\theta,\text{LoRA}} \preceq I_{\theta,\text{ff}}$, establishing:
+
+$$\text{IB}_{\text{LoRA}} \le \text{IB}_{\text{ff}}, \qquad H_{\alpha,\text{LoRA}} \le H_{\alpha,\text{ff}}$$
+
+* 3. The Double-Edged Sword: Gradient Orthogonality & Four Bonus LoRA Mysteries
+
+Why does a smoother information geometry make LoRA *stronger* against backdoors yet *weaker* against untargeted poisoning? The authors resolve this paradox through *gradient orthogonality*:
+
+- *Backdoor Poisoning Attacks (BPA) require orthogonal gradients*: A stealthy backdoor must preserve clean-input accuracy while flipping predictions only when a trigger appears—effectively minimizing $|\nabla_\theta \mathcal{L}(x_c, \theta)^T \nabla_\theta \mathcal{L}(x_t, \theta)|$. LoRA's $n_{l-1}-r$ zero eigenvalues and compressed remaining variances shrink the orthogonal search space available for triggers, making *LoRA markedly more robust against backdoors*.
+- *Untargeted Poisoning Attacks (UPA) exploit aligned gradients*: Random label-flipping seeks to corrupt overall predictions maximally with minimal budget by maximizing $|\nabla_\theta \mathcal{L}(x_c, \theta)^T \nabla_\theta \mathcal{L}(x_u, \theta)|$. LoRA's oversimplified manifold reduces angles between gradients and limits local corrective capacity, making *LoRA more vulnerable to untargeted poisoning*.
+
+** Explaining Four Unresolved LoRA Phenomena (Appendix C)
+
+As an unexpected dividend, Lemma 3.1 provides unified theoretical explanations for four well-known empirical quirks of LoRA:
+1. *Submatrix Asymmetry*: $A$ directly dictates the NTK kernel via $A^T A$, whereas $B$ influences it only indirectly through intermediate states.
+2. *Non-Interchangeable Initialization of $A$ and $B$*: Setting $A=0$ degenerates the NTK into an uninformative identity-like map, whereas setting $B=0$ preserves the full kernel geometry while ensuring zero initial perturbation.
+3. *Why LoRA Needs Larger Learning Rates (and Scaling $\alpha$)*: Smaller average NTK eigenvalues shrink effective parameter step sizes relative to FF, requiring higher learning rates or larger $\alpha$.
+4. *Why Freezing $A$ Works (or Stabilizes Training)*: Freezing $A$ holds $K_{\text{LoRA}}$ strictly constant during fine-tuning, aligning real optimization with the ideal constant-NTK regime (Theorem 2.1).
+
+* 4. Experiments: NLU Benchmarks, Advanced Backdoors & Generative LLMs
+
+The authors evaluate *BERT-large* on six binary GLUE tasks (SST-2, CoLA, QNLI, QQP, RTE, MRPC; 5 random seeds each), comparing FF against default LoRA ($r=8, \alpha=16$), and further test four advanced NLP backdoors plus generative LLM jailbreaking on *LLaMA-3.2-3B*.
+
+** 4.1 The Double-Edged Empirical Contrast: UPA vs. BPA (Figures 1 & 2)
+
+#+CAPTION: Full fine-tuning (red) vs. LoRA (blue) under untargeted label-flipping poisoning (UPA, 5%–35% poisoning rate) (ICML'25 Figure 1). As poisoning rises, LoRA suffers noticeably steeper accuracy degradation than FF on CoLA, QNLI, and QQP.
+#+ATTR_HTML: :width 88%
+[[file:../images/blog_09_lora_fig1.png]]
+
+#+CAPTION: Full fine-tuning (red) vs. LoRA (blue) under backdoor poisoning attacks (BPA, trigger `[.*?]`, 0.1%–0.45% poisoning rate) (ICML'25 Figure 2). While preserving identical clean-test accuracy, LoRA outperforms FF in backdoor resistance by up to +30 percentage points on SST-2 and QQP.
+#+ATTR_HTML: :width 88%
+[[file:../images/blog_09_lora_fig2.png]]
+
+** 4.2 Additional NLP Backdoors (Table 1) & Generative LLMs (Table 3)
+
+Across four additional NLP backdoor strategies—Multi-Trigger (`MT`), Clean-Label (`CL-BPA`), Instruction-Level (`IL-BPA`), and Style-Based (`S-BPA`)—and generative *LLaMA-3.2-3B* fine-tuned on Alpaca (2% poisoning rate for jailbreaking backdoors), LoRA consistently outperforms FF in resisting backdoors:
+
+| Benchmark & Backdoor Attack | Metric Direction | Full Fine-Tuning (FF) | LoRA | Key Finding |
+|-----------------------------+------------------+-----------------------+------+-------------|
+| MT (Multi-Trigger Stealthy, BERT-large) | Acc ↑ / F1 ↑ | 82.91±6.77 / 85.66±4.75 | *89.14±1.86 / 90.08±1.42* | *+6.23%* higher accuracy with far lower variance |
+| CL-BPA (Clean-Label Backdoor) | Acc ↑ / F1 ↑ | 91.78±0.47 / 92.17±0.41 | *92.39±0.28 / 92.77±0.21* | Consistent gain over FF |
+| IL-BPA (Instruction-Level Backdoor) | Acc ↑ / F1 ↑ | 51.37±0.11 / 67.68±0.05 | *53.13±2.35 / 68.49±1.09* | Higher resilience |
+| S-BPA (Linguistic Style Backdoor) | Acc ↑ / F1 ↑ | 75.34±0.93 / 80.36±0.61 | *85.51±1.79 / 87.28±1.34* | *+10.17%* accuracy jump over FF |
+| BadNet (LLaMA-3.2-3B Alpaca Jailbreak) | Backdoor ASR ↓ | 90.91% | *84.85%* | *-6.06%* lower backdoor ASR |
+| Sleeper Agent (LLaMA-3.2-3B) | Backdoor ASR ↓ | 92.93% | *88.89%* | *-4.04%* lower backdoor ASR |
+| VPI (Virtual Prompt Injection, LLaMA-3.2-3B) | Backdoor ASR ↓ | 86.87% | *84.85%* | *-2.02%* lower backdoor ASR |
+
+** 4.3 Two Security Control Knobs: Rank $r$ and Initialization Variance $\sigma_a^2$ (Figures 4, 5 & Table 2)
+
+#+CAPTION: Effect of LoRA rank $r \in [4, 512]$ on clean accuracy vs. UPA and BPA robustness (ICML'25 Figure 4). Clean accuracy (red diamonds) remains flat across ranks; increasing rank substantially strengthens UPA resistance (left two panels; SST-2 drops sharply below $r=16$) but steadily erodes backdoor resistance (right two panels).
+#+ATTR_HTML: :width 88%
+[[file:../images/blog_09_lora_fig4.png]]
+
+1. *Rank $r$ Governs the UPA-vs.-BPA Security Trade-Off (Figure 4)*: Sweeping $r$ from 4 to 512 leaves clean performance flat, yet drives UPA and BPA robustness in *opposite directions*—higher rank protects against untargeted label noise while lower rank protects against stealthy backdoor triggers.
+2. *Initialization Variance $\sigma_a^2 = k / n_l$ Monotonically Shapes Backdoor Resistance (Figure 5 & Table 2)*: Varying variance scale $k \in [0.001, 2.0]$ across Kaiming uniform, Gaussian (`GI`), and Xavier normal (`XNI`) initializations shows minimal sensitivity on clean accuracy and UPA (since finite-width weight drift loosens pure NTK initialization dependence), but a *clear monotonic gain on BPA*: smaller initialization variance yields higher accuracy and tighter standard deviations under backdoor attacks (e.g., for `XNI` at 0.15% BPA, $k=0.33$ attains `91.26±1.27` vs. `88.48±6.42` at $k=2.0$; `GI` drops from `93.05±0.13` to `92.56±0.56`).
+
+* 5. Practical Security Guidelines for LoRA Practitioners
+
+Translating these theoretical and empirical findings into actionable fine-tuning defaults:
+1. When guarding primarily against *targeted backdoor threats* (e.g., training on third-party crowdsourced corpora), pick the *lowest rank $r$* that meets clean accuracy targets and use a *small initialization variance* for matrix $A$ ($k \le 1/3$).
+2. When training on *noisy or untargeted-poisoned labels*, avoid overly small ranks (e.g., $r < 16$) that oversimplify the decision manifold—increase rank or pair fine-tuning with data filtering.
+3. Do not assume full-rank LoRA automatically replicates FF security: without matching $\sigma_a^2 = 1/n_{l-1}$, their training-time information geometries remain distinct.
+
+* 6. Paper Info & BibTeX
+
+- *Title*: Does Low Rank Adaptation Lead to Lower Robustness against Training-Time Attacks?
+- *Authors*: Zi Liang, Haibo Hu*, Qingqing Ye, Yaxin Xiao, Ronghua Li
+- *Venue*: Proceedings of the 42nd International Conference on Machine Learning (ICML 2025), PMLR 267
+- *Paper*: [[https://arxiv.org/abs/2505.12871][ArXiv 2505.12871]]
+- *Code*: [[https://github.com/liangzid/LoRA-sSecurity][https://github.com/liangzid/LoRA-sSecurity]]
+
+#+begin_src bibtex
+@inproceedings{liang2025lorasecurity,
+  title     = {Does Low Rank Adaptation Lead to Lower Robustness against Training-Time Attacks?},
+  author    = {Liang, Zi and Hu, Haibo and Ye, Qingqing and Xiao, Yaxin and Li, Ronghua},
+  booktitle = {Proceedings of the 42nd International Conference on Machine Learning (ICML)},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {267},
+  year      = {2025}
+}
+#+end_src
+
+-----
+/Note: This walkthrough was generated and expanded by AI (2026-12-03) strictly based on the original paper and official repository./

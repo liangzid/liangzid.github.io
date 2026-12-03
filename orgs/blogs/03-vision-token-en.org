@@ -1,29 +1,150 @@
-#+title: The Information Bottleneck of Vision Tokens: How Much Can One Token Hold?
-#+author: Zi Liang
-#+date: 2026-05-27
-#+options: toc:nil
+#+title: How Much Information Can a Vision Token Hold? A Scaling Law for VLM Recognition Limits
+#+author: Zi Liang [AI-Generated Rewrite]
+#+date: 2026-12-03
+#+options: toc:t num:t ^:nil
 
-* Background: Where Do Vision Tokens Come From?
+#+begin_quote
+*[AI-Generated Disclosure]* This article was written and expanded by AI based on the ArXiv 2026 preprint /How Much Information Can a Vision Token Hold? A Scaling Law for Recognition Limits in VLMs/ ([[https://arxiv.org/abs/2602.02539][arXiv:2602.02539]]) and its official repository [[https://github.com/sxzhuang/Scaling-Law-for-Vision-Token][sxzhuang/Scaling-Law-for-Vision-Token]] (generated on 2026-12-03). All equations, fitted parameters, and experimental findings are grounded in the original paper; please consult the paper for authoritative details.
+#+end_quote
 
-In VLMs (Vision-Language Models), an image is first split into patches, and each patch is mapped to a vision token. This token is the model's "window" for seeing the image.
+* TL;DR
 
-But here is a question: how much information can a single token actually hold? As image resolution increases and tasks become more complex, how many tokens do you need? Nobody had answered this quantitatively before.
+| Field | Details |
+|-------+---------|
+| Paper Title | How Much Information Can a Vision Token Hold? A Scaling Law for Recognition Limits in VLMs |
+| Key Finding | Vision-token text reconstruction undergoes a *three-phase transition* (Stable → Instability → Collapse beyond a "Hard Wall"), governed by a universal *probabilistic scaling law* |
+| Authors | Shuxin Zhuang*, Zi Liang*, Runsheng Yu, Hongzong Li†, Rong Feng, Shiqin Tang, Youzhi Zhang |
+| Venue | *ArXiv Preprint 2026* (released January 2026) |
+| Paper Link | [[https://arxiv.org/abs/2602.02539][arXiv:2602.02539]] |
+| Code | [[https://github.com/sxzhuang/Scaling-Law-for-Vision-Token][github.com/sxzhuang/Scaling-Law-for-Vision-Token]] |
+| Chinese Version | [[file:03-vision-token-zh.org][中文版：Vision Token 的信息瓶颈深度导读]] |
+| Research Map | [[file:00-summary-en.org][My Research Journey: Overview]] |
 
-* Our Discovery
+* 1. Motivation: Viewing the Vision Encoder as a Lossy Compression Channel
 
-In joint work with Shuxin Zhuang, we found that the information capacity of vision tokens follows a scaling law—a quantitative power-law relationship with image resolution, patch size, and task complexity.
+Scaling Large Language Models (LLMs) to million-token contexts runs directly into the quadratic overhead of self-attention. Recent optical context compression approaches—led by *DeepSeek-OCR* and *Glyph*—render long textual contexts as images and encode them into compact continuous *vision tokens*. Unlike pure-text latent compression (e.g., C3), visual encoding naturally preserves 2D spatial semantics such as tables, indentation, and floating layouts while shrinking sequence length.
 
-Specifically:
-- Higher resolution increases per-token information (with diminishing returns)
-- Smaller patches (more tokens) increase total information
-- More complex tasks (e.g., fine-grained recognition) demand higher per-token information
+Yet vision tokenization differs fundamentally from discrete text tokenization (such as BPE). Whereas BPE is lossless, a vision encoder operates as a *lossy compression channel with finite representational capacity*. Fewer vision tokens cut self-attention cost, but force every token to absorb a denser semantic payload. Prior document benchmarks only report end-to-end accuracy at discrete compression ratios, conflating rendering blur with genuine capacity exhaustion.
 
-* Practical Implications
+This work asks a foundational quantitative question:
 
-This scaling law directly informs VLM design. For instance, if you want the model to recognize small objects in images, our formula tells you exactly what resolution you need—given a specific patch size—for each token to carry sufficient discriminative information. No more trial and error.
+#+begin_quote
+Under a fixed vision token budget, how much textual information can an image faithfully carry? As information load increases, does VLM recognition degrade linearly—or does it hit sharp, universal phase transitions?
+#+end_quote
 
-* Paper Info
+* 2. Controlled Stress-Test Design: Decoupling Visual Perception from Language Priors
 
-- Title: How Much Information Can a Vision Token Hold? A Scaling Law for Recognition Limits in VLMs
-- Authors: Shuxin Zhuang, Zi Liang, Runsheng Yu, Hongzong Li, Rong Feng, Shiqin Tang, Youzhi Zhang
-- Status: Preprint 2026
+To measure the true information capacity of vision tokens rather than an LLM's ability to hallucinate plausible continuations from context, the authors construct a tightly controlled testbed (Section 3):
+
+1. *Dense Pure-Text Images*: Compared to charts or figures with whitespace redundancy, pure text maximizes per-image information density and allows exact control of information quantity via character count (including whitespace and punctuation), evaluated via normalized Levenshtein *Edit Distance (ED)*.
+2. *Six Semantic Domains & Block-Wise Shuffling*: Source corpora span six distinct public-domain genres—Novels (/Pride and Prejudice/), Legal Statutes (/Postconviction Remedies/), Economics (/The Wealth of Nations/), Medicine (/Anomalies and Curiosities of Medicine/), Newspapers (/Daily Stories of Pennsylvania/), and Letters. Crucially, *Block-wise Shuffling* segments source text into discrete blocks and randomly re-samples and concatenates them prior to rendering. Breaking narrative coherence prevents LLMs from exploiting contextual priors to mask visual failures.
+3. *Dynamic Square Layout & Multi-Architecture Evaluation*: An iterative line-wrapping algorithm keeps aspect ratios strictly within $[0.9, 1.1]$ (DejaVuSans font). The primary model is *DeepSeek-OCR* (whose DeepEncoder cascades SAM local window attention and CLIP global attention with downsampling), allowing exact vision token budget control across $R \in \{512, 640, 1024, 1280\}$. To verify architectural universality, the authors extend tests to *InternVL3.5-8B* (tile-based high-resolution; fixed $896 \times 896 \approx 1,280$ tokens) and *Qwen2.5-VL-8B* (NaViT native dynamic resolution; fixed $560 \times 560 \approx 324$ tokens) on an NVIDIA A100 80GB server.
+
+* 3. Empirical Discovery: Three-Phase Transitions and Dual Failure Mechanisms
+
+** 3.1 Domain-Invariant Three-Phase Transition and the "Hard Wall"
+
+Plotting Edit Distance (ED) against Text Length (TL) across all four resolutions and six domains exposes a striking non-linear phase transition (Figure 2):
+
+#+CAPTION: Scatter plots of Edit Distance (ED) vs. Text Length (TL) across four resolutions (R ∈ {512, 640, 1024, 1280}) and six semantic domains (Figure 2 in the paper). All domains collapse onto identical trajectories exhibiting three regimes: Stable Phase (green), Instability Phase (yellow), and Collapse Phase beyond the Hard Wall (gray).
+#+ATTR_HTML: :width 88%
+[[file:../images/blog_03_vision_token_pdf_fig2.png]]
+
+Two phenomena stand out immediately:
+- *Semantic Domain Invariance*: All six genres overlap cleanly, validating that Block-wise Shuffling isolates pure visual decoding from language priors.
+- *Three Distinct Regimes*:
+  1. *Stable Phase*: Near-zero ED at shorter text lengths.
+  2. *Zone I — Instability Phase*: Mean ED rises with extreme variance—two images with the exact same character count can exhibit near-perfect accuracy or severe corruption. Remarkably, *the instability phase spans a resolution-independent $2.2\times$ range in text length*.
+  3. *Zone II — Collapse Phase*: Crossing a sharp critical boundary—termed the *"Hard Wall"*—causes ED to surge abruptly above `0.6`, signaling total reconstruction failure. Higher resolution widens the Stable Phase and shifts the Hard Wall rightward.
+
+** 3.2 Mechanism 1: Zone I Is Reversible Spatial Alignment Sensitivity
+
+Why do identical text lengths fluctuate wildly inside Zone I? The authors hypothesize *Spatial Alignment Sensitivity* inherent to ViT grid partitioning: when characters split awkwardly across rigid patch boundaries under high token load, feature reassembly breaks down.
+
+To test this, they conduct a *Pixel-Shift Perturbation* experiment (Section 4.2): rescale each image to $R - 16$ (16 being DeepSeek-OCR's ViT patch size), place it onto an $R \times R$ canvas, sweep starting coordinates $(x, y)$ from $(0, 0)$ to $(16, 16)$ with stride 2 pixels across high-ED Novels samples at $R = 640$ and $R = 1024$, and record the minimum ED achieved across shifts.
+
+#+CAPTION: Pixel-Shift Perturbation results at R=640 and R=1024 (Figure 3 in the paper). Green squares mark original high-error samples, red triangles mark minimum ED after pixel shifting, and the black dashed line marks the Hard Wall separating Zone I and Zone II. Zone I errors are reversible (dropping to ED < 0.05), whereas Zone II errors persist regardless of alignment.
+#+ATTR_HTML: :width 88%
+[[file:../images/blog_03_vision_token_pdf_fig3.png]]
+
+The contrast in Figure 3 is unmistakable:
+- *In Zone I*, shifting image coordinates restores nearly every failing sample back to near-zero ED (`< 0.05`). Zone I errors are *reversible*: information is preserved in the image, merely rendered inaccessible by patch-grid misalignment.
+- *In Zone II*, pixel shifting fails to recover performance—errors stay stubbornly high across all spatial offsets.
+
+** 3.3 Mechanism 2: Visual Legibility Limit vs. Information Capacity Limit
+
+Two competing hypotheses could explain Zone II's irreversible collapse: *Hypothesis A (Visual Legibility Limit)* posits that longer text shrinks resized characters below perceptual readability, whereas *Hypothesis B (Information Capacity Limit)* argues that characters remain legible but exceed the representational capacity of the fixed vision token budget.
+
+The authors resolve this via *Visual Density Alignment* (Section 4.3, Figure 4): they sample 150 Stable Group images (TL $< 5,000$) and 150 Collapse Group images (TL $> 15,000$) from Novels, paste *both* groups onto identical $3584 \times 3584$ blank canvases, and resize to $R = 1024$ or $1280$. Thus, character pixel size and optical legibility are strictly identical across both groups. Yet the Stable Group remains accurately decoded while the Collapse Group still fails—decisively refuting the legibility hypothesis and proving that the Hard Wall reflects an intrinsic *information capacity limit* of vision tokens.
+
+* 4. A Universal Probabilistic Scaling Law for Vision Tokens
+
+Evaluating *192 layout configurations* on Novels (4 resolutions × 48 typographic settings across font sizes 20/28/36 px, line spacings 0/6/24/42 px, and char spacings -1/0/7 px, holding out `Font 28, Line Spacing 6, Char Spacing 0` as a completely unseen validation setting), Section 5 unifies resolution, layout, and text length into a single probabilistic law.
+
+** 4.1 Physical Metrics and Latent Difficulty ($Z$)
+
+1. *Average Vision Token Load ($G$)*: Average characters encoded per vision token,
+   $$G = \frac{N_{\text{char}}}{N_{\text{token}}}$$
+2. *Visual Density ($V$)*: Average number of text lines packed into one ViT patch of height $S$, given character size $(w_f, h_f)$, spacing $(c_s, l_s)$, aspect ratio $k$, and target resolution $R$:
+   $$V = \frac{S}{r_{\text{height}} \cdot (h_f + l_s)} = \frac{S}{R}\sqrt{\frac{N_{\text{char}}(w_f + c_s)}{k(h_f + l_s)}}$$
+
+Combining $V$ and $G$ log-linearly yields a unified *Latent Difficulty ($Z$)* driving a two-component Beta mixture model ($z = 0$ Stable vs. $z = 1$ Collapse, mixing weight $\pi(Z) = \sigma(Z)$):
+
+$$Z = w_0 + a \log V + \alpha \log G$$
+
+$$p[D \mid Z] = \left(1 - \pi(Z)\right) \cdot p_0(D) + \pi(Z) \cdot p_1(D), \quad D \mid (z=k) \sim \text{Beta}(\alpha_k, \beta_k)$$
+
+$$\mathbb{E}[D \mid Z] = \left(1 - \pi(Z)\right)\mu_0 + \pi(Z)\mu_1$$
+
+Parameters are estimated via Expectation-Maximization (weighted logistic regression + weighted MLE), enforcing *shared universal exponents* $a, \alpha$ and Beta parameters across all resolutions while letting only $w_0^{(R)}$ capture resolution-dependent offsets.
+
+** 4.2 Fitted Parameters & Two Quantitative Laws (Table 1 & Figure 5)
+
+| Shared Universal Parameters | Fitted Value | Resolution-Specific Bias $w_0^{(R)}$ | Fitted Value |
+|-----------------------------+--------------+--------------------------------------+--------------|
+| Visual Density Exponent $a$ | *2.91* | $w_0^{(512)}$ | -45.57 |
+| Token Load Exponent $\alpha$ | *5.53* | $w_0^{(640)}$ | -46.14 |
+| Stable $\text{Beta}(\alpha_0, \beta_0)$ | $\alpha_0 = 0.43,\; \beta_0 = 13.87$ ($\mu_0 = 0.03$) | $w_0^{(1024)}$ | -46.23 |
+| Collapse $\text{Beta}(\alpha_1, \beta_1)$ | $\alpha_1 = 13.27,\; \beta_1 = 3.59$ ($\mu_1 = 0.79$) | $w_0^{(1280)}$ | -42.99 |
+
+Defining phase thresholds via expected edit distance—*Stable*: $\mathbb{E}[D] < 0.1$ ($Z < -2.3$), *Instability*: $0.1 \le \mathbb{E}[D] \le 0.7$, *Collapse*: $\mathbb{E}[D] > 0.7$ ($Z > 2.0$)—gives a closed-form predictor for critical text length at any resolution:
+
+$$N_{\text{boundary}}^{(R)} = N_{\text{token}}^{(R)} \cdot \exp\!\left( \frac{Z^* - w_0^{(R)} - a \log V}{\alpha} \right)$$
+
+#+CAPTION: Alignment of performance curves in the Latent Difficulty space Z across all four resolutions (Figure 5 in the paper). Curves that were widely separated in raw text length collapse onto a single universal sigmoid law with shared phase boundaries in Z.
+#+ATTR_HTML: :width 75%
+[[file:../images/blog_03_vision_token_fig5_scaling.png]]
+
+Two headline quantitative laws follow immediately:
+1. *Universal Transition Width*: The ratio between collapse and stable thresholds is $N_{\text{collapse}} / N_{\text{stable}} = \exp(4.3 / \alpha) \approx 2.2$—strictly invariant to resolution.
+2. *Token Load Dominates Local Density*: The load exponent $\alpha = 5.53$ exceeds the visual density exponent $a = 2.91$ by *$1.9\times$*, showing that total information payload per token ($G$) governs failure far more strongly than local typographic crowding ($V$).
+
+** 4.3 Cross-Architecture Universality (InternVL3.5-8B & Qwen2.5-VL-8B)
+
+To test whether $a$ and $\alpha$ reflect intrinsic properties of ViT-based vision tokenization rather than DeepSeek-OCR artifacts, the authors *freeze $a = 2.91$, $\alpha = 5.53$, and the Beta parameters* and re-fit only the bias $w_0$ for *InternVL3.5-8B* (tile-based) and *Qwen2.5-VL-8B* (NaViT). Under fixed resolutions, the predicted inflection points match both models' actual transitions into Zones I and II (Appendix C, Figure 14). Under Qwen2.5-VL-8B's native dynamic resolution, scaling token count with image dimensions holds $G$ roughly constant—naturally explaining why ED stays flat as image size grows.
+
+* 5. Practical Implications & Limitations
+
+1. *A Structural Blind Spot of Grid-Based ViTs*: The reversibility of Zone I errors exposes how rigid ViT patch grids lack shift-invariance, motivating shift-equivariant or sliding-window encoders for dense visual text compression.
+2. *Compression-Aware Adaptive Inference*: Equation (3) acts as a zero-forward-pass compass for VLM efficiency—predicting the minimal token budget needed to stay inside the Stable Phase ($Z < -2.3$) so simple documents can be aggressively compressed while dense pages dynamically trigger higher resolution or tiling.
+3. *Scope and Open Directions*: As noted in Section 8, current experiments focus on English scripts and ViT-based vision tokenizers; high-information-density scripts (such as Chinese or Japanese) will likely shift the Hard Wall and require parameter recalibration, while architectural mitigations for spatial alignment sensitivity remain fertile ground for follow-up work.
+
+* 6. Paper Info & BibTeX
+
+- *Title*: How Much Information Can a Vision Token Hold? A Scaling Law for Recognition Limits in VLMs
+- *Authors*: Shuxin Zhuang*, Zi Liang*, Runsheng Yu, Hongzong Li†, Rong Feng, Shiqin Tang, Youzhi Zhang
+- *Venue*: ArXiv Preprint 2026 (arXiv:2602.02539)
+- *Paper*: [[https://arxiv.org/abs/2602.02539][https://arxiv.org/abs/2602.02539]]
+- *Code*: [[https://github.com/sxzhuang/Scaling-Law-for-Vision-Token][https://github.com/sxzhuang/Scaling-Law-for-Vision-Token]]
+
+#+begin_src bibtex
+@article{zhuang2026visiontoken,
+  title   = {How Much Information Can a Vision Token Hold? A Scaling Law for Recognition Limits in VLMs},
+  author  = {Zhuang, Shuxin and Liang, Zi and Yu, Runsheng and Li, Hongzong and Feng, Rong and Tang, Shiqin and Zhang, Youzhi},
+  journal = {arXiv preprint arXiv:2602.02539},
+  year    = {2026}
+}
+#+end_src
+
+-----
+/Note: This walkthrough was generated and expanded by AI (2026-12-03) strictly based on the original paper and official repository./

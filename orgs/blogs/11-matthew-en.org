@@ -1,34 +1,126 @@
-#+title: The Matthew Effect: AI Coding Tools Make the Rich Richer
-#+author: Zi Liang
-#+date: 2026-05-27
-#+options: toc:nil
+#+title: The Matthew Effect of AI Programming Assistants: A Hidden Bias in Software Evolution (ICLR 2026)
+#+author: Zi Liang [AI-Generated Rewrite]
+#+date: 2026-12-03
+#+options: toc:t num:t ^:nil
 
-* Background: What Have AI Coding Tools Changed?
+#+begin_quote
+*[AI-Generated Disclosure]* This article was written and expanded by AI based on the *ICLR 2026* paper /The Matthew Effect of AI Programming Assistants: A Hidden Bias in Software Evolution/ (ArXiv:2509.23261) and its official repository [[https://github.com/FrankGGu/The-Matthew-Effect-of-AI-Programming-Assistants][FrankGGu/The-Matthew-Effect-of-AI-Programming-Assistants]] (generated on 2026-12-03). All benchmark specifications, statistical tests, and quantitative results are grounded in the original publication; please consult the paper for authoritative details.
+#+end_quote
 
-Cursor, Copilot, Codeium—AI coding tools are now part of every developer's daily workflow. But beyond individual productivity gains, what impact do they have on the software ecosystem as a whole?
+* TL;DR
 
-With Fei Gu, we studied this from a software evolution perspective.
+| Field | Details |
+|-------+---------|
+| Paper Title | The Matthew Effect of AI Programming Assistants: A Hidden Bias in Software Evolution |
+| Core Thesis | Quantifying popularity-driven performance asymmetry and the "AI Productivity Tax" across *programming languages* and *software frameworks* |
+| Authors | Fei Gu*, Zi Liang*, Jiahao Ma, Hongzong Li† (*Co-first authors, †Corresponding author) |
+| Venue | *ICLR 2026* (International Conference on Learning Representations) |
+| Paper Link | [[https://arxiv.org/abs/2509.23261][ArXiv 2509.23261]] |
+| Code & Artifacts | [[https://github.com/FrankGGu/The-Matthew-Effect-of-AI-Programming-Assistants][github.com/FrankGGu/The-Matthew-Effect-of-AI-Programming-Assistants]] |
+| Chinese Version | [[file:11-matthew-zh.org][中文版：AI 编程助手的“马太效应”（ICLR 2026）]] |
+| Research Map | [[file:00-summary-en.org][My Research Journey: Overview]] |
 
-* The Finding: A Matthew Effect
+* 1. Background & Motivation: Great Equalizer or Matthew-Effect Amplifier?
 
-We analyzed AI coding tool behavior across two dimensions: programming languages and programming frameworks. The conclusion is clear: *AI coding tools disproportionately generate code for already-popular languages and frameworks.*
+AI programming assistants—such as GitHub Copilot, Cursor, and CodeBuddy—have rapidly transformed everyday software engineering, popularizing *Vibe Coding* (prompt-driven iterative construction) and *Agentic Coding* (autonomous multi-file planning, editing, and debugging). Alongside productivity excitement came widespread optimism that LLMs would serve as a *"Great Equalizer"*—not only bridging developer skill gaps, but also flattening syntax barriers across programming languages and technology stacks.
 
-Why? Because LLM training data contains more and higher-quality code for popular technologies. AI tools are naturally "good at" what is popular.
+Yet LLM pretraining corpora are heavily skewed toward already dominant ecosystems: Python alone represents nearly 40% of the StarCoder corpus, while emerging or niche languages occupy tiny fractions. Prior spot studies also noticed that LLMs pick Python 58% of the time even for performance-critical workloads where languages like Rust are objectively better suited. This raises a systemic question for long-term software evolution:
 
-The result? *The rich get richer, the poor get poorer*—popular languages become even more popular through AI assistance, while niche but promising languages struggle for attention due to lack of AI support.
+#+begin_quote
+Do AI programming assistants genuinely democratize technical innovation across ecosystems, or do they introduce a self-reinforcing *Matthew Effect* ("the rich get richer") that rewards mainstream stacks with superior AI assistance while levying a hidden *"AI Productivity Tax"* on niche and emerging technologies?
+#+end_quote
 
-* What Does This Mean?
+Accepted at ICLR 2026, this work bridges software engineering ecosystem dynamics with LLM bias and safety analysis.
 
-This is a hidden bias. AI tools claim to boost every developer's productivity, but they are quietly shaping the evolutionary trajectory of the software ecosystem. Technologies outside the "mainstream track" may be accelerated toward marginalization by AI's preference.
+* 2. Two-Tier Controlled Benchmark Design
 
-This paper was accepted at ICLR 2026. It sits at the intersection of my master's background (software engineering) and PhD focus (LLM safety).
+Moving beyond small, single-language benchmarks like HumanEval, we design a controlled two-tier evaluation pipeline that isolates ecosystem popularity across both *algorithmic language competency* and *full-stack architectural construction*:
 
-* Paper Info
-
-- Title: The Matthew Effect of AI Programming Assistants: A Hidden Bias in Software Evolution
-- Authors: Fei Gu, Zi Liang, Hongzong Li, Jiahao Ma
-- Status: ICLR 2026
-- Paper: https://arxiv.org/abs/2509.23261
-
-#+ATTR_HTML: :width 70%
+#+CAPTION: Two-tier experimental pipeline (ICLR'26 Figure 1). Left: language-level algorithmic benchmark comprising 3,011 LeetCode problems across 9 languages and 5 commercial LLMs (135,495 code generation requests submitted to LeetCode's online judge). Right: framework-level full-stack benchmark spanning 17 general-purpose CRUD applications across 6 stacks plus 8 divergent-technology-pathway tasks under a strict Vibe Coding protocol.
+#+ATTR_HTML: :width 90%
 [[file:../images/screenshot_20250927_203308.png]]
+
+** 2.1 Tier 1: Algorithmic Programming Language Benchmark (135,495 Generations)
+
+- *Nine Languages Across the Popularity Spectrum*: Guided by the June 2025 TIOBE Index and GitHub repository counts (>100 stars), we evaluate *Python* (Rank #1, 185k repos), *C++* (#2, 85k), *C* (#3, 42k), *Java* (#4, 125k), *JavaScript* (#6, 172k), *Go* (#7, 45k), *Rust* (#13, 38k), *Erlang* (#46, 1.2k), and *Racket* (Unranked, 450).
+- *3,011 LeetCode Problems*: Collected via GraphQL (765 Easy / 25.4%, 1,526 Medium / 50.7%, 720 Hard / 23.9%), explicitly incorporating newly released 2025 problems so that performance differences reflect contemporary ecosystem coverage rather than pure rote memorization.
+- *Five Frontier LLMs & Automated Judging*: We query `DeepSeek-V3`, `Gemini-2.5-Flash`, `Gemini-2.0-Flash`, `GPT-4o-mini`, and `Qwen3-Turbo` (`temperature=0.5`, `top_p=0.95`), totaling $3,011 \times 9 \times 5 = 135,495$ generations. Outputs pass through a multi-stage language-aware extractor stripping Markdown wrappers, comments, and prose, then go directly to LeetCode's online judge via a 15-account throttled submission system (10 req/min/account with exponential backoff) recording *Pass@1* and six verdict categories (Accepted, Wrong Answer, Compile Error, Runtime Error, TLE, MLE).
+
+** 2.2 Tier 2: Full-Stack Framework & Divergent Technology Pathway Benchmarks
+
+All framework experiments follow a strictly controlled *Vibe Coding protocol* across *Cursor Pro* (Claude-4-Sonnet), *CodeBuddy* (Claude-4-Sonnet), and *VS Code Copilot* (GPT-5). Beyond the initial functional specification and designated stack, the experimenter performs *zero manual coding or architectural coaching*, solely forwarding raw error messages back to the agent until all requirements pass or the retry budget expires:
+1. *17 General-Purpose CRUD Applications × 6 Full-Stack Combinations*: Real-world applications (e.g., meeting room reservation, e-commerce, library management, movie ticket booking) implemented identically across six popularity tiers: `Vue + Spring Boot + Hibernate` (Java Enterprise), `React + Express.js + Prisma` (Modern JS), `Django REST + Django ORM` (Python Full-stack), `Preact + Gin + GORM` (Lightweight Go), `Svelte + FastAPI + SQLAlchemy` (Modern Python), and `SolidJS + Actix Web + SeaORM` (Rust Emerging).
+2. *Divergent Technology Pathways*: Specialized scenarios across high-concurrency systems (real-time chat, API gateway), data-intensive pipelines (log analytics), systems infrastructure (distributed KV store), and alternative paradigms (functional chatbots), contrasting mainstream stacks (Tech A), middle-ground stacks (Tech B), and domain-appropriate niche stacks (Tech C, e.g., Elixir/Phoenix, Rust/Actix, Julia, Clojure, Haskell, F#).
+
+* 3. Language-Level Findings: Popularity Dominates Pass@1
+
+** 3.1 Massive Cross-Language Asymmetry (Tables 3 & 4)
+
+Across all five LLMs, mainstream languages (Python, C++, C, Java, JavaScript) consistently dominate, whereas low-resource languages (Erlang, Racket) collapse. Even the strongest evaluated model, *DeepSeek-V3*, scores `79.81%` Pass@1 in Python and `79.38%` in Java, but plummets to `24.31%` in Erlang and `20.82%` in Racket. On `Gemini-2.0-Flash` and `Qwen3-Turbo`, Erlang achieves *0.00%* Pass@1 across all 3,011 problems:
+
+| Model | Python | C++ | C | Java | JS | Go | Rust | Erlang | Racket | Popular vs. Less-Popular Mean Diff ($p<0.001$) |
+|-------+--------+-----+---+------+----+----+------+--------+--------+------------------------------------------------|
+| *DeepSeek-V3* | *79.81%* | 78.81% | 67.78% | 79.38% | 75.69% | 76.82% | 71.24% | 24.31% | 20.82% | *+44.8%* |
+| *Gemini-2.5-Flash* | 67.92% | *68.65%* | 58.59% | *68.65%* | 64.50% | 50.22% | 51.81% | 1.26% | 17.10% | *+42.3%* |
+| *Gemini-2.0-Flash* | 62.94% | 64.26% | 47.09% | *65.86%* | 64.40% | 55.90% | 50.38% | *0.00%* | 11.06% | *+40.5%* |
+| *GPT-4o-mini* | 41.98% | 41.68% | 38.43% | 45.50% | *45.57%* | 39.22% | 24.05% | 1.16% | 1.99% | *+33.1%* |
+| *Qwen3-Turbo* | 37.00% | 30.22% | 21.65% | 32.55% | *38.63%* | 33.15% | 2.19% | *0.00%* | 3.25% | *+28.9%* |
+
+Paired $t$-tests comparing popular languages (Python, C++, C, Java, JS) against less popular ones (Go, Rust, Erlang, Racket) confirm highly significant structural gaps across every model ($p < 0.001$), with mean advantages ranging from *+28.9% to +44.8%*—notably widest on the most capable models.
+
+** 3.2 Non-Linear Scaling with Difficulty & Divergent Failure Mechanics (Figure 2)
+
+#+CAPTION: Pass rates stratified by difficulty level (Easy, Medium, Hard) across programming languages for Gemini-2.5-Flash, GPT-4o-mini, and DeepSeek-V3 (ICLR'26 Figure 2). Popularity gaps widen dramatically as algorithmic complexity rises.
+#+ATTR_HTML: :width 90%
+[[file:../images/blog_11_matthew_pdf_fig2.png]]
+
+1. *Widening Gap on Hard Tasks*: On Easy problems, the pass-rate gap between popular and niche languages spans *45–82 percentage points*; on Hard problems, it expands non-linearly to *58–95 percentage points*, where top models solve `50%–63%` in popular languages versus only `0%–6%` in niche ones. Stronger reasoning models alone do not erase corpus-coverage deficits.
+2. *Syntax Failure vs. Logic Failure*: Error breakdowns reveal distinct underlying mechanisms. In popular languages, failures are overwhelmingly *Wrong Answer* or *Runtime Error*—meaning models generate syntactically fluent code with algorithmic mistakes. In low-resource languages, failures are dominated by *Compile Errors* (e.g., `2,824` compile errors out of 3,011 Erlang attempts for Gemini-2.5-Flash; `2,915` compile errors in Rust for Qwen3-Turbo), indicating that models fail to internalize even basic idioms and type rules.
+
+* 4. Framework-Level Findings: The Full-Stack Cliff
+
+** 4.1 17 CRUD Applications × 6 Full-Stack Combinations (Figure 3)
+
+At the framework layer—where dependency graphs, ORMs, routing, and build toolchains compound complexity—the Matthew Effect becomes even starker:
+
+#+CAPTION: AI code generation attempts required to build 17 full-stack CRUD applications across 6 technology stacks (ICLR'26 Figure 3; lower is better, "×" denotes failure within the iteration cap). Mature stacks cluster in light green (1–3 attempts), while emerging stacks fall into dense black failure regions.
+#+ATTR_HTML: :width 82%
+[[file:../images/blog_11_matthew_pdf_fig3.png]]
+
+The heatmap exposes a steep structural cliff across ecosystem maturity:
+- *Established Mainstream Stacks*: `Vue + Spring Boot` and `React + Express` each succeed on *16 of 17 tasks (94.1%)*, typically within 2–3 iterations; `Django` succeeds on *15 of 17 (88.2%)*, frequently converging on the very first attempt.
+- *Emerging & Niche Stacks*: `Preact + Gin` drops to *8/17 (47.1%)* and `Svelte + FastAPI` to *10/17 (58.8%)*, often requiring 4–5 rounds. The emerging Rust full-stack (`SolidJS + Actix Web + SeaORM`) fails almost universally—completing cleanly on only *1 of 17 tasks* (Express Pickup Code Management, 4 attempts).
+
+** 4.2 Divergent Technology Pathways: Penalizing Technically Superior Niche Stacks
+
+Across the eight specialized *divergent-technology-pathway* benchmarks (chat room, real-time counter, log statistics, recommendation, API gateway, distributed KV, task management, and chatbot; ICLR'26 Figure 4), even when niche stacks are architecturally ideal (e.g., Elixir/Phoenix for real-time concurrency or Rust/Actix for high-throughput gateways), required human debugging interventions diverge sharply:
+- *Mainstream stacks (Tech A)* converge in *1–2 intervention rounds*;
+- *Middle-ground stacks (Tech B)* take *2–3 rounds*;
+- *Niche/emerging stacks (Tech C)* routinely require *5–10 rounds* of iterative error feedback to produce a runnable system.
+
+* 5. Ecosystem Implications & Path Forward
+
+1. *A Self-Reinforcing Lock-In Loop*: Our evidence maps a feedback cycle—popularity drives pretraining prevalence, which drives higher AI coding reliability, which nudges developers and learners toward mainstream stacks, further concentrating public code around incumbent ecosystems in future training runs.
+2. *The "AI Productivity Tax"*: Technical stack selection remains multi-dimensional, and AI compatibility is not a universal veto over runtime performance or safety guarantees. Nevertheless, the quantified AI Productivity Tax creates real adoption friction for greenfield projects and early learners, threatening long-term linguistic and architectural diversity.
+3. *Counteracting Homogenization*: Mitigating this hidden bias calls for diversity-aware pretraining and synthetic data curation for underrepresented ecosystems, documentation-grounded and compiler-guided coding agents, and multi-ecosystem benchmarks that evaluate emerging stacks alongside Python and JavaScript.
+
+* 6. Paper Info & BibTeX
+
+- *Title*: The Matthew Effect of AI Programming Assistants: A Hidden Bias in Software Evolution
+- *Authors*: Fei Gu*, Zi Liang*, Jiahao Ma, Hongzong Li†
+- *Venue*: International Conference on Learning Representations (ICLR 2026)
+- *Paper*: [[https://arxiv.org/abs/2509.23261][ArXiv 2509.23261]]
+- *Code*: [[https://github.com/FrankGGu/The-Matthew-Effect-of-AI-Programming-Assistants][https://github.com/FrankGGu/The-Matthew-Effect-of-AI-Programming-Assistants]]
+
+#+begin_src bibtex
+@inproceedings{gu2026matthew,
+  title     = {The Matthew Effect of AI Programming Assistants: A Hidden Bias in Software Evolution},
+  author    = {Gu, Fei and Liang, Zi and Ma, Jiahao and Li, Hongzong},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2026},
+  note      = {arXiv:2509.23261}
+}
+#+end_src
+
+-----
+/Note: This walkthrough was generated and expanded by AI (2026-12-03) strictly based on the original paper and official repository./

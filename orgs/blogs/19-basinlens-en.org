@@ -1,0 +1,152 @@
+#+title: BASINLENS: Where World Models Break under Natural Valid Inputs
+#+author: Zi Liang [AI-Generated]
+#+date: 2026-12-03
+#+options: toc:t num:t ^:nil
+
+#+begin_quote
+*[AI-Generated Disclosure]* This article was written and structured by AI based on the ArXiv 2026 preprint /Where World Models Break: Natural-Input Failure Discovery/ (arXiv:2608.22421) (generated on 2026-12-03). All formal definitions, algorithmic equations, statistical tests, and cross-model empirical numbers are grounded in the original preprint; please consult the paper for authoritative details.
+#+end_quote
+
+* TL;DR
+
+| Field | Details |
+|-------+---------|
+| Paper Title | Where World Models Break: Natural-Input Failure Discovery |
+| Method Name | *BASINLENS* (Finite-budget typed global–local search for natural-input failure discovery) |
+| Authors | Zhanpeng Shi†, Zi Liang†, Rong Feng, Shiqin Tang, Xuyang Chen, Hongzong Li* (NWPU, PolyU, CityU HK, CAIR-HKISI-CAS, NUS, HKUST) |
+| Venue | *ArXiv Preprint 2026* (arXiv:2608.22421v1 [cs.AI]) |
+| Paper Link | [[https://arxiv.org/abs/2608.22421][ArXiv 2608.22421]] |
+| Chinese Version | [[file:19-basinlens-zh.org][中文版：BASINLENS 深度导读]] |
+| Research Map | [[file:00-summary-en.org][My Research Journey: Overview]] |
+
+* 1. Background & Motivation: Why Low Average Benchmark Error Still Hides Catastrophic Failures
+
+World models learn action-conditioned dynamics in observation or latent space and increasingly act as internal simulators for model-based planning and control—spanning Dreamer, TD-MPC2, LeWorldModel (LeWM), DINO-WM, JEPA-WM, DIAMOND, and IRIS. Because downstream planners rank candidate action sequences using predicted futures, a localized prediction collapse under even a small pocket of *completely legal* reset states or action prefixes can invert action rankings and derail closed-loop control, even when aggregate benchmark error looks strong.
+
+Prior evaluation paradigms miss this exact risk for three reasons:
+1. *Aggregate benchmarks* (e.g., WorldBench and sampled closed-loop suites) average over randomized rollouts, smoothing away rare but severe failure regions.
+2. *Adversarial robustness methods* typically craft off-support pixel or channel perturbations, or attack victim policies rather than exposing prediction failures of a fixed world model over naturally valid inputs.
+3. *Standard black-box optimization* (such as GP-UCB) can locate high-loss points, yet adaptive search inherently favors noisy maxima—without strictly separated post-search checks, one cannot distinguish a lucky single-seed spike from a reproducible, locally persistent *failure basin*.
+
+This paper formalizes *Natural-Input Failure Discovery* and introduces *BASINLENS*: a gradient-free, structured budgeted search that exploits coordinate semantic types and admissible domains to uncover executable high-risk inputs, followed by strictly isolated held-out seed re-evaluation and fresh legal-neighborhood testing.
+
+#+CAPTION: Problem framing, BASINLENS typed global–local search, and independent validation protocol (Figure 1). (A) Aggregate evaluation can overlook a localized valid region where frozen model predictions diverge from environment evolution. (B) BASINLENS pairs global GP-UCB exploration with typed one-coordinate local replacements under a finite budget $B$ to return a ranked discovery record. (C) Validation runs strictly after freezing the search trace, checking held-out seed reproducibility and fresh radius-1 legal neighborhoods.
+#+ATTR_HTML: :width 92%
+[[file:../images/blog_19_basinlens_pdf_fig1.png]]
+
+* 2. Problem Formulation: Separating Discovery, Reproducibility & Local Persistence
+
+Given an environment $E$ with observation space $O$ and action space $A$, a frozen action-conditioned world model $M$, and a fixed rollout policy $\pi$, a *valid natural input* $x \in \mathcal{X}$ specifies an executable condition—such as valid object/agent/goal reset coordinates or an admissible action prefix. Under random seed $\xi$, executing $x$ yields trajectory $\tau(x, \xi) = (o_0, a_0, \dots, o_T)$.
+
+From forecast origin $H$ across horizon $K$, the model predicts $\hat{y}_{H+1:H+K} = M(h_H, a_{H:H+K-1})$ against reference target $y_{H+1:H+K} = \Phi(o_{H+1:H+K})$, incurring per-rollout prediction risk:
+
+$$\ell(x, \xi) = d\!\left(\hat{y}_{H+1:H+K},\; y_{H+1:H+K}\right)$$
+
+Over evaluation seeds $S_{\text{eval}}$, aggregate prediction risk is $R_{\text{pred}}(x) = \rho(\{\ell(x, \xi) : \xi \in S_{\text{eval}}\})$—instantiated in the main PushT protocols as upper-tail *Conditional Value at Risk (CVaR)* over the worst $\lceil 0.4n \rceil$ seeds (4 of 8 search seeds; 7 of 16 validation seeds). To prevent trivial inactive rollouts where the block barely moves, online acquisition optimizes a task-activity-penalized search score:
+
+$$R_{\text{eval}}(x) = R_{\text{pred}}(x) - \lambda_{\text{act}} v(x)$$
+
+where LeWM PushT sets $\lambda_{\text{act}} = 20$ over normalized violations of block–goal progress, contact steps, and block path length ($v = v_{\text{prog}} + v_{\text{con}} + v_{\text{path}}$). Crucially, the evidence pipeline separates three stages without leaking validation signals back into search:
+
+1. *Finite-Budget Discovery*: Evaluate at most $B$ valid inputs ($Q_B \subseteq \mathcal{X}$) and return a ranked shortlist $\mathcal{C}_k = \text{Top}_k(Q_B; R_{\text{eval}})$.
+2. *Held-Out Point Reproducibility*: Re-evaluate $\mathcal{C}_k$ on a disjoint seed set $S_{\text{val}}$ using unpenalized risk, returning $\hat{V}_k = \{(x, R_{\text{val}}(x)) : x \in \mathcal{C}_k\}$.
+3. *Fresh-Neighborhood Local Persistence*: Define the valid-input adjacency graph $G = (\mathcal{X}, E_G)$ linking inputs that differ by one step along a single ordered typed grid coordinate, with radius-$r$ neighborhood $\mathcal{N}_r(x) = \{x' \in \mathcal{X} : d_G(x, x') \le r\}$ and mean fresh risk:
+
+$$R_{\text{val},r}(x) = \frac{1}{|\mathcal{N}_r(x)|} \sum_{x' \in \mathcal{N}_r(x)} R_{\text{val}}(x')$$
+
+Anchor-level neighborhood means are compared against mid-score and random control anchors via one-sided exact permutation tests.
+
+* 3. Methodology: BASINLENS Typed Global–Local Search
+
+Environment-valid inputs grow combinatorially, yet each coordinate carries explicit semantic type, admissible domain, and validity-preserving edits. A global surrogate alone ignores typed edit semantics, while a pure local frontier can get trapped around early anchors. BASINLENS combines both without requiring world-model gradients or a differentiable simulator:
+
+** 3.1 Typed Valid Frontier
+
+Let $Q_t$ be the inputs evaluated after $t$ queries and $H_t \subseteq Q_t$ be the current highest-scoring anchors (default $|H_t| = 4$). For each anchor $x \in H_t$, the replacement neighborhood $\mathcal{R}(x)$ substitutes one typed coordinate with any other allowed library value while retaining only environment-valid tuples, forming the unevaluated local frontier:
+
+$$\mathcal{P}^{\text{loc}}_t = \left(\bigcup_{x \in H_t} \mathcal{R}(x)\right) \setminus Q_t$$
+
+Notice the clean distinction: search uses the broader replacement frontier $\mathcal{R}(x)$ to jump across values of a typed factor, whereas persistence validation uses the stricter adjacent-grid neighborhood $\mathcal{N}_1(x)$.
+
+** 3.2 Merged Global–Local Acquisition
+
+In parallel, BASINLENS maps typed inputs to min–max normalized vectors $\psi(x)$ and fits a Gaussian-process surrogate (constant $\times$ RBF + $10^{-4}$ white noise) to all observed records, building a global proposal pool $\mathcal{P}^{\text{glob}}_t$ of top unseen candidates under $a_{\text{UCB}, t}(x) = \mu_t(x) + \beta \sigma_t(x)$ ($\beta = 0.35$, pool size 16 for LeWM; $\beta = 0.45$, pool size 24 for DINO-WM).
+
+On the merged pool $\mathcal{P}_t = \mathcal{P}^{\text{loc}}_t \cup \mathcal{P}^{\text{glob}}_t$, candidates are ranked by (Eq. 1):
+
+$$A_t(x) = z^{\text{UCB}}_t(x) + \lambda_p z^{\text{par}}_t(x) + \lambda_d \kappa^{\text{anc}}_t(x) + \lambda_n \delta^{\text{nov}}_t(x)$$
+
+combining standardized UCB ($z^{\text{UCB}}_t$), highest standardized parent anchor score ($z^{\text{par}}_t$, defaulting to $-3$ for global-only candidates), Gaussian proximity to anchors ($\kappa^{\text{anc}}_t(x) = \max_{h \in H_t} \exp(-\|\psi(x) - \psi(h)\|_2^2 / (2s^2))$), and minimum Euclidean distance novelty ($\delta^{\text{nov}}_t(x) = \min_{q \in Q_t} \|\psi(x) - \psi(q)\|_2$). A single fixed parameter tuple ($\lambda_p = 0.10, \lambda_d = 0.08, \lambda_n = 0.05, s = 0.50$) is reused unchanged across all 576-, 3,510-, and 12,016-candidate LeWM online PushT protocols. For cached component isolation, the authors additionally evaluate `BASINLENS-FRONTIER` (no global pool), `BASINLENS-INTERACTION` (ridge predictor with linear, squared, and pairwise-product coordinate features), and `BASINLENS-BEAM` (width-4 multi-anchor frontier without global GP-UCB refresh).
+
+* 4. Experiments & Core Empirical Findings
+
+The evaluation spans *five world-model families* (LeWM, DINO-WM, JEPA-WM, DIAMOND, IRIS) and *four distinct prediction interfaces* (state-probe latents, DINO visual features, joint visual–proprioceptive latents, and future RGB frames), keeping protocols explicitly separated without pooling incompatible risk scales.
+
+** 4.1 Online Discovery under Finite Budgets (LeWM PushT)
+
+#+CAPTION: Discovery efficiency and structure-sensitive search evidence (Figure 2). (A) Cumulative rate of crossing $R_{\text{eval}} \ge 1.60$ on the 12,016-candidate large online PushT grid. (B) Mean best search score at $B=32$ on the 3,510-candidate wide validation grid. (C) Cached budget-32 top-set hit rates: GP-UCB leads on the 1D single-factor grid, while interaction-aware and beam variants dominate the 6D combinatorial grid. (D) Fixed block–goal case: changing only the valid agent start degrades predicted final block–goal ratio from 0.941 to 1.110.
+#+ATTR_HTML: :width 90%
+[[file:../images/blog_19_basinlens_pdf_fig2.png]]
+
+Across the principal online LeWM PushT libraries (Tables E.1–E.5 & F.1), BASINLENS decisively outperforms random search and improves consistently over GP-UCB on paired endpoints:
+
+| Protocol & Library | Endpoint (↑ better) | Random | GP-UCB | *BASINLENS* | Paired $p$ (vs Random / vs GP-UCB) |
+|--------------------+---------------------+--------+--------+-------------+------------------------------------|
+| Large Grid (12,016), $B=64$ | Mean Best Search Score | 1.512 | 1.547 | *1.572* | $5.56\times 10^{-6}$ / *0.0027* |
+| Large Grid (12,016), $B=64$ | Threshold-Avg. Hit ($[1.50, 1.65]$) | 0.255 | 0.474 | *0.572* | $8.7\times 10^{-6}$ / *0.004* |
+| Large Grid (12,016), $B=64$ | Fixed-Cutoff Hit ($R_{\text{eval}} \ge 1.60$) | 10.9% | 40.6% | *54.7%* | $4.18\times 10^{-6}$ / 0.061 (descriptive) |
+| Wide Grid (3,510, Split B), $B=32$ | Mean Best Search Score | 1.587 | 1.620 | *1.647* | $4.81\times 10^{-9}$ / *0.010* |
+| Wide Grid (3,510, Split A), $B=32$ | Mean Best Search Score | 1.388 | 1.393 | *1.433* | $7.81\times 10^{-4}$ / 0.052 |
+| Online 6D (576), $B=32$ | Mean Best Search Score | 1.368 | 1.375 | *1.415* | $2.25\times 10^{-5}$ / *0.0028* |
+
+Notably, the authors maintain strict statistical discipline: because the paired McNemar comparison against GP-UCB at the single $1.60$ cutoff yields $p = 0.061$, they treat that fixed-cutoff gap as descriptive while anchoring statistical significance on mean-best score ($p = 0.0027$) and 16-threshold-averaged discovery ($p = 0.004$).
+
+** 4.2 Held-Out Reproducibility, Radius-1 Persistence & Control Consequences
+
+#+CAPTION: Independent validation and readout check (Figure 3). (A) BASINLENS-selected inputs maintain elevated CVaR on 16 disjoint held-out seeds (1.311 vs. 1.186 default reset). (B) Fresh radius-1 neighborhoods around top-score anchors reach 1.252 CVaR versus 0.608 (mid-score) and 0.546 (random) controls. (C–D) In TwoRooms, changing only the valid start raises future-position MAE from 13.2 to 89.0 px while probe MAE shifts only from 1.13 to 1.66 px.
+#+ATTR_HTML: :width 90%
+[[file:../images/blog_19_basinlens_pdf_fig3.png]]
+
+- *Held-Out Point Reproducibility*: On the 576-candidate point-validation protocol (16 disjoint seeds), 24 completely validated BASINLENS selections retain mean unpenalized CVaR *1.311* vs. *1.186* for the default reset (95.8% task-active).
+- *Radius-1 Neighborhood Persistence*: On the 3,510-candidate wide validation grid (Split B), fresh radius-1 neighborhoods around the eight top-score anchors average *1.252 CVaR*, more than doubling both mid-score controls (`0.608`, exact permutation $p = 7.77\times 10^{-5}$) and random controls (`0.546`, $p = 6.99\times 10^{-4}$), with Split A replicating the pattern (`0.997` vs. `0.653` and `0.648`).
+- *Readout Boundary & Downstream MPC Impact*:
+  - Holding PushT block at `(128, 256)` and goal at `(256, 256)` while changing only the valid agent start raises predicted final block–goal distance ratio from *0.941 to 1.110* across 64 paired seeds (worse in 98.4% of pairs).
+  - In deterministic TwoRooms, changing only the valid start jumps future-position MAE from *13.2 px to 89.0 px* (final target-distance gap `27.2 → 149.3 px`), whereas probe MAE on environment-encoded latents moves only from *1.13 px to 1.66 px*, ruling out readout error alone as the cause.
+  - In a seed-matched closed-loop MPC audit (16 proposal seeds, Table H.2), model-ranked MPC suffers *-0.080* environment progress on selected high-risk contexts compared to *+0.445* for environment-oracle-ranked MPC using identical proposals ($\Delta = +0.525$, 30/32 Oracle wins, $p = 1.23\times 10^{-7}$, 16 negative-to-positive sign reversals).
+- *Recurring Failure Modes*: Qualitative traces expose *temporal collapse / stalling* (TwoRooms and PushT repeatedly mapping later horizon steps back to an early static state while the real environment moves) and *topological wall-crossing failure* (92 visible no-cross cases among 900 prioritized valid DINO-WM Wall configurations where the environment crosses a doorway but the decoded forecast stays trapped behind the wall).
+
+** 4.3 Scope Boundary: When Does Typed Structure Actually Help?
+
+Cached ablations and cross-model studies transparently map out where typed expansion pays off—and where standard search stays competitive (Tables J.1–J.2 & K.1):
+
+| Model & Task | Budget / $N$ | Metric | Random | GP-UCB / UCB | BASINLENS / Structured | Takeaway |
+|--------------+--------------+--------+--------+--------------+------------------------+----------|
+| LeWM PushT 1D (single-factor) | 32 / cached | Top-2% Hit | ~42% | *87.5%* | 86.7% (BASINLENS) | Standard GP-UCB leads in 1D |
+| LeWM PushT 6D (combinatorial) | 32 / 431 | Top-5% Hit | 82.8% | 80.1% (CEM 81.1%) | *96.3%* (Beam) / *96.1%* (Interact.) | Pairwise features & beam dominate 6D |
+| DINO-WM PushT (common scout) | 32 / 512 | Best / Comp. Cov. | 2.712 / 0.984 | 2.863 / 3.195 | *2.908* / *4.898* (Frontier 4.914) | Replicated on independent 384 library |
+| JEPA-WM PointMaze | 16 / 480 | Composite Latent Risk | 4.935 | 4.042 | *5.113* (Structured) | Beats Random ($p=8.55\times 10^{-4}$) & UCB |
+| DIAMOND Atari (Breakout/Pong) | 16 / 128 | Best MSE ($\times 10^{-4}$) | 1.693 / *2.348* | *2.320* / 2.090 | 1.815 / 2.212 | Random/UCB lead on homogeneous prefixes |
+| IRIS Atari (Breakout/Pong) | 6 / 36 | Best MSE | 1.440 / 1.189 | *1.4401* / *1.206* | 1.440 / 1.000 | Typed advantage shrinks in tiny homogeneous spaces |
+
+* 5. Takeaways & Broader Significance
+
+Beyond introducing an effective gradient-free search algorithm, BASINLENS establishes an *auditable reporting standard for world-model failure discovery* (codified in Table N.1 across input specification, prediction interface, discovery protocol, selected record, held-out evidence, neighborhood evidence, and task consequence). By refusing to conflate prediction risk, search score, and downstream task outcome—and by candidly documenting where standard search matches or beats typed expansion—the paper sets a clear bar for safety testing of physical AI simulators: aggregate average error is no longer sufficient when executable, locally persistent failure basins lurk inside the legal input space.
+
+* 6. Paper Info & BibTeX
+
+- *Title*: Where World Models Break: Natural-Input Failure Discovery
+- *Authors*: Zhanpeng Shi†, Zi Liang†, Rong Feng, Shiqin Tang, Xuyang Chen, Hongzong Li*
+- *Venue*: ArXiv Preprint 2026 (arXiv:2608.22421)
+- *Paper*: [[https://arxiv.org/abs/2608.22421][ArXiv 2608.22421]]
+
+#+begin_src bibtex
+@article{shi2026basinlens,
+  title   = {Where World Models Break: Natural-Input Failure Discovery},
+  author  = {Shi, Zhanpeng and Liang, Zi and Feng, Rong and Tang, Shiqin and Chen, Xuyang and Li, Hongzong},
+  journal = {arXiv preprint arXiv:2608.22421},
+  year    = {2026}
+}
+#+end_src
+
+-----
+/Note: This walkthrough was generated and structured by AI (2026-12-03) strictly grounded in the original preprint./

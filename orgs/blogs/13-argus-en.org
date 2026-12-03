@@ -1,27 +1,133 @@
-#+title: Argus: Multi-Agent Ensemble for Full-Chain Security Vulnerability Detection
-#+author: Zi Liang
-#+date: 2026-05-27
-#+options: toc:nil
+#+title: Argus: Reorchestrating Static Analysis via a Multi-Agent Ensemble for Full-Chain Security Vulnerability Detection
+#+author: Zi Liang [AI-Generated Rewrite]
+#+date: 2026-12-03
+#+options: toc:t num:t ^:nil
 
-* Background: The "Island Problem" of Static Analysis Tools
+#+begin_quote
+*[AI-Generated Disclosure]* This article was written and expanded by AI based on the ArXiv 2026 paper /Argus: Reorchestrating Static Analysis via a Multi-Agent Ensemble for Full-Chain Security Vulnerability Detection/ (ArXiv:2604.06633) (generated on 2026-12-03). All formal definitions, system components, quantitative benchmarks, and case studies are grounded in the original publication; please consult the paper for authoritative details.
+#+end_quote
 
-Static analysis is a foundational technique in software security—analyzing source code without execution to discover vulnerabilities. But existing tools each have their strengths: some excel at memory errors, others at injection flaws, others at data-flow analysis. The problem? They do not talk to each other.
+* TL;DR
 
-What if we could orchestrate them?
+| Field | Details |
+|-------+---------|
+| Paper Title | Argus: Reorchestrating Static Analysis via a Multi-Agent Ensemble for Full-Chain Security Vulnerability Detection |
+| Framework | *Argus* (Agentic and Retrieval-Augmented Guarding System) + *$Re^3$* (Retrieval, Recursion, and Review) data-flow analysis |
+| Authors | Zi Liang*, Qipeng Xie*, Jun He†, Bohuan Xue, Weizheng Wang, Yuandao Cai, Fei Luo, Boxian Zhang, Haibo Hu†, Kaishun Wu (*Equal contribution, †Corresponding authors) |
+| Affiliations | The Hong Kong Polytechnic University, HKUST, SF Express, Great Bay University |
+| Status | *ArXiv Preprint 2026* |
+| Paper Link | [[https://arxiv.org/abs/2604.06633][ArXiv 2604.06633]] |
+| Chinese Version | [[file:13-argus-zh.org][中文版：Argus 多 Agent 全链路漏洞检测深度导读]] |
+| Research Map | [[file:00-summary-en.org][My Research Journey: Overview]] |
 
-* Argus: A Multi-Agent Ensemble
+* 1. Background & Motivation: Shifting from SAST-Centered to LLM-Centered Auditing
 
-Argus's core idea is to use a multi-agent ensemble to orchestrate multiple static analysis tools. Each agent specializes in one analysis technique, and they communicate through a coordinator—like a "security analysis team" where each member handles their area of expertise, but information is shared across the team.
+Modern software ecosystems face an escalating wave of security flaws, with more than 50,000 Common Vulnerabilities and Exposures (CVEs) disclosed in 2025 alone. Static Application Security Testing (SAST) tools—such as CodeQL, Meta Infer, and Snyk Code—rely on static taint analysis to trace untrusted inputs from *sources* to sensitive *sinks*. In large, actively maintained industrial repositories, however, both traditional SAST and first-generation LLM-assisted approaches hit three fundamental walls:
 
-This enables detection of vulnerabilities across full attack chains—from injection flaws to privilege escalation to data exfiltration, end to end.
+1. *Isolated Repository Silos & Supply-Chain Blind Spots*: Handcrafted symbolic rules lack coverage for novel, framework-specific vulnerabilities and typically analyze the target repository in isolation, ignoring risky sinks inherited through third-party dependency trees.
+2. *Stealthy Data-Flow Interruptions*: Advanced language features—such as Java reflection, multithreading, pointer aliasing, and heavy framework abstractions—routinely sever static taint paths in CodeQL, causing real vulnerabilities to go undetected.
+3. *Shallow Single-Pass LLM Integration*: Prior LLM+SAST pipelines (e.g., IRIS) treat the SAST engine as the backbone and drop in an LLM for single-pass sink classification, suffering from hallucinations, massive false positives, restricted reasoning depth, and poor real-world recall.
 
-* Practical Results
+To overcome these limitations, we propose *Argus (Agentic and Retrieval-Augmented Guarding System)*:
 
-On real-world software projects, Argus discovered more vulnerabilities than any single tool, with lower false-positive rates. The multi-agent advantage is especially pronounced for complex, cross-component, cross-stage vulnerability detection.
+#+begin_quote
+Rather than using LLMs merely as an auxiliary helper inside a rigid SAST pipeline, Argus reorchestrates static analysis into an *LLM-centered multi-agent workflow*—elevating specialized LLM agents to first-class citizens while coordinating dependency supply-chain intelligence, RAG, ReAct verification, and bidirectional CodeQL reasoning into a unified full-chain vulnerability discovery engine.
+#+end_quote
 
-* Paper Info
+* 2. Formalization & System Architecture
 
-- Title: Argus: Reorchestrating Static Analysis via a Multi-Agent Ensemble for Full-Chain Security Vulnerability Detection
-- Authors: Zi Liang, Qipeng Xie, Jun He, Bohuan Xue, Weizheng Wang, Yuandao Cai, Fei Luo, Boxian Zhang, Haibo Hu, Kaishun Wu
-- Status: Preprint 2026
-- Paper: https://arxiv.org/abs/2604.06633
+** 2.1 Taint Data Flow & Vulnerability Detection Formulation
+
+Given a codebase $S = \{S_i\}_{i=1,\dots,N_S}$ with content nodes $V_S$ (variables, arrays, map entries, object fields) and access paths $E_S$, a data flow from a source to a sink is a contiguous chain of logical edge triples:
+
+$$F_S^{(v_i^1, v_k^n)} = \left\langle (v_i^1, e_j^1, v_k^1)_1, \dots, (v_i^n, e_j^n, v_k^n)_n \right\rangle, \qquad v_k^{m-1} = v_i^m \;\; (m=2,\dots,n)$$
+
+Given unauthorized input sources $V_{so}$ and dangerous sinks $V_{si}$, vulnerability detection aims to construct $(V_{so}, V_{si})$ and recover all reachable, unsanitized taint paths:
+
+$$F_S^{\text{vul}} = \left\{ F_S^{(v_{so}, v_{si})} \;\middle|\; v_{so} \in V_{so},\; v_{si} \in V_{si} \right\}$$
+
+** 2.2 The Argus Multi-Agent Workflow
+
+#+CAPTION: Overall workflow of the Argus framework (Paper Figure 2, illustrated with actual execution outputs on PublicCMS). Argus couples dependency parsing, RAG-based CVE retrieval, ReAct PoC generation/verification, CodeQL rule generation, and $Re^3$ bidirectional flow scanning and review to deliver auditable vulnerability reports.
+#+ATTR_HTML: :width 92%
+[[file:../images/blog_13_argus_pdf_fig2.png]]
+
+Argus decomposes end-to-end static security auditing into two tightly coupled engines:
+
+** 2.3 Engine 1: RAG-Enhanced Full Supply-Chain Sink Scanning
+
+1. *Dependency Parsing*: Parses project build manifests (e.g., Java `pom.xml`) to inventory active third-party dependencies, versions, and concrete call sites across the codebase.
+2. *Dual-Source Parallel RAG Retrieval*:
+   - *Authoritative Sources*: Queries NVD, OSV, GitHub Security Advisories (GHSA), and Snyk in parallel to build structured vulnerability profiles (descriptions, severities, affected versions, CVE IDs).
+   - *Community Sources*: Hierarchically mines vulnerability-related issues from both primary dependency repositories and their forks, scoring items with three quantitative criteria: *relevance score $\alpha_r$* (initialized at 0.5, +0.4 for speculative early-warning cues like "potential"/"early", +0.1 for explicit security terms, -0.1 if already assigned a CVE), *credibility score* $\alpha_c = 0.3 + \min(N_c \times 0.05, 0.3)$ (where $N_c$ is the issue comment count), and *content quality score $\alpha_q$*.
+3. *ReAct PoC Generation & Exploitability Verification*: A dedicated PoC Agent follows the ReAct loop to reason about root causes, vulnerable code idioms, and attack scenarios, synthesizing verifiable proof-of-concept snippets alongside secure patches. Verified PoCs both ground sink precision and provide high-signal context for downstream zero-day discovery.
+
+#+CAPTION: Structured vulnerability summary produced by the Argus RAG agent (Paper Figure 3). For dependency `org.apache.poi:poi-ooxml`, the agent ties `CVE-2025-31672` to an 8/8 quality check, targeted usage queries, and ranked security documents to pinpoint candidate sinks.
+#+ATTR_HTML: :width 78%
+[[file:../images/blog_13_argus_pdf_fig3.png]]
+
+** 2.4 Engine 2: $Re^3$ (Retrieval, Recursion, and Review) Data-Flow Analysis
+
+To resolve stealthy taint interruptions in CodeQL, Argus introduces *$Re^3$*:
+1. *Retrieval*: Invoke CodeQL forward taint analysis toward each candidate sink; directly reachable flows proceed to Review, while unreachable sinks escalate to Recursion.
+2. *Recursion (Backward–Forward Bridging)*: Starting from each unreachable sink, Argus iteratively traces upstream callers backward to build a call tree whose leaves represent uppermost callers. Treating these leaves as *surrogate sinks*, Argus runs forward CodeQL taint scanning from sources to the surrogate leaves and stitches the forward flows to the backward call paths—bridging static analysis gaps caused by reflection or framework indirection.
+3. *Review*: A dedicated Flow Review Agent audits every candidate chain in three stages: (i) *End-to-End Reachability Analysis* (checking `if/else`, `switch`, `try/catch`, and validation guards), (ii) *Hop-by-Hop Analysis* (inspecting every taint transition for sanitization, encoding, or type casting that neutralizes exploitation), and (iii) *Document Export* (producing a hop-by-hop vulnerability dossier for human verification).
+
+* 3. Industrial-Scale Evaluation & Quantitative Results
+
+Argus is evaluated on *seven large, actively maintained open-source Java codebases*—each exceeding 120k lines of code and totaling *over 2.5 million LoC* (up to 44.9k GitHub stars)—against standard *CodeQL* and *IRIS* (ICLR 2025, the state-of-the-art LLM-assisted Java SAST system). Experiments run entirely on CPU servers (512 GB RAM, zero local GPUs) using `Claude-3.5-Sonnet` and `Claude-4.5-Sonnet` backends.
+
+** 3.1 End-to-End Detection & Token Efficiency (Tables 1–3)
+
+| Repository | LoC / Stars | CodeQL (#Vuln.) | IRIS (#Sinks / #Vuln.) | IRIS Tokens | *Argus (#Sinks / #Vuln.)* | *Argus Tokens* |
+|------------+-------------+-----------------+------------------------+-------------+---------------------------+----------------|
+| PublicCMS | 335k / 2.1k★ | 0 | 5,840 / 0 | 35,500 | *8 / 6* | 194,538 |
+| JeecgBoot | 642k / 44.9k★ | 0 | 8,350 / 0 | 42,400 | *9 / 3* | 254,392 |
+| Ruoyi | 124k / 7.9k★ | 0 | 980 / 0 | 22,300 | *3 / 3* | 32,836 |
+| JSPWiki | 161k / 111★ | 0 | 1,828 / 1 | 24,638 | *7 / 5* | 67,605 |
+| DataGear | 190k / 1.6k★ | 0 | 237 / 0 | 20,300 | *11 / 3* | 9,301 |
+| Yudao-Cloud | 230k / 18.4k★ | 0 | 2,184 / 0 | 25,600 | *9 / 1* | 85,661 |
+| KeyCloak | 841k / 32.0k★ | 0 | 13,962 / 0 | 57,641 | *19 / 2* | 442,095 |
+| *Total* | *2,523k LoC* | *0* | *33,381 / 1* | 228,379 | *66 / 23* | 1,086,428 |
+
+Three key findings stand out:
+1. *Breakthrough Real-World Recall & Zero-Day CVEs*: Because these industrial repositories are actively patched, stock CodeQL reports *0 vulnerabilities* across all seven projects, and IRIS flags *33,381 noisy sinks* yet detects only *1 vulnerability* (in JSPWiki). Argus focuses sharply on just *66 high-signal sinks* and uncovers *23 verified vulnerabilities* consistently across both Claude-3.5-Sonnet and Claude-4.5-Sonnet—including multiple critical *zero-day vulnerabilities officially assigned CVE numbers*.
+2. *Practical Cost for Industrial Deployment*: For a typical multi-ten-thousand-LoC repository, Argus finishes end-to-end analysis in an average of *0.44 hours* at an average API cost of *\$2.54* (on 190k-LoC DataGear, Argus uses just 9,301 tokens—less than half of IRIS's 20,300—to discover 3 vulnerabilities).
+3. *High Leverage of RAG-Discovered Sinks (Table 4)*: Ablation tracking which sinks yield confirmed vulnerabilities shows disproportionate payoff from community RAG intelligence—for instance, a single RAG-discovered sink in DataGear yields *3 confirmed vulnerabilities*, and a single RAG sink in PublicCMS yields an additional confirmed vulnerability.
+
+* 4. Deep Case Studies: Why Argus Uncovers Hidden Zero-Days
+
+** 4.1 Case Study I (DataGear): "Recycling" Patched CVEs into Fresh Zero-Day Paths
+
+#+CAPTION: Vulnerable data flows uncovered by Argus in DataGear (Paper Figure 5). Starting from patched `CVE-2024-37759` at sink `evaluateVariableExpression(...)`, Argus confirms the original flow via `view(...)` is sanitized, yet $Re^3$ uncovers two previously unknown, unsanitized exploitable paths via `edit(...)` (New Flow A) and `delete(...)` (New Flow B) that reuse the same downstream access chain.
+#+ATTR_HTML: :width 70%
+[[file:../images/blog_13_argus_pdf_fig5.png]]
+
+In DataGear, the RAG agent retrieved historical vulnerability `CVE-2024-37759`, pointing to sink `evaluateVariableExpression`. Although developers had sanitized the originally reported entry point (`DataController.view(...)`), Argus's $Re^3$ analysis traversed the shared persistence layer (`buildUniqueRecordCondition` and `mapToSqlParamValue`) and uncovered *two unpatched, exploitable variant paths* entering through `edit(...)` and `delete(...)`. Even patched CVEs therefore act as potent high-value seeds for uncovering incomplete manual fixes.
+
+** 4.2 Case Study II (PublicCMS): Turning Imperfect Sink Guesses into True Zero-Day Seeds
+
+On PublicCMS, RAG linked dependency `org.apache.poi:poi-ooxml` to `CVE-2025-31672`, and the PoC agent initially hypothesized `DocumentBuilderFactory.newInstance` as a sink. Because it was not the exact exploitable sink, standard forward CodeQL queries failed to connect any source to it. However, during $Re^3$'s *Recursion* phase, backward call-tree traversal walked upward from `newInstance` and promoted its upstream caller `DocToHtmlUtils.excelToHtml` as a surrogate sink—immediately exposing the true reachable vulnerability chain. Even imperfect initial LLM sink hypotheses thus serve as productive search seeds under $Re^3$.
+
+* 5. Limitations & Future Directions
+
+Argus currently relies solely on static taint analysis without dynamic verification such as fuzzing. Integrating Argus's full-chain static candidates with targeted fuzzing harnesses—and fine-tuning the multi-agent ensemble via reinforcement learning rewarded by sink discovery accuracy and data-flow completeness—represent compelling next steps.
+
+* 6. Paper Info & BibTeX
+
+- *Title*: Argus: Reorchestrating Static Analysis via a Multi-Agent Ensemble for Full-Chain Security Vulnerability Detection
+- *Authors*: Zi Liang*, Qipeng Xie*, Jun He†, Bohuan Xue, Weizheng Wang, Yuandao Cai, Fei Luo, Boxian Zhang, Haibo Hu†, Kaishun Wu
+- *Status*: ArXiv Preprint 2026
+- *Paper*: [[https://arxiv.org/abs/2604.06633][ArXiv 2604.06633]]
+
+#+begin_src bibtex
+@article{liang2026argus,
+  title   = {Argus: Reorchestrating Static Analysis via a Multi-Agent Ensemble for Full-Chain Security Vulnerability Detection},
+  author  = {Liang, Zi and Xie, Qipeng and He, Jun and Xue, Bohuan and Wang, Weizheng and Cai, Yuandao and Luo, Fei and Zhang, Boxian and Hu, Haibo and Wu, Kaishun},
+  journal = {arXiv preprint arXiv:2604.06633},
+  year    = {2026}
+}
+#+end_src
+
+-----
+/Note: This walkthrough was generated and expanded by AI (2026-12-03) strictly based on the original paper./

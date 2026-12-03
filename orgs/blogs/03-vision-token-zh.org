@@ -1,29 +1,154 @@
-#+title: Vision Token的信息瓶颈：一个Token到底能装多少信息？
-#+author: Zi Liang (团长)
-#+date: 2026-05-27
-#+options: toc:nil
+#+title: Vision Token 的信息瓶颈：多模态大模型识别极限的概率缩放定律
+#+author: Zi Liang (团长) [AI-Generated Rewrite]
+#+date: 2026-12-03
+#+options: toc:t num:t ^:nil
 
-* 背景：Vision Token是怎么来的？
+#+begin_quote
+*【AI 生成声明 / AI-Generated Notice】* 本文由 AI 基于 ArXiv 2026 预印本论文 /How Much Information Can a Vision Token Hold? A Scaling Law for Recognition Limits in VLMs/（[[https://arxiv.org/abs/2602.02539][arXiv:2602.02539]]）原文与官方开源仓库 [[https://github.com/sxzhuang/Scaling-Law-for-Vision-Token][sxzhuang/Scaling-Law-for-Vision-Token]] 深度整理、改写与配图（生成日期：2026-12-03）。文中公式、拟合参数与实验数据均核对自原始论文；如有表述偏差，请以原始论文为准。
+#+end_quote
 
-在VLM（视觉语言模型）里，一张图片先被切成若干个patch，每个patch再被映射成一个vision token。这个token就是模型"看"图像的窗口。
+* 核心速览（TL;DR）
 
-但你有没有想过：一个token到底能装多少信息？如果你的图像分辨率越来越高、任务越来越复杂，你需要多少个token才够用？之前没有人定量回答过这个问题。
+| 项目 | 内容 |
+|------+------|
+| 论文标题 | How Much Information Can a Vision Token Hold? A Scaling Law for Recognition Limits in VLMs |
+| 核心发现 | 视觉 Token 文本重建呈现*三阶段相变*（稳定区 → 不稳定区 → 崩塌区“硬墙”），并服从统一的*潜难度概率缩放定律* |
+| 作者 | Shuxin Zhuang*, Zi Liang*, Runsheng Yu, Hongzong Li†, Rong Feng, Shiqin Tang, Youzhi Zhang |
+| 发表状态 | *ArXiv Preprint 2026*（2026 年 1 月公开） |
+| 论文链接 | [[https://arxiv.org/abs/2602.02539][arXiv:2602.02539]] |
+| 开源代码 | [[https://github.com/sxzhuang/Scaling-Law-for-Vision-Token][github.com/sxzhuang/Scaling-Law-for-Vision-Token]] |
+| 英文版本 | [[file:03-vision-token-en.org][How Much Information Can a Vision Token Hold? A Scaling Law for VLM Recognition Limits]] |
+| 返回总览 | [[file:00-summary-zh.org][我的研究之旅：总览导航]] |
 
-* 我们的发现
+* 一、研究背景：当 Vision Token 成为长文本压缩信道，它的容量上限在哪里？
 
-和树鑫（Shuxin Zhuang）合作，我们发现vision token的信息量遵循一个scaling law——它和图像分辨率、patch大小、以及任务复杂度之间存在定量的幂律关系。
+随着大语言模型（LLM）对超长上下文的需求爆发，自注意力机制的平方复杂度成为核心算力瓶颈。近年来，以 *DeepSeek-OCR* 和 *Glyph* 为代表的*视觉光学压缩（Optical Context Compression）*范式异军突起：与其用纯文本压缩（如 C3）丢弃表格对齐、层级缩进等二维结构语义，不如把长文本渲染成图像，再通过视觉编码器压缩为紧凑的连续 *Vision Token* 喂给 LLM 解码。
 
-具体来说：
-- 分辨率越高，每个token承载的信息量越大（但增速递减）
-- patch越小（即token越多），总信息量越大
-- 任务越复杂（比如需要细粒度识别），对token信息量的要求越高
+然而，这种范式在底层信息论上与传统离散词元化（如 BPE）存在本质差异：*离散文本分词是无损编解码，而视觉编码器是一个容量有限的有损压缩信道（Lossy Compression Channel）*。减少 Vision Token 数量虽然能大幅降低自注意力开销，却会迫使每个 Vision Token 塞入越来越稠密的语义载荷。现有文档评测大多只报告若干离散压缩比下的端到端精度，始终无法区分识别失败究竟源于渲染不清还是信道容量的物理极限。
 
-* 实践意义
+由此，这篇工作直击最核心的定量问题：
 
-这个scaling law对VLM的设计有直接的指导意义。比如你想让模型识别图像中的小物体——我们的公式可以告诉你，在给定的patch size下，需要多少分辨率才能让每个token装下足够的判别信息。不用瞎试了。
+#+begin_quote
+在固定的 Vision Token 预算下，一张图像究竟最多能可靠承载多少信息？当信息量持续增长时，多模态大模型（VLM）的识别性能是平滑下降，还是会遭遇某种普适的相变与容量极限？
+#+end_quote
 
-* 论文信息
+* 二、受控压力测试设计：剥离语言先验，直探视觉信道上限
 
-- 标题: How Much Information Can a Vision Token Hold? A Scaling Law for Recognition Limits in VLMs
-- 作者: Shuxin Zhuang, Zi Liang, Runsheng Yu, Hongzong Li, Rong Feng, Shiqin Tang, Youzhi Zhang
-- 状态: Preprint 2026
+为了精确测量视觉 Token 的真实信息容量而非 LLM 的“脑补能力”，论文构建了一套高度受控的压力测试平台（Section 3）：
+
+1. *纯文本图像测试床*：相比充满留白与几何冗余的图表，高密度纯文本代表了单张图像的最高信息密度，且能用精确字符数（包含空格与标点）作为可控自变量，并以归一化 Levenshtein *编辑距离（Edit Distance, ED）*定量衡量重建失真。
+2. *六大语义领域 + 分块洗牌（Block-wise Shuffling）*：从 Project Gutenberg 与 CALI 收集六类风格迥异的语料——小说（/Pride and Prejudice/）、法律（/Postconviction Remedies/）、经济学（/The Wealth of Nations/）、医学（/Anomalies and Curiosities of Medicine/）、新闻（/Daily Stories of Pennsylvania/）与书信。关键创新在于*分块洗牌*：将原文切分为离散文本块后随机重采样拼接，彻底打断上下文语义连贯性，迫使 VLM 无法依赖语言模型先验“猜词”，只能纯靠视觉信道解码。
+3. *动态排布与多架构验证*：通过迭代换行算法将生成图像宽高比严格控制在 $[0.9, 1.1]$（DejaVuSans 字体）。主实验选用 *DeepSeek-OCR*（DeepEncoder 串联 SAM 局部窗口注意力与 CLIP 全局注意力下采样），通过调节输入分辨率 $R \in \{512, 640, 1024, 1280\}$ 精确锁定 Vision Token 预算；同时扩展到瓦片高分架构 *InternVL3.5-8B*（固定 $896\times 896$ 对应约 1,280 tokens）与原生动态分辨率架构 *Qwen2.5-VL-8B*（NaViT，固定 $560\times 560$ 对应约 324 tokens）检验跨架构普适性。
+
+* 三、核心实证发现：三阶段相变与两种截然不同的失效机制
+
+** 3.1 领域无关的三阶段相变与“硬墙（Hard Wall）”
+
+将编辑距离（ED）对文本长度（Text Length, TL）作图，实验呈现出极具冲击力的非单调结构（Figure 2）：
+
+#+CAPTION: DeepSeek-OCR 在四种分辨率（R ∈ {512, 640, 1024, 1280}）与六大语义领域下的编辑距离（ED）随文本长度（TL）变化散点图（论文 Figure 2）。不同领域的曲线高度重合，且均呈现稳定区（绿）、不稳定区（黄）与越过“硬墙”后的崩塌区（灰）三相转变。
+#+ATTR_HTML: :width 88%
+[[file:../images/blog_03_vision_token_pdf_fig2.png]]
+
+图 2 清晰揭示了两条关键规律：
+- *高度语义领域无关*：法律、医学、小说、经济学等六类文本的误差轨迹几乎完全重叠，证实分块洗牌成功剥离了语言先验干扰。
+- *三阶段相变而非线性退化*：
+  1. *稳定区（Stable Phase）*：短文本区间内，ED 稳定维持在接近于 0 的近乎无损水平。
+  2. *不稳定区（Zone I: Instability Phase）*：平均 ED 开始抬升且方差剧烈震荡——相同字符数的两张图，一张几乎完美识别，另一张可能出现严重错乱。更惊人的是，*不稳定区的相对宽度在所有分辨率下几乎恒定，跨越约 $2.2\times$ 的文本长度范围*。
+  3. *崩塌区（Zone II: Collapse Phase）*：一旦文本长度跨过临界边界——论文称之为*“硬墙（Hard Wall）”*——ED 断崖式飙升至 `0.6` 以上，模型彻底丧失内容重建能力。提高分辨率会拉长稳定区并把硬墙整体右移。
+
+** 3.2 机制解剖一：Zone I 源于 ViT 网格对齐敏感性（可逆！）
+
+为什么相同长度的文本在 Zone I 里有的完美、有的惨败？作者提出假设：这源于 Vision Transformer 固定网格分块（Patch Partitioning）固有的*空间对齐敏感性（Spatial Alignment Sensitivity）*——当文字恰好被 patch 边界腰斩，在低负载下模型还能靠冗余拼回，但在高负载下跨 patch 碎片化便会触发解码崩溃。
+
+为此，论文设计了极具巧思的*像素平移扰动实验（Pixel-Shift Perturbation）*：将原图缩放至 $R - 16$（16 为 DeepSeek-OCR 的 ViT patch 尺寸），放入 $R\times R$ 画布后，以 2 像素为步长把起始坐标 $(x, y)$ 从 $(0, 0)$ 遍历平移到 $(16, 16)$，完整覆盖一个 patch 周期，并记录每个样本在所有平移中取得的最小 ED（Min-ED）。
+
+#+CAPTION: 像素平移扰动实验结果（论文 Figure 3，R=640 与 R=1024）。绿色方块为原始高误差样本，红色三角为仅通过像素平移后取得的最小 ED，黑色竖直虚线为划分 Zone I 与 Zone II 的硬墙。Zone I 误差几乎全部可逆（Min-ED 跌回 <0.05），而 Zone II 误差无论怎么平移都无法挽回。
+#+ATTR_HTML: :width 88%
+[[file:../images/blog_03_vision_token_pdf_fig3.png]]
+
+结果泾渭分明（Figure 3）：
+- *在 Zone I 内*，几乎所有原本高误差的样本，仅仅微调几个像素的位置，其最小 ED 便骤降至近乎零（`< 0.05`）！这证明 Zone I 的失效是*可逆的*——信息并未丢失，只是因为字符边界与 patch 网格错位而变得“不可读”。
+- *在 Zone II 内*，无论怎样遍历像素偏移，错误依然顽固维持在高位，说明硬墙之后是彻底不可逆的崩塌。
+
+** 3.3 机制解剖二：Zone II 是“看不清”还是“装不下”？
+
+对于 Zone II 的不可逆崩塌，存在两种竞争假说：*假说 A（视觉清晰度极限）*认为文本太长导致缩放后字体过小、像素糊掉；*假说 B（信息容量极限）*认为字本身依然清晰可辨，只是固定数量的 Vision Token 实在“装不下”这么多字符。
+
+作者设计了漂亮的*视觉密度对齐实验（Visual Density Alignment，Section 4.3 & Figure 4）*：在 Novels 上分别抽取 150 条稳定区样本（TL $< 5,000$）与 150 条崩塌区样本（TL $> 15,000$），把两组图像全部粘贴到同一张巨大的 $3584 \times 3584$ 空白画布上，再统一缩放至 $R = 1024$ 或 $1280$。这样一来，两组样本里*每个字符占据的物理像素大小与清晰度完全一模一样*。
+
+实验结果一锤定音：即便字符大小被拉平到完全一致，稳定组依然保持良好识别，而崩塌组继续惨烈崩塌！这彻底否定了“字体太小看不清”的清晰度假说，直接实证了 Zone II 源于*Vision Token 自身的信息容量极限*。
+
+* 四、普适概率缩放定律：用“潜难度 $Z$”统一分辨率、排版与负载
+
+在 Novels 上穷举 4 种分辨率 × 48 种排版配置（字体大小 20/28/36 px、行距 0/6/24/42 px、字距 -1/0/7 px，共 *192 组配置*，并留出 `Font 28, Line Spacing 6, Char Spacing 0` 作为完全未见的泛化验证集）后，论文将驱动识别极限的三大要素提炼为两个物理量，并建立起一套简洁的*概率缩放定律*（Section 5）：
+
+** 4.1 两个物理控制量与潜难度（Latent Difficulty）
+
+1. *平均 Vision Token 负载（Average Vision Token Load, $G$）*：衡量每个 Vision Token 平均需要编码多少字符信息，
+   $$G = \frac{N_{\text{char}}}{N_{\text{token}}}$$
+2. *视觉密度（Visual Density, $V$）*：衡量单个高度为 $S$ 的 ViT patch 内平均挤进了多少行文字。设单字符宽高为 $w_f, h_f$，字距与行距为 $c_s, l_s$，图像宽高比为 $k$，缩放至分辨率 $R$ 后有：
+   $$V = \frac{S}{r_{\text{height}} \cdot (h_f + l_s)} = \frac{S}{R}\sqrt{\frac{N_{\text{char}}(w_f + c_s)}{k(h_f + l_s)}}$$
+
+由此，论文将 $V$ 与 $G$ 对数线性组合为统一的*潜难度（Latent Difficulty, $Z$）*，并采用二元潜变量 $z \in \{0, 1\}$（稳定机制 vs. 崩塌机制）的双 Beta 混合模型刻画编辑距离分布 $D$：
+
+$$Z = w_0 + a \log V + \alpha \log G$$
+
+$$p[D \mid Z] = \left(1 - \pi(Z)\right) \cdot p_0(D) + \pi(Z) \cdot p_1(D), \quad \pi(Z) = \sigma(Z), \quad D \mid (z=k) \sim \text{Beta}(\alpha_k, \beta_k)$$
+
+期望编辑距离随之具有解析形式：
+
+$$\mathbb{E}[D \mid Z] = \left(1 - \pi(Z)\right)\mu_0 + \pi(Z)\mu_1$$
+
+利用 EM 算法（E 步计算崩塌后验 $r_i$，M 步结合加权逻辑回归与加权 MLE）拟合时，作者强制所有分辨率*共享物理指数 $a, \alpha$ 与 Beta 形状参数*，仅允许截距项 $w_0^{(R)}$ 随分辨率变化。
+
+** 4.2 拟合参数与核心定量定律（Table 1 & Figure 5）
+
+| 共享普适参数 | 拟合值 | 分辨率相关截距 $w_0^{(R)}$ | 拟合值 |
+|--------------+--------+----------------------------+--------|
+| 视觉密度指数 $a$ | *2.91* | $w_0^{(512)}$ | -45.57 |
+| Token 负载指数 $\alpha$ | *5.53* | $w_0^{(640)}$ | -46.14 |
+| 稳定分布 $\text{Beta}(\alpha_0, \beta_0)$ | $\alpha_0 = 0.43,\; \beta_0 = 13.87$（$\mu_0 = 0.03$） | $w_0^{(1024)}$ | -46.23 |
+| 崩塌分布 $\text{Beta}(\alpha_1, \beta_1)$ | $\alpha_1 = 13.27,\; \beta_1 = 3.59$（$\mu_1 = 0.79$） | $w_0^{(1280)}$ | -42.99 |
+
+基于拟合结果，论文定义出精确的相变边界：*稳定区* $\mathbb{E}[D] < 0.1$（$Z < -2.3$）、*不稳定区* $0.1 \le \mathbb{E}[D] \le 0.7$（$-2.3 \le Z \le 2.0$）、*崩塌区* $\mathbb{E}[D] > 0.7$（$Z > 2.0$），并反推出任意分辨率下的临界文本长度闭式公式：
+
+$$N_{\text{boundary}}^{(R)} = N_{\text{token}}^{(R)} \cdot \exp\!\left( \frac{Z^* - w_0^{(R)} - a \log V}{\alpha} \right)$$
+
+#+CAPTION: 四种分辨率下的数据点投影至潜难度空间 Z 后的性能曲线对齐图（论文 Figure 5）。原本分散在不同文本长度刻度上的曲线在 Z 空间中严丝合缝地坍缩为同一条 S 形规律，验证了缩放定律的普适性。
+#+ATTR_HTML: :width 75%
+[[file:../images/blog_03_vision_token_fig5_scaling.png]]
+
+从这一简洁公式中直接诞生了两条极具工程价值的定量定律：
+1. *分辨率无关的普适过渡宽度*：崩塌阈值与稳定阈值之比满足 $N_{\text{collapse}} / N_{\text{stable}} = \exp(4.3 / \alpha) \approx 2.2$——无论分辨率是 512 还是 1280，不稳定区永远精确跨越约 *2.2 倍*的文本长度区间。
+2. *单 Token 负载权重几乎是局部密度的两倍*：负载指数 $\alpha = 5.53$ 是视觉密度指数 $a = 2.91$ 的 *1.9 倍*，说明在预测模型何时崩塌时，“每个 Vision Token 背负的总字符负载 $G$”远比“局部排版有多挤 $V$”更具决定性。
+
+** 4.3 跨 VLM 架构的零重新拟合迁移（InternVL3.5-8B & Qwen2.5-VL-8B）
+
+更令人信服的是，作者*完全冻结在 DeepSeek-OCR 上学到的指数 $a = 2.91$ 和 $\alpha = 5.53$ 以及 Beta 参数*，仅重新估计偏置项 $w_0$，便直接迁移到了完全不同架构和训练数据的 *InternVL3.5-8B*（瓦片高分）与 *Qwen2.5-VL-8B*（NaViT 动态分辨率）。在固定分辨率测试下，预测拐点与两大模型的真实相变位置高度吻合；而在 Qwen2.5-VL-8B 原生动态分辨率模式下，由于 Vision Token 数随图幅同步增长，平均负载 $G$ 保持平稳，公式也自然解释了为何其 ED 未随图像放大而骤升。
+
+* 五、工程启示与研究局限
+
+1. *揭示标准 ViT 的结构短板*：Zone I 的像素平移可逆性表明，ViT 死板的固定网格切分缺乏 CNN 的平移不变性或滑动窗口弹性，导致大量本可恢复的视觉信息因对齐错位而失效，为未来抗平移敏感的视觉编码器指明了改进方向。
+2. *赋能“压缩感知（Compression-Aware）”的自适应推理*：借助潜难度公式 $Z$，系统无需执行昂贵的前向推理，即可在预处理阶段依据文档字数与排版密度算出刚好落入稳定区的最小 Token 预算——简单文档大胆高倍压缩，高密文档动态升维或切片，实现真正的“内容感知计算”。
+3. *诚实的边界与后续方向*：作者也在 Limitations 中明确指出，当前测试主要基于英语语料与 ViT 类视觉词元器；对于单字信息密度更高的中文、日文等表意文字，硬墙位置与缩放参数仍需进一步标定，而如何从架构层面消除网格对齐敏感性也是值得深挖的下一站。
+
+* 六、论文信息与引用
+
+- *标题*：How Much Information Can a Vision Token Hold? A Scaling Law for Recognition Limits in VLMs
+- *作者*：Shuxin Zhuang*, Zi Liang*, Runsheng Yu, Hongzong Li†, Rong Feng, Shiqin Tang, Youzhi Zhang
+- *状态*：ArXiv Preprint 2026（arXiv:2602.02539）
+- *论文*：[[https://arxiv.org/abs/2602.02539][https://arxiv.org/abs/2602.02539]]
+- *代码*：[[https://github.com/sxzhuang/Scaling-Law-for-Vision-Token][https://github.com/sxzhuang/Scaling-Law-for-Vision-Token]]
+
+#+begin_src bibtex
+@article{zhuang2026visiontoken,
+  title   = {How Much Information Can a Vision Token Hold? A Scaling Law for Recognition Limits in VLMs},
+  author  = {Zhuang, Shuxin and Liang, Zi and Yu, Runsheng and Li, Hongzong and Feng, Rong and Tang, Shiqin and Zhang, Youzhi},
+  journal = {arXiv preprint arXiv:2602.02539},
+  year    = {2026}
+}
+#+end_src
+
+-----
+/注：本文由 AI 辅助生成与深度扩写（2026-12-03），内容严格基于原论文与开源仓库整理。/

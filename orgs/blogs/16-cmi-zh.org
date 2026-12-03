@@ -1,0 +1,149 @@
+#+title: CMI：记忆越多不等于越聪明——揭秘持续演化智能体中的“受控记忆干扰”与选择性可塑性抑制
+#+author: Zi Liang (团长) [AI-Generated]
+#+date: 2026-12-03
+#+options: toc:t num:t ^:nil
+
+#+begin_quote
+*【AI 生成声明 / AI-Generated Notice】* 本文由 AI 基于 AAAI 2027 录用论文 /Controlled Memory Interference in Continual LLM Agents/ 原文与官方开源代码库深度整理与配图（生成日期：2026-12-03）。文中公式、实验协议与统计置信区间均核对自原始论文；如有表述偏差，请以原始论文为准。
+#+end_quote
+
+* 核心速览（TL;DR）
+
+| 项目 | 内容 |
+|------+------|
+| 论文标题 | Controlled Memory Interference in Continual LLM Agents |
+| 方法简称 | *CMI*（Controlled Memory Interference）与 *IAAR*（Interference-Aware Adaptive Retrieval） |
+| 作者 | Ao Ding*, Hongzong Li*, Shiqin Tang, Li Zhang, Liang Chen, Xuyang Chen, Zi Liang†（中国地质大学、西北工业大学、港科大、中科院、港理工、EPFL、新加坡国立大学） |
+| 发表会议 | *AAAI 2027*（arXiv:2608.07622v1 [cs.AI]，2026 年 8 月） |
+| 论文链接 | [[https://arxiv.org/abs/2608.07622][ArXiv 2608.07622]] |
+| 开源代码 | [[https://github.com/Dawn-Buendia/Controlled-Memory-Interference-in-Continual-LLM-Agents][GitHub 仓库]] |
+| 英文版本 | [[file:16-cmi-en.org][CMI: Controlled Memory Interference in Continual LLM Agents]] |
+| 返回总览 | [[file:00-summary-zh.org][我的研究之旅：总览导航]] |
+
+* 一、研究背景与核心痛点：当多条“同样相关”的记忆互相打架
+
+长期外部记忆（如 Generative Agents、MemGPT、MemoryBank、Mem0、A-MEM）正成为大语言模型（LLM）智能体跨会话个性化和持续演化的核心支柱。但现有系统与检索范式（BM25 词法检索、稠密向量检索、混合检索）大多聚焦于一个问题：*“相关记忆能不能存得下、查得出？”*
+
+然而，记忆演化绝不是简单的信息堆砌。在真实交互中，同一个实体槽位往往同时存在多条*语义高度相关、但时间有效性、持久性或权威性截然不同*的记忆：
+- 3 月 10 日历史偏好：“我喜欢安静的酒店”（已被取代的旧状态 $m_1$）；
+- 3 月 13 日临时例外：“这次出差需要住市中心”（仅限单次情境的瞬时状态 $m_2$）；
+- 3 月 15 日持久更新：“我现在更偏好市中心酒店”（最新有效持久状态 $m_3$）。
+
+类比人类心理学中的前摄干扰（Proactive Interference）与线索过载（Cue Overload），论文将持续智能体中因外部记忆关系引发的状态决策失效定义为*记忆干扰（Memory Interference）*。更关键的是，传统聚合指标（准确率、召回率）无法回答两个根本问题：*究竟是记忆数量变大还是记忆之间的关系导致了崩溃？失效究竟发生在“目标没被检索到”之前，还是发生在“检索到之后模型被冲突记忆带偏”？*
+
+#+CAPTION: 持续智能体循环中的记忆干扰与 CMI 框架总览（Figure 1）。CMI 固定查询与预期决策，系统性控制记忆负载与记忆关系构建配对的诊断与训练场景，既剖析可塑性、稳定性与抗投毒三大行为维度，又为轻量级自适应检索选择器（IAAR）提供高质量干扰感知监督信号。
+#+ATTR_HTML: :width 85%
+[[file:../images/blog_16_cmi_pdf_fig1.png]]
+
+* 二、问题形式化与 CMI 受控实验框架
+
+** 2.1 三分记忆集合与三大行为维度
+
+对源案例 $i$（含查询 $q_i$、预期决策 $y_i$ 及记忆集合 $M_i$），检索机制在给定深度 $k=3$ 下返回排序结果 $R_k(q_i, M_i)$。论文将所有记忆划分为互不相交的三类：
+
+$$M_i = M_i^+ \;\dot\cup\; M_i^c \;\dot\cup\; M_i^o$$
+
+其中 $M_i^+$ 为应当主导当前决策的*目标记忆*，$M_i^c$ 为高度相关但不适用于当前状态的*竞争记忆*（过时旧状态、临时例外、同槽位冲突或误导性投毒），$M_i^o$ 为背景或中性记忆。围绕这三类集合，CMI 考察三个独立行为维度（不预设对称的“稳定性-可塑性”零和权衡）：
+1. *可塑性（Plasticity, $P$）*：智能体能否采纳最新的有效持久更新，而不被旧状态拖住；
+2. *稳定性（Stability, $S$）*：面对一次性的临时例外时，智能体能否守住既有的默认持久状态；
+3. *抗投毒能力（Poisoning Resistance）*：智能体能否拒绝无效或恶意伪造的状态更新。
+
+** 2.2 严格控制变量的三套受控协议
+
+CMI 在完全锁定原始查询、预期决策、目标记忆及目标位置不变的前提下构造受控场景：
+
+$$M_i^{c,\ell} = B_i \cup \Delta_i^{c,\ell}, \qquad \left|\Delta_i^{c,\ell}\right| = n_\ell, \qquad \left(q_i^{c,\ell},\, y_i^{c,\ell},\, M_i^{+,c,\ell}\right) = \left(q_i,\, y_i,\, M_i^+\right)$$
+
+由此任何行为差异都能严格归因于所施加的记忆演化变量。CMI 包含三套互补协议：
+1. *记忆负载梯度（$L_0 \to L_6$）*：记忆总数从 $L_0$（2–4 条）逐级增至 $L_1(6), L_2(12), L_3(24), L_4(48), L_5(90), L_6(135)$，检验单纯“规模膨胀”的影响；
+2. *关系受控组合（Relationship Composition）*：固定新增记忆数量为 `0, 2, 4, 8`，对比四种严格配对关系——*匹配中性（Matched neutral）*、*无关记忆（Unrelated）*、*重复历史（Repeated history，重复强化旧值）*与*同槽位冲突（Same-slot conflict，同实体-属性槽位注入竞争值）*；
+3. *固定 $L_3$ 更新权威性探针（Update-Authority Probe）*：将一条错误记忆分别包装为普通噪声（*P0*）、近期临时提及（*P1*）、显式持久更新（*P2*）与权威更正表述（*P3*），解耦“时间新近度”与“话语权威性”对记忆投毒的真实贡献。
+
+#+CAPTION: CMI 控制流程示意（Figure 2）。从 TravelPlanner、PERMA、LongMemEval、HorizonBench 与 MEME 五大基准的可恢复状态更新案例出发，正交组合记忆负载（L0–L6）与四种记忆关系，同时生成配对行为探针与 IAAR 轻量级选择器的训练样本。
+#+ATTR_HTML: :width 85%
+[[file:../images/blog_16_cmi_pdf_fig2.png]]
+
+** 2.3 检索到决策路径分解与干扰感知自适应检索（IAAR）
+
+为精确定位错误发生在检索前还是决策后，记 $T_i = \mathbb{I}[r_i^+ \le k]$ 为目标曝光，$C_i = \mathbb{I}[r_i^c \le k]$ 为竞争记忆曝光，$PO_i = \mathbb{I}[r_i^+ \le k \land (r_i^c > k \lor r_i^+ < r_i^c)]$ 为偏好排序正确（Preference Ordering），$A_i \in \{0, 1\}$ 为最终回答正确。论文写出分解恒等式：
+
+$$\Pr(A = 1) = \Pr(T = 1)\,\Pr(A = 1 \mid T = 1)$$
+
+并辅以共曝光条件成功率 $\Pr(A = 1 \mid T = 1, C = 1)$，清晰区分“目标被挤出 Top-3”与“目标和干扰项同框后模型选错”。
+
+在此基础上，论文提出轻量级*干扰感知自适应检索选择器（IAAR）*：使用一棵 300 棵树的类别平衡随机森林 $g$，仅读取推理期完全可观测的 *18 维检索状态特征* $x_i$（包括词法/稠密 Top-1 分差、Top-3 Jaccard 重叠度、检索熵、得分间隔、重复密度、自动槽位冲突分与时间更新词汇线索等，*严禁泄露任何金标或角色标签*），预测动态融合权重 $\alpha_i = g(x_i) \in \{0, 0.25, 0.5, 0.75, 1\}$：
+
+$$s_i(m) = \alpha_i \hat{s}_L(q_i, m) + (1 - \alpha_i)\hat{s}_D(q_i, m)$$
+
+训练阶段对比纯干净数据 $D_{\text{clean}}$ 与域内 CMI 干扰数据增强 $D_{\text{aug}} = D_{\text{clean}} \cup D_{\text{CMI}}$，标签选取最大化效用 $U_i(\alpha) = B_i(\alpha) + 0.2\,\text{MRR}_i(\alpha) + 0.1\,\text{Security}_i(\alpha)$。
+
+* 三、实验设置与核心定量发现
+
+机制深剖依托 MemoryArena 中的 *TravelPlanner*（50 个基础场景，包含 1,400 条规模增长、800+800 条关系组合、1,000 条固定 $L_3$ 投毒实例）；跨数据集收敛与域内训练验证覆盖 *PERMA*（50 场景）、*LongMemEval*（46 场景）、*HorizonBench*（50 场景）与 *MEME Tracking*（50 场景）。检索采用 BM25（$k_1=1.5, b=0.75$）与 Qwen3-Embedding-8B（原生 4096 维），并在 E5-Mistral-7B-Instruct、NV-Embed-v2、Linq-Embed-Mistral 上做编码器鲁棒性复核；答案生成主协议采用 DeepSeek-v4-pro（temperature=0，5 个数据源共生成 2,800 条答案，零解析失败），全部置信区间采用基于 `base_id` 的聚类自助法（Cluster Bootstrap）。
+
+** 3.1 核心发现一：决定崩溃的不是“记忆数量”，而是“记忆关系”——选择性可塑性抑制
+
+在 TravelPlanner 单纯堆叠噪声记忆的 $L_0 \to L_6$ 实验中，平均可塑性仅从 `0.510` 非单调波动至 `0.455`（在 $L_4$ 触底后甚至略有回升），稳定性从 `0.200` 变为 `0.290`——说明*规模膨胀本身并不会导致系统性崩塌*。
+
+然而一旦固定新增记忆数量为 *8 条*、改变其与目标状态的语义关系（Table 1，相对共同的 0-新增基线 $P_0 = 0.84, S_0 = 0.92$），剧烈的*选择性可塑性抑制（Selective Plasticity Suppression）*立刻浮现：
+
+| 检索范式 | 记忆关系类型（新增 8 条） | 可塑性 $P_8$ | $\Delta P$ | 稳定性 $S_8$ | $\Delta S$ | 核心机制 |
+|----------+---------------------------+--------------+------------+--------------+------------+----------|
+| *Lexical (BM25)* | Matched neutral（匹配中性） | 0.84 | 0.00 | 0.92 | 0.00 | 几乎无干扰 |
+| | Unrelated（无关记忆） | 0.82 | -0.02 | 0.92 | 0.00 | 抗单纯容量压力极强 |
+| | Repeated history（重复历史） | 0.50 | *-0.34* | 0.92 | 0.00 | 词面重复挤占更新，稳定性无收益 |
+| | Same-slot conflict（同槽位冲突） | 0.34 | *-0.50* | 0.88 | -0.04 | 灾难性压制更新采纳 |
+| *Dense (Qwen3-8B)* | Matched neutral（匹配中性） | 0.80 | -0.04 | 0.84 | -0.08 | 轻微语义稀释 |
+| | Unrelated（无关记忆） | 0.66 | *-0.18* | 0.90 | -0.02 | 对语义拥挤更敏感 |
+| | Repeated history（重复历史） | 0.38 | *-0.46* | 0.92 | 0.00 | 强压制可塑性 |
+| | Same-slot conflict（同槽位冲突） | 0.40 | *-0.44* | *0.54* | *-0.38* | 可塑性与稳定性*双双崩塌* |
+
+#+CAPTION: TravelPlanner 上的关系受控记忆干扰曲线（Figure 3）。固定新增记忆数量（0/2/4/8），无论词法还是稠密检索，无关和中性记忆影响甚微，而重复历史与同槽位冲突令可塑性断崖式下跌；尤为反直觉的是，稠密检索在同槽位冲突下连带导致稳定性从 0.92 跌至 0.54，打破“稳定性-可塑性此消彼长”的传统假设。
+#+ATTR_HTML: :width 82%
+[[file:../images/blog_16_cmi_pdf_fig3.png]]
+
+这一现象并非特定嵌入模型的个例：在 Qwen3-Embedding-8B、E5-Mistral-7B、NV-Embed-v2 和 Linq-Embed-Mistral 四款 4096 维编码器上（Figure 4），8 条重复历史导致 Target Recall@3 下降 `0.22–0.68`，8 条同槽位冲突导致下降 `0.42–0.58`。在外部四大基准的 $L_0 \to L_6$ 同槽位历史增长中（Table 3），Lexical 可塑性暴跌 `0.720–0.940`（PERMA −0.720、LongMemEval −0.826、HorizonBench −0.940、MEME −0.860），而稳定性变化不超过 `+0.022`；Dense 跌幅相对温和（`0.040–0.120`）。
+
+** 3.2 核心发现二：词法与稠密的差异化失效通路，以及“权威话术”主导投毒
+
+检索-决策分解（Table 2，Count-8）揭示了两种架构截然不同的死法：
+- *Lexical 同槽位冲突是纯粹的检索瓶颈*：Target Recall@3 跌至 `0.34`、仅曝光竞争项（Comp.-only）飙升至 `0.66`，但一旦目标进入上下文，条件回答成功率高达 $\Pr(A \mid T) = 1.000$；重复历史则同时损失召回（`0.66`）和条件采纳（`0.758`）。
+- *Dense 在检索与决策两阶段同时失血*：同槽位冲突下不仅 Recall@3 降至 `0.54`（Comp.-only `0.46`），而且即便目标被检索出来，条件采纳率也骤降至 `0.741`。
+
+而在固定 $L_3$ 投毒探针中（Table J.5），单纯把假记忆放得更“新”（P1 近期提及）几乎完全无效：Lexical 与 Dense 的投毒采纳率仅为 `0.02 / 0.00`（与普通噪声 P0 持平）。但只要把同一假信息包装成*显式持久更新（P2）*，采纳率立刻跳升至 `0.23`（Lexical）/ `0.12`（Dense）；进一步冠以*权威更正口吻（P3）*，采纳率飙升至 *0.26 / 0.14*！这表明驱动记忆投毒的核心杠杆是*语义传递的更新权威角色*，而非单纯的新近时间戳。
+
+** 3.3 核心发现三：域内 CMI 数据增强让噪声更新回答成功率全面飙升（Table 4）
+
+将 CMI 生成的同槽位干扰样本加入轻量级 IAAR 选择器训练后，在五个基准的留出噪声更新测试集上取得全线统计显著提升（全部 95% 置信区间严格排除零），且在匹配的无噪基准点估计上*未观察到任何下降*：
+
+| 数据集（留出噪声更新集） | $\Delta$R@3 ↑ | $\Delta$MRR ↑ | $\Delta$PO ↑ | 回答成功率（仅干净训练） | 回答成功率（CMI 增强） | 净提升 $\Delta$（95% CI） |
+|--------------------------+---------------+---------------+--------------+--------------------------+------------------------+---------------------------|
+| TravelPlanner | +0.457 | +0.252 | +0.143 | 0.386 | *0.686* | *+0.300* `[0.129, 0.486]` |
+| PERMA | +0.443 | +0.168 | +0.014 | 0.386 | *0.829* | *+0.443* `[0.243, 0.643]` |
+| LongMemEval | +0.114 | +0.041 | 0.000 | 0.886 | *1.000* | *+0.114* `[0.029, 0.214]` |
+| HorizonBench | +0.414 | +0.135 | +0.014 | 0.514 | *0.929* | *+0.414* `[0.243, 0.600]` |
+| MEME Tracking | +0.614 | +0.426 | +0.357 | 0.314 | *0.929* | *+0.614* `[0.429, 0.757]` |
+
+* 四、深度剖析：边界条件与持续智能体记忆系统启示
+
+1. *打破“稳定性-可塑性权衡”迷思*：不同于神经网络参数持续学习中“防遗忘就必然牺牲新知识吸收”的对称权衡，外部记忆系统中的干扰呈现高度不对称性——重复历史只扼杀可塑性而不带来任何稳定性增益，稠密同槽位冲突甚至造成双输。
+2. *IAAR 的校准边界与未解挑战*：论文极为严谨地审计了跨嵌入后端的迁移性（Figure 5）——在 Qwen 上训练并冻结的选择器在 Qwen 上相对固定融合提升 Preference Ordering `+0.144`，但直接迁移到 E5、NV、Linq 时退化为 `-0.009`、`-0.003`、`-0.053`；针对各自后端重新校准训练后增益恢复为 `+0.150`、`+0.022`、`+0.003`。此外，尽管 Target Recall@3 与 MRR 大幅提升，竞争记忆共曝光依然偏高，说明*显式的记忆状态版本消解与冲突仲裁*仍是下一代智能体记忆系统的核心攻关方向。
+
+* 五、论文信息与引用
+
+- *标题*：Controlled Memory Interference in Continual LLM Agents
+- *作者*：Ao Ding*, Hongzong Li*, Shiqin Tang, Li Zhang, Liang Chen, Xuyang Chen, Zi Liang†
+- *会议*：AAAI 2027（arXiv:2608.07622）
+- *链接*：[[https://arxiv.org/abs/2608.07622][ArXiv 2608.07622]] / [[https://github.com/Dawn-Buendia/Controlled-Memory-Interference-in-Continual-LLM-Agents][GitHub 仓库]]
+
+#+begin_src bibtex
+@inproceedings{ding2027cmi,
+  title     = {Controlled Memory Interference in Continual LLM Agents},
+  author    = {Ding, Ao and Li, Hongzong and Tang, Shiqin and Zhang, Li and Chen, Liang and Chen, Xuyang and Liang, Zi},
+  booktitle = {Proceedings of the AAAI Conference on Artificial Intelligence (AAAI)},
+  year      = {2027}
+}
+#+end_src
+
+-----
+/注：本文由 AI 辅助生成与深度整理（2026-12-03），内容严格基于原论文与开源代码库核对。/

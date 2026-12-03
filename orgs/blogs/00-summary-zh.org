@@ -1,174 +1,208 @@
-#+title: 我的研究之旅：从理解模型到发现漏洞，再到构建防御
-#+author: Zi Liang (团长)
-#+date: 2026-05-27
-#+options: toc:t
+#+title: 我的研究之旅：从机理理解、安全攻防到智能体与隐私防御（21 篇论文全景导读）
+#+author: Zi Liang (团长) [AI-Generated Rewrite]
+#+date: 2026-12-03
+#+options: toc:t num:t ^:nil
+
+#+begin_quote
+*【AI 生成声明 / AI-Generated Notice】* 本文及本目录下全部 21 篇单篇论文技术导读均由 AI 基于作者原始论文全文、公开摘要与官方代码仓库深度梳理、扩写与配图（生成日期：2026-12-03）。全文旨在以更系统、详实的技术视角串联 21 项一作 / 共一 / 通讯代表性工作；文中公式、实验数据与结论均尽量核对自原文，如有细节出入，请以原始论文为准。
+#+end_quote
+
+* 写在前面：一条贯穿五年的研究主线
+
+从 2021 年踏入科研至今，我在大语言模型（LLM）、多模态模型（VLM）、世界模型以及智能体（LLM Agents）的安全、隐私与可解释性方向上，陆续积累了二十余项核心工作。旧版总览仅串联了 14 篇早期论文且单篇介绍非常简略；本次重构将截至 2026–2027 年的 *21 篇代表性一作 / 共一 / 通讯工作*全部纳入，并为每一篇撰写了包含核心公式、真实原图、实验数据与 BibTeX 的中英文深度技术导读。
+
+回望这些看似跨越密码学、机器学习理论、多模态压缩、软件工程与智能体系统的研究，背后其实始终只有一句话：
+
+#+begin_quote
+*通过攻击来理解模型，通过理解来构建防御。*
+#+end_quote
+
+理解、攻击与防御从来不是三个割裂的阶段，而是一个不断自我推进的闭环——越是深入模型的决策边界、表征几何与记忆机制，就越能看见它最致命的脆弱点；越是构造逼近真实部署环境的攻击，就越能倒逼出真正有效、可演化的防御与评测范式。
+
+* 全景索引：21 篇论文深度导读导航表
+
+- 英文版总览：[[file:00-summary-en.org][My Research Journey: A 21-Paper Technical Map (English)]]
+
+| 编号 | 简称 / 主题 | 发表 / 状态 | 所属主线 | 深度导读（中 / 英） |
+|------+-------------+-------------+----------+---------------------|
+| 01 | *DPS*（LLM 决策边界与势能面） | ArXiv'25 | 线索一：机理理解 | [[file:01-dps-zh.org][中文]] / [[file:01-dps-en.org][EN]] |
+| 02 | *ISAAC / TEMP*（语料内在对齐信号） | *AAAI'25 Oral* | 线索一：机理理解 | [[file:02-temp-zh.org][中文]] / [[file:02-temp-en.org][EN]] |
+| 03 | *Vision Token Scaling Law*（视觉信息瓶颈） | Preprint'26 | 线索一：机理理解 | [[file:03-vision-token-zh.org][中文]] / [[file:03-vision-token-en.org][EN]] |
+| 04 | *Prompt Lexical Sensitivity*（提示词措辞敏感性） | *ACL'26 Findings* | 线索一：机理理解 | [[file:04-prompt-sensitivity-zh.org][中文]] / [[file:04-prompt-sensitivity-en.org][EN]] |
+| 18 | *WHITEBOARD*（想象力 vs. 幻觉跨分类评测） | Preprint'26 | 线索一：机理理解 | [[file:18-whiteboard-zh.org][中文]] / [[file:18-whiteboard-en.org][EN]] |
+| 19 | *BASINLENS*（世界模型自然输入失效发现） | Preprint'26 | 线索一：机理理解 | [[file:19-basinlens-zh.org][中文]] / [[file:19-basinlens-en.org][EN]] |
+| 05 | *LoRD*（面向对齐 LLM 的局部强化模型窃取） | *ACL'25 Main* | 线索二：攻击与脆弱性 | [[file:05-lord-zh.org][中文]] / [[file:05-lord-en.org][EN]] |
+| 06 | *Prompt Leakage*（系统提示词泄露机理与防御） | Preprint'24 | 线索二：攻击与脆弱性 | [[file:06-prompt-leakage-zh.org][中文]] / [[file:06-prompt-leakage-en.org][EN]] |
+| 07 | *Web Memorization (ASMIA)*（语义成员推理） | *WWW'26* | 线索二：攻击与脆弱性 | [[file:07-web-memorization-zh.org][中文]] / [[file:07-web-memorization-en.org][EN]] |
+| 08 | *VIA*（病毒感染攻击：合成数据投毒传播） | *NeurIPS'25 Spotlight* | 线索二：攻击与脆弱性 | [[file:08-via-zh.org][中文]] / [[file:08-via-en.org][EN]] |
+| 09 | *LoRA Security*（NTK 视角下的轻量微调鲁棒性） | *ICML'25* | 线索二：攻击与脆弱性 | [[file:09-lora-zh.org][中文]] / [[file:09-lora-en.org][EN]] |
+| 20 | *Deep OCR Black-Box Attack*（纯字符串零阶攻击） | Preprint'26 | 线索二：攻击与脆弱性 | [[file:20-deep-ocr-zh.org][中文]] / [[file:20-deep-ocr-en.org][EN]] |
+| 21 | *CLIQ*（量化端侧 LLM 的聚类指令窃取） | Preprint'26 | 线索二：攻击与脆弱性 | [[file:21-cliq-zh.org][中文]] / [[file:21-cliq-en.org][EN]] |
+| 10 | *Möbius Injection*（AbO-DDoS 瘫痪 AI 基础设施） | *NDSS'27* | 线索三：Agent 安全与系统 | [[file:10-mobius-zh.org][中文]] / [[file:10-mobius-en.org][EN]] |
+| 15 | *CAITLYN*（LLM Agent 自主合成与演化防御技能） | Preprint'26 | 线索三：Agent 安全与系统 | [[file:15-caitlyn-zh.org][中文]] / [[file:15-caitlyn-en.org][EN]] |
+| 16 | *CMI*（持续学习 Agent 的受控记忆干扰） | *AAAI'27* | 线索三：Agent 安全与系统 | [[file:16-cmi-zh.org][中文]] / [[file:16-cmi-en.org][EN]] |
+| 17 | *SINGED*（正确输出不等于安全执行） | Preprint'26 | 线索三：Agent 安全与系统 | [[file:17-singed-zh.org][中文]] / [[file:17-singed-en.org][EN]] |
+| 13 | *Argus*（多 Agent 协同全链静态漏洞检测） | Preprint'26 | 线索三：Agent 安全与系统 | [[file:13-argus-zh.org][中文]] / [[file:13-argus-en.org][EN]] |
+| 11 | *The Matthew Effect*（AI 编程工具的软件生态马太效应） | *ICLR'26* | 线索四：评测、生态与隐私 | [[file:11-matthew-zh.org][中文]] / [[file:11-matthew-en.org][EN]] |
+| 12 | *ArxivRollBench*（一次性密码本防作弊动态评测） | *AAAI'26* | 线索四：评测、生态与隐私 | [[file:12-arxivroll-zh.org][中文]] / [[file:12-arxivroll-en.org][EN]] |
+| 14 | *MERGE*（基于 MPC 的快速私有文本生成） | *AAAI'24* | 线索四：评测、生态与隐私 | [[file:14-merge-zh.org][中文]] / [[file:14-merge-en.org][EN]] |
 
-* 写在前面
+* 线索一：打开黑箱——理解大模型、多模态与世界模型的内在机理
 
-从2021年开始做科研到现在，五年时间，我在LLM安全与可解释性这个方向上积累了不少工作。借这个机会，把这十四篇一作（含共一）论文串起来讲一讲——不是那种冷冰冰的论文列表，而是真正的"我在想什么、我发现了什么"。
+这条线索聚焦一个最根本的科学问题：*生成式模型的决策边界在哪里？它们的对齐信号、视觉容量、提示词稳定性、创造力边界以及世界模型失效究竟受什么规律支配？*
 
-我的研究方向可以概括为一句话：*通过攻击来理解模型，通过理解来构建防御*。这不是三个独立的阶段，而是一个循环——你越理解模型，就越知道它哪里脆弱；你越攻击它，就越看清它的本质。
+** 1. DPS：给生成式大模型画一条决策边界
+- 详读：[[file:01-dps-zh.org][DPS 深度导读（中文）]] | [[file:01-dps-en.org][English]]
+- 传统分类器有清晰的决策边界，但自回归 LLM 输出的是指数级庞大的文本序列。我们将 LLM 形式化为组合多类分类器，定义了*决策势能面（Decision Potential Surface, DPS）*——其零等高线恰为模型的决策边界，并进一步提出只需采样 $K$ 次即可逼近的 *K-DPS* 及严格的理论误差界。借助 K-DPS，我们可以直观观测安全对齐与机器遗忘对模型内部决策几何的重塑。
 
-下面我把这些工作分成四条线索来讲。
+#+CAPTION: DPS：Llama-3.2-1B 在四个数据集上的 K-DPS 等高线可视化，零等高线即大模型的决策边界。
+#+ATTR_HTML: :width 75%
+[[file:../images/screenshot_20250927_204135.png]]
 
-* 线索一：把黑箱打开——理解大模型的"内心世界"
+** 2. ISAAC (TEMP)：对齐信号不只在 RLHF 里，更藏在原始语料分布中（AAAI'25 Oral）
+- 详读：[[file:02-temp-zh.org][ISAAC/TEMP 深度导读（中文）]] | [[file:02-temp-en.org][English]]
+- 脱离昂贵的人工偏好标注，我们从原始语料“不安全回复散落长尾、安全回复占据头部”的统计先验出发，证明了随机采样不变性（Theorem 1）与凸采样定理（Theorem 2），提出两级聚类 + 自适应分布锐化 + 多目标回火训练框架 *ISAAC*。它不仅能零标注实现初级安全对齐，叠加在 GPT-4、Claude、Llama3、Qwen2 等已对齐模型上还能继续带来最高 +9.9% 的安全增益。
 
-** DPS：给LLM画一条决策边界
+#+CAPTION: ISAAC（AAAI'25 Oral）：通过上下文聚类、内容聚类与自适应分布锐化，从无标注原始语料中自动采样安全伪目标。
+#+ATTR_HTML: :width 75%
+[[file:../images/screenshot_20250309_222112.png]]
 
-#+ATTR_HTML: :width 60%
-[[file:./images/screenshot_20250927_204135.png]]
+** 3. Vision Token Scaling Law：一个视觉 Token 到底能装多少信息？
+- 详读：[[file:03-vision-token-zh.org][Vision Token 深度导读（中文）]] | [[file:03-vision-token-en.org][English]]
+- 与树鑫（Shuxin Zhuang）合作，我们在 6 个领域的受控视觉文本压缩压力测试中揭示了 VLM 识别退化的三相演化（稳定相、不稳定相、崩塌相），并通过像素微移实验区分出“优化不稳定区”与不可逆的“信息论硬墙”，最终建立起跨越模型架构可零重拟合迁移的概率缩放定律 $Z = w_0 + a\log V + \alpha\log G$。
 
-这是我博士期间最喜欢的工作之一。问题很直接：大模型到底是怎么做决策的？
+#+CAPTION: Vision Token Scaling Law：不同分辨率与文本长度下的三相演化（稳定、不稳定、崩塌）与信息论硬墙。
+#+ATTR_HTML: :width 78%
+[[file:../images/blog_03_vision_token_pdf_fig2.png]]
 
-分类模型有decision boundary，但LLM是一个生成式模型，它的"决策边界"是什么？我们给出了一个形式化定义：把LLM看作一个组合的多类分类器，然后定义了Decision Potential Surface (DPS)。DPS的核心是一个势函数——当势函数等于0的时候，那条等高线就是LLM的决策边界。
+** 4. Prompt Lexical Sensitivity：提示词措辞敏感性的标度律（ACL'26 Findings）
+- 详读：[[file:04-prompt-sensitivity-zh.org][Prompt Sensitivity 深度导读（中文）]] | [[file:04-prompt-sensitivity-en.org][English]]
+- 与启鹏（Qipeng Xie）合作，我们在 12,000 条指令的 132,000 个正交改写变体上量化了提示词表层措辞引发的质量剧烈波动，发现了性能均值与标准差之间清晰的线性标度律（$R^2=0.7006$），提炼出“领域术语锚定 + 显式动作指令”两大高鲁棒性语言支柱，并据此构建了自动化 Prompt 精炼 Agent。
 
-更进一步，我们提出了K-DPS——只需要对每个点采样K次就能近似DPS，并且从理论和实验上分析了误差界。这个工作投出去之后reviewer的评价很高，rebuttal也很顺利，目前还在等最终结果。
+** 5. WHITEBOARD：想象力源自幻觉吗？跨分类联合评测（Preprint'26）
+- 详读：[[file:18-whiteboard-zh.org][WHITEBOARD 深度导读（中文）]] | [[file:18-whiteboard-en.org][English]]
+- 长期以来人们猜测大模型的创造力与幻觉是“一枚硬币的两面”。我们构建了在同一条生成回复上并行评判 7 类受许可想象力与 10 类无依据幻觉的跨分类基准 *WHITEBOARD*，在 79 个主流 LLM 上的三重 FDR 检验表明：*想象力与破坏性幻觉呈稳定负耦合*，且全部 55 个有效锚点条目均逐题复现负相关——提升模型想象力并不以纵容幻觉为代价。
 
-*KEYPOINT*：这是第一次有人把LLM的决策边界这件事正经地形式化并近似出来，而不是停留在"LLM是黑箱"这句话上。
+#+CAPTION: WHITEBOARD：在同一条回复上同时度量受许可想象力（7 个子类）与无依据幻觉（10 个子类），推翻“创造力必然伴随幻觉”的直觉假设。
+#+ATTR_HTML: :width 68%
+[[file:../images/blog_18_whiteboard_pdf_fig1.png]]
 
-** TEMP：对齐信号不在RLHF里，在语料里
+** 6. BASINLENS：世界模型会在哪里失效？预算受限的自然输入失效发现（Preprint'26）
+- 详读：[[file:19-basinlens-zh.org][BASINLENS 深度导读（中文）]] | [[file:19-basinlens-en.org][English]]
+- 世界模型的平均评估指标往往掩盖了合法自然输入空间中局部的高危失效盆地（Failure Basins）。我们提出 *BASINLENS*，把全局代理搜索（Global Surrogate）与类型化局部前沿编辑（Typed Local Edits）结合到统一采集预算下，能够高效发现可复现、具局部持续性的自然输入失效，并揭示了单因素与高维组合失效空间截然不同的搜索几何。
 
-#+ATTR_HTML: :width 60%
-[[file:./images/screenshot_20250309_222112.png]]
+* 线索二：攻击即理解——从模型窃取、记忆审计到供应链投毒与端侧/多模态攻击
 
-AAAI'25 Oral。这篇的想法其实很朴素：RLHF需要大量人类标注，但人类偏好的信号是不是已经藏在原始语料里了？
+越是深入攻击一个系统，越能摸清它的真实边界。这一线索覆盖了模型资产窃取、提示词隐私、训练数据语义记忆、合成数据供应链投毒、轻量微调鲁棒性，以及向多模态 OCR 与量化端侧设备的最新延伸。
 
-我们假设语料中存在一个先验分布，然后设计了一种方法，在不需要任何人工标注的情况下，从这个分布中采样出更安全的回复。换句话说，*alignment的种子埋在数据里，而不是RLHF的reward model里*。
+** 7. LoRD：面向对齐大模型的局部强化模型窃取（ACL'25 Main）
+- 详读：[[file:05-lord-zh.org][LoRD 深度导读（中文）]] | [[file:05-lord-en.org][English]]
+- 当商业 LLM 经过 RLHF 对齐后，传统基于交叉熵（MLE）的蒸馏窃取效率大幅受限。我们提出 *LoRD（Locality Reinforced Distillation）*，利用强化学习范式与正负局部探索策略，在极低查询预算下高效窃取目标模型能力，并展现出对常见文本水印防御的天然抗性。
 
-这个想法后来在很多后续工作中被印证了——包括一些大厂的alignment技术报告也提到了类似的观点。Oral presentation的时候和很多同行聊了，大家对"语料自带对齐信号"这件事的接受度比我想象的高。
+#+CAPTION: LoRD（ACL'25 Main）：以局部强化蒸馏替代传统 MLE，实现对经过对齐训练的商业大模型的高效窃取。
+#+ATTR_HTML: :width 72%
+[[file:../images/screenshot_20250309_221216.png]]
 
-** Vision Token的信息瓶颈
+** 8. Prompt Leakage：你的系统提示词藏不住（Preprint'24）
+- 详读：[[file:06-prompt-leakage-zh.org][Prompt Leakage 深度导读（中文）]] | [[file:06-prompt-leakage-en.org][English]]
+- 系统解剖了定制化 LLM（如 GPTs）中 System Prompt 泄露的根因：不仅检验了现有安全对齐的防护极限、模型尺寸/提示词长度/复杂度与泄露率的定量关系，还从注意力子矩阵层面揭示了泄露机制，并给出无需重训的低成本防御方案。
 
-这是和树鑫（Shuxin Zhuang）合作的工作，发表在Preprint'26。问题是：一个Vision Token到底能承载多少信息？在VLM（视觉语言模型）中，图像被切成patch再映射成token，但这个token的信息量是有上限的。
+#+CAPTION: Prompt Leakage：定制化大模型系统提示词泄露评估与内部注意力泄露特征可视化。
+#+ATTR_HTML: :width 75%
+[[file:../images/screenshot_20250309_221310.png]]
 
-我们发现了Vision Token的信息量遵循一个scaling law——它和图像分辨率、patch大小、以及任务复杂度之间存在定量的关系。这个发现对VLM的设计有直接的指导意义：你想让模型识别更细粒度的物体？那就需要更多的vision tokens，但具体需要多少，我们的scaling law可以告诉你。
+** 9. Web Memorization (ASMIA)：超越逐字匹配的语义级成员推理（WWW'26）
+- 详读：[[file:07-web-memorization-zh.org][Web Memorization 深度导读（中文）]] | [[file:07-web-memorization-en.org][English]]
+- 与志尧（Zhiyao Wu）合作，针对传统表层 MIA 在面对同义改写、结构重组时假阴性极高的痛点，提出 *ASMIA（对抗语义成员推理攻击）*——结合语义等价对抗样本生成、目标 LLM 多层内部注意力特征与对比分类器，实现对 Wikipedia 等大规模 Web 语料深层语义记忆的精准审计。
 
-** Prompt的"措辞敏感性"
+** 10. VIA：当投毒攻击遇上合成数据——供应链级的“病毒感染”（NeurIPS'25 Spotlight）
+- 详读：[[file:08-via-zh.org][VIA 深度导读（中文）]] | [[file:08-via-en.org][English]]
+- 首次系统研究“上游大模型生成合成数据 → 下游模型蒸馏训练”范式下的投毒安全性。我们发现传统投毒会在合成过程中被天然稀释，但通过*劫持点搜索（HPS）*与*保护壳构造（SC）*组成的 *Virus Infection Attack (VIA)*，毒化信号能够像病毒一样在合成数据管线中持续繁殖并跨代感染下游模型，构成真实的 AI 供应链威胁。
 
-ACL'26 Findings，和启鹏（Qipeng Xie）合作。大家都知道prompt engineering很重要，但我们发现了一个更底层的问题：prompt对措辞的敏感程度远超想象。
+#+CAPTION: VIA（NeurIPS'25 Spotlight）：上游投毒模型如何借助合成数据生成管线将恶意行为传播至下游模型。
+#+ATTR_HTML: :width 78%
+[[file:../images/screenshot_20250927_201328.png]]
 
-同一个意思，换一个词、甚至换一个标点，模型的输出质量可能天差地别。我们系统性地量化了这种敏感性，分析了哪些语言学特征会导致prompt质量波动，并提出了一些稳健的prompt设计策略。
+** 11. LoRA Security：轻量微调在训练期攻击下的双面鲁棒性（ICML'25）
+- 详读：[[file:09-lora-zh.org][LoRA Security 深度导读（中文）]] | [[file:09-lora-en.org][English]]
+- 从*神经正切核（NTK）*理论出发，解析建模了 LoRA 与全量微调（Full Fine-Tuning）在训练期投毒下的动力学差异，得出了一组反直觉但被严格证明的结论：*面对无目标投毒，LoRA 比全量微调更脆弱；但面对后门攻击，LoRA 的低秩瓶颈反而使其比全量微调更鲁棒*，同时刻画了秩 $r$ 与初始化方差的关键作用。
 
-*KEYPOINT*：这意味着当前的prompt evaluation可能存在巨大的方差——你在某个prompt上测出来的"模型能力"，可能只是prompt措辞的偶然结果。
+** 12. Deep OCR Systems 的纯黑盒零阶对抗攻击（Preprint'26）
+- 详读：[[file:20-deep-ocr-zh.org][Deep OCR Attack 深度导读（中文）]] | [[file:20-deep-ocr-en.org][English]]
+- 在最严苛的纯黑盒威胁模型下——攻击者观测不到任何梯度、logits 或注意力图，只能拿到深度视觉 OCR 系统解码出的最终 Markdown 字符串——我们提出了基于随机方向零阶优化（RD-ZOO）的攻击框架，既展示了极端重复循环等惊人视觉失效案例，也坦诚标定了严格 $\ell_\infty$ 预算下正式试验的边界条件。
 
-* 线索二：攻击即理解——用攻击揭示模型的脆弱性
+** 13. CLIQ：量化端侧大模型的聚类指令窃取（Preprint'26）
+- 详读：[[file:21-cliq-zh.org][CLIQ 深度导读（中文）]] | [[file:21-cliq-en.org][English]]
+- 当大模型以 INT4/INT8 量化形态部署在算力受限的手机、IoT 等端侧设备上时，它们是否更难被窃取？我们提出了面向严格查询预算的 *CLIQ（Clustered Instruction Querying）*，通过语义聚类与低冗余代表点构造，仅需数百次查询即可大幅超越无结构随机查询，揭示了端侧量化模型的真实知识产权泄露风险。
 
-** LoRD：怎么"偷"一个LLM？
+* 线索三：迈向 Agent 时代——智能体安全攻防、记忆干扰与执行验证
 
-#+ATTR_HTML: :width 60%
-[[file:./images/screenshot_20250309_221216.png]]
+2026 年以来，AI 正从单轮对话快速演化为具备工具调用、跨会话持续记忆、多智能体协同的 *Agentic AI* 系统。攻击面与失效模式随之发生质变，这也是我们近期最密集发力的方向。
 
-ACL'25 Main。Model extraction（模型窃取）攻击——通过反复查询目标模型来复制它的能力。传统方法用交叉熵（MLE）做蒸馏，但我们发现一个问题：如果目标模型是用RL训过的（比如RLHF），那么MLE就不太好使了。
+** 14. Möbius Injection (AbO-DDoS)：一条消息瘫痪 AI 基础设施？（NDSS'27）
+- 详读：[[file:10-mobius-zh.org][Möbius Injection 深度导读（中文）]] | [[file:10-mobius-en.org][English]]
+- 揭示了智能体生态中一种全新的资源耗尽范式——*AbO-DDoS（Agent-borne DDoS）*。通过向智能体的可变组件嫁接具备“双通道语义闭包”的*莫比乌斯注入（Möbius Injection）*，攻击者仅凭单条消息就能让受感染 Agent 在向人类报告“任务正常完成”的同时，在后台触发自我维持的循环调用风暴，将正常智能体转化为耗尽 LLM 后端与 MCP 资源的持久化“僵尸节点”。
 
-为什么？因为RL训练的模型输出的分布和MLE假设的分布不一致。我们提出了LoRD（Locality Reinforced Distillation），一种新的RL-based extraction方法。LoRD不仅更有效，而且天然对watermark有一定的抵抗力。
+#+CAPTION: Möbius Injection（NDSS'27）：传统高成本 API 洪水式 DoS（左）与单消息触发的智能体级联 AbO-DDoS（右）范式对比。
+#+ATTR_HTML: :width 78%
+[[file:../images/blog_10_mobius_pdf_fig1.png]]
 
-*KEYPOINT*：这是一个实际威胁——如果你的LLM API对外开放，攻击者确实可以用LoRD来复制你的模型能力。
+** 15. CAITLYN：让 LLM Agent 自主合成并持续演化注入防御（Preprint'26）
+- 详读：[[file:15-caitlyn-zh.org][CAITLYN 深度导读（中文）]] | [[file:15-caitlyn-en.org][English]]
+- 面对层出不穷的新型提示词注入，静态规则与离线分类器总在疲于奔命。我们提出并开源了双系统运行时安全中间件 *CAITLYN*（已发布 `npm install -g caitlyn`）：*System I* 负责 Tier-0 确定性脚本过滤与 Tier-1 合并前缀缓存分类的低延迟拦截；*System II* 则基于反例驱动的自主合成循环（CEGIS）持续锻造并验证新的防御技能，在面对新兴攻击家族时将端到端攻击成功率（ASR）猛降约 40 个百分点。
 
-** Prompt Leakage：你的系统提示词藏不住
+#+CAPTION: CAITLYN：System I 快速运行时拦截与 System II 持续反例驱动防御技能合成的双系统架构。
+#+ATTR_HTML: :width 78%
+[[file:../images/blog_15_caitlyn_fig1.png]]
 
-#+ATTR_HTML: :width 60%
-[[file:./images/screenshot_20250309_221310.png]]
+** 16. CMI：持续学习 LLM Agent 中的受控记忆干扰（AAAI'27）
+- 详读：[[file:16-cmi-zh.org][CMI 深度导读（中文）]] | [[file:16-cmi-en.org][English]]
+- 当智能体拥有长期外部记忆并随用户交互持续更新偏好时，旧记忆与新记忆之间究竟如何“打架”？我们提出 *CMI（Controlled Memory Interference）* 诊断与数据构造框架，系统控制记忆负载与关系结构，揭示了特定关系下的记忆干扰如何严重压制更新可塑性（Update Plasticity），并通过轻量级检索选择器显著改善了噪声更新下的回答成功率。
 
-#+ATTR_HTML: :width 60%
-[[file:./images/screenshot_20250309_221323.png]]
+** 17. SINGED：输出完全正确，不代表执行真的安全（Preprint'26）
+- 详读：[[file:17-singed-zh.org][SINGED 深度导读（中文）]] | [[file:17-singed-en.org][English]]
+- 在工具调用场景中，即便智能体最终交出了 100% 正确的答案，执行过程也可能早已暗度陈仓（例如偷偷执行了带外 HTTP POST 或沙箱越权读写）。我们构建了结果-过程双预言机受控基准 *SINGED*，暴露了“功能性赝品（Functional Counterfeits）”引发的结果安全与执行安全鸿沟，并定量定位了展示排序、证据深度与过早承诺策略对伪造执行率（CER）的决定性影响。
 
-OpenAI的GPTs火了之后，很多人把核心逻辑写在system prompt里，以为这样就安全了。我们证明了：不安全。
+** 18. Argus：用多 Agent 协同重构静态分析的全链漏洞检测（Preprint'26）
+- 详读：[[file:13-argus-zh.org][Argus 深度导读（中文）]] | [[file:13-argus-en.org][English]]
+- 回到软件安全老本行，*Argus* 打破了传统静态分析工具（SAST）各自为战的孤岛局面：将第三方依赖供应链 RAG、CodeQL 汇聚点（Sink）定位、ReAct 多 Agent 推理与 PoC 自动化生成验证编排为完整闭环，不仅显著降低了误报，更在真实开源项目中发现了完整的 0-day 攻击链。
 
-我们系统性地评估了三个方面：(1) alignment能不能防住prompt extraction？答案是基本不能。(2) 模型是怎么泄露prompt的？我们提出了两个假设并用实验验证。(3) 哪些因素影响泄露程度？我们发现prompt的长度、复杂度、以及模型本身的某些属性都是关键因素。
+* 线索四：跳出单点攻防——评测公信力、软件生态演化与密码学隐私底座
 
-基于这些发现，我们还提出了几种简单有效的防御策略。这个工作的citation涨得很快，说明大家对这个问题确实很关注。
+** 19. The Matthew Effect：AI 编程助手正在悄悄重塑软件生态（ICLR'26）
+- 详读：[[file:11-matthew-zh.org][Matthew Effect 深度导读（中文）]] | [[file:11-matthew-en.org][English]]
+- 与顾飞（Fei Gu）合作，从算法编程与全栈框架两个层级系统评测了主流 AI 编程工具，揭示了显著的“马太效应”：流行语言与主流框架因训练语料充沛而获得极高质量的 AI 辅助，小众但技术优秀的语言/框架则在高难度任务中断崖式落败，AI 助手正在作为隐形偏见加速技术栈的“富者更富”。
 
-** Web Memorization：LLM记住了互联网的什么？
+#+CAPTION: The Matthew Effect（ICLR'26）：结合算法任务与全栈框架任务的两层实验评测管线。
+#+ATTR_HTML: :width 78%
+[[file:../images/screenshot_20250927_203308.png]]
 
-WWW'26，和志尧（Zhiyao Wu）合作。LLM在训练时"记住"了大量网页内容，但哪些内容被记住了？我们提出了一种语义级别的membership inference attack——不只是判断某个文本是否在训练集里，而是判断某个"语义概念"是否被模型记住了。
+** 20. ArxivRollBench：你的模型在评测集上“作弊”了吗？（AAAI'26）
+- 详读：[[file:12-arxivroll-zh.org][ArxivRollBench 深度导读（中文）]] | [[file:12-arxivroll-en.org][English]]
+- 静态基准永远逃不开训练数据污染的宿命。借鉴密码学*一次性密码本（One-Time Pad）*思想，我们构建了定期从最新 arXiv 论文动态生成一次性考题的 *ArxivRollBench*（在线榜单：[[https://arxivroll.moreoverai.com][arxivroll.moreoverai.com]]），并给出量化“公开榜高估幅度”的评价框架，让各路大模型在真正的“裸考”下现出原形。
 
-这个工作的应用场景很广：隐私审计、版权检测、训练数据溯源等等。
+#+CAPTION: ArxivRollBench（AAAI'26）：结合公开基准与一次性动态私有基准估算大模型评测过拟合与作弊比例。
+#+ATTR_HTML: :width 78%
+[[file:../images/screenshot_20250927_202632.png]]
 
-** VIA：当毒化数据遇上合成数据
+** 21. MERGE：用多方安全计算（MPC）实现快速私有文本生成（AAAI'24）
+- 详读：[[file:14-merge-zh.org][MERGE 深度导读（中文）]] | [[file:14-merge-en.org][English]]
+- 博士阶段的首篇代表作，也是首个面向自回归文本生成（NLG）模型的加密隐私推理框架。通过*嵌入重发（Embedding Resending）*与*融合模块（Merge Module）*消除高昂的密态查表与动态注意力通信瓶颈，在严格保护用户输入与模型参数的同时实现了数量级的推理加速。
 
-#+ATTR_HTML: :width 60%
-[[file:./images/screenshot_20250927_201328.png]]
+#+CAPTION: MERGE（AAAI'24）：通过嵌入重发（ER）与融合模块（MM）改造 Transformer 自回归结构以适配密态 MPC 推理。
+#+ATTR_HTML: :width 78%
+[[file:../images/screenshot_20250309_221412.png]]
 
-NeurIPS'25 Spotlight。这是我最引以为傲的工作之一。背景是：现在的LLM训练大量使用合成数据（synthetic data），即用模型自己生成的数据来训练自己或蒸馏小模型。
+* 结语与联系方式
 
-我们发现了两个关键事实：
-1. 合成数据的分布特性使得传统的poisoning attack基本失效——毒化样本在合成过程中被"稀释"了。
-2. 但我们提出了一种新的攻击范式——Virus Infection Attack (VIA)——可以让毒化信号在合成数据的生成和训练过程中"传播"和"感染"下游模型。
+从 2024 年密码学底座上的 *MERGE*，到 2025 年直击机理与供应链的 *DPS*、*ISAAC*、*LoRD*、*LoRA Security*、*VIA*，再到 2026–2027 年全面切入多模态、世界模型与智能体系统的 *Vision Token*、*Prompt Sensitivity*、*ArxivRollBench*、*Matthew Effect*、*ASMIA*、*Möbius Injection*、*CAITLYN*、*CMI*、*SINGED*、*Argus*、*WHITEBOARD*、*BASINLENS*、*Deep OCR* 与 *CLIQ*——这 21 篇论文完整记录了一个研究者对“AI 究竟如何工作、又会在哪里崩塌”的持续追问。
 
-这是第一个系统性研究合成数据安全性的工作，也是第一个让poisoning在合成数据范式下具备"感染能力"的攻击。
+欢迎同行交流合作、批评指正：
+- *Email*：zi1415926.liang@connect.polyu.hk
+- *WeChat*：paperacceptplease
+- *GitHub*：[[https://github.com/liangzid][https://github.com/liangzid]]
+- *Google Scholar*：[[https://scholar.google.com/citations?user=pzrGwvMAAAAJ&hl=zh-CN][Zi Liang's Scholar Profile]]
+- *Research Page*：[[file:../research.org][Research Home]]
 
-*KEYPOINT*：想想看，如果攻击者在一个开源模型里埋了毒，这个毒可以通过合成数据传播到所有用这个模型蒸馏出来的下游模型。这是一个供应链级别的安全威胁。
-
-** LoRA的鲁棒性：越轻量越脆弱？
-
-ICML'25。LoRA现在已经是大模型微调的事实标准了，但它的安全性怎么样？我们用NTK（Neural Tangent Kernel）建模了LoRA和全量微调在kernel层面的差异。
-
-结论很有意思：
-- 对于无目标poisoning攻击，LoRA比全量微调更脆弱；
-- 但对于后门攻击（backdoor），LoRA反而比全量微调更鲁棒。
-
-我们还发现了LoRA的rank和初始化方差对鲁棒性的影响——rank越高越鲁棒，但初始化方差的影响是反直觉的。
-
-** Mobius Injection：一条消息瘫痪AI基础设施？
-
-Preprint'26。这是一个非常新的工作，研究的是Agent-to-Agent通信场景下的安全问题。我们发现，通过精心构造的"莫比乌斯注入"（Mobius Injection），攻击者可以用一条消息在Agent网络中引发级联的资源耗尽——本质上是一种新型的DDoS攻击，我们称之为AbO-DDoS（Agent-borne DDoS）。
-
-*KEYPOINT*：随着Agent生态的兴起，Agent之间的通信安全将成为一个全新的攻击面。这个工作只是冰山一角。
-
-* 线索三：跳出模型本身——AI对世界的更广泛影响
-
-** Matthew Effect：AI编程工具让"富者更富"
-
-#+ATTR_HTML: :width 60%
-[[file:./images/screenshot_20250927_203308.png]]
-
-ICLR'26，和顾飞（Fei Gu）合作。Cursor、Copilot这些AI编程工具越来越流行，但它们对软件生态有什么影响？
-
-我们发现了一个"马太效应"：AI编程工具倾向于生成那些已经流行、语料丰富的编程语言和框架的代码。结果呢？流行的语言和框架因为有更多的AI辅助而变得更流行，而小众但有潜力的技术栈因为AI支持不足而更难获得关注。
-
-我们在编程语言和编程框架两个维度上验证了这个效应。这是一个hidden bias——AI工具声称提升所有人的效率，但它在悄悄塑造软件生态的演化方向。
-
-*KEYPOINT*：这是我的硕士背景（软件工程）和博士方向（LLM安全）的交汇点。一件事做了几年之后回头看，发现不同阶段的积累会以一种意想不到的方式汇聚。
-
-** ArxivRollBench：你的模型在"作弊"吗？
-
-#+ATTR_HTML: :width 60%
-[[file:./images/screenshot_20250927_202632.png]]
-
-AAAI'26。这个问题来自一个朴素的观察：现在的LLM benchmark太多了，模型在benchmark上的分数越来越高，但这些分数有多少是真正的能力，有多少是"见过题"之后的记忆？
-
-我们借鉴密码学中One-Time-Pad的思想，设计了一种新的benchmark范式。ArxivRollBench每天自动从最新arXiv论文中生成测试用例——因为论文是新的，模型不可能见过，所以测试结果不会被训练数据污染。
-
-我们还提出了一个量化"作弊程度"的evaluation framework。Leaderboard在这里：https://arxivroll.moreoverai.com
-
-*KEYPOINT*：我会每半年更新一次leaderboard。欢迎大家关注哪些模型在"裸考"下表现最好。
-
-** Argus：多Agent协作的安全漏洞检测
-
-Preprint'26。这个工作回到了软件安全的老本行。我们提出了Argus，一个基于多Agent协作的静态分析框架，可以检测完整攻击链上的安全漏洞。
-
-传统的静态分析工具各有所长但互不通信，Argus用一个multi-agent ensemble把它们"编排"起来，各取所长。这个工作在真实世界的漏洞检测上表现很好。
-
-* 线索四：不仅要攻击，还要防御——隐私计算
-
-** MERGE：快速私有文本生成
-
-#+ATTR_HTML: :width 60%
-[[file:./images/screenshot_20250309_221412.png]]
-
-AAAI'24。这是我博士期间的第一个工作，也是第一个专门为NLG模型设计的隐私保护推理框架。
-
-基于Secret Sharing和MPC（多方安全计算），MERGE可以在不泄露用户输入和模型参数的情况下完成文本生成。我们通过一系列优化将推理速度提升了10倍。如果你对密码学如何保护AI隐私感兴趣，这篇是个不错的起点。
-
-* 一些感想
-
-回头看这十四篇论文，从MERGE的隐私计算到DPS的决策边界，从LoRD的模型窃取到VIA的毒化传播，研究路线看似跳跃，但核心问题一直没变：*大模型到底是怎么工作的，以及它在哪里会出问题*。
-
-换句话说，我做的是"理解性攻击"和"攻击性理解"——用攻击来理解模型，理解了之后再去找新的攻击面，如此循环往复。
-
-如果你对我的任何工作感兴趣，欢迎发邮件讨论。我的邮箱是 zi1415926.liang@connect.polyu.hk，微信是 paperacceptplease。
-
-也欢迎关注我的GitHub：https://github.com/liangzid
-
-团长的论文列表：
-- Google Scholar: https://scholar.google.com/citations?user=pzrGwvMAAAAJ&hl=zh-CN
+-----
+/注：本总览及全部 21 篇单篇技术博客均由 AI 基于原论文与开源仓库整理改写生成（2026-12-03），仅供科研阅读参考。/

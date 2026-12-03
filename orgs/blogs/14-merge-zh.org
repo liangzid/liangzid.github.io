@@ -1,30 +1,188 @@
-#+title: MERGE：快速私有文本生成——用密码学保护AI隐私
-#+author: Zi Liang (团长)
-#+date: 2026-05-27
-#+options: toc:nil
+#+title: MERGE：从算子近似到架构重构，让加密自回归文本生成提速 26.5 倍
+#+author: Zi Liang (团长) [AI-Generated]
+#+date: 2026-12-03
+#+options: toc:t num:t ^:nil
 
-* 背景：LLM推理的隐私困境
+#+begin_quote
+*【AI 生成声明 / AI-Generated Notice】* 本文由 AI 基于 AAAI 2024 论文 /MERGE: Fast Private Text Generation/ 原文与官方开源仓库 [[https://github.com/liangzid/MERGE][liangzid/MERGE]] 深度整理、改写与配图（生成日期：2026-12-03）。文中公式、定理与实验数据均核对自原始论文；如有表述偏差，请以原始论文为准。
+#+end_quote
 
-当你使用ChatGPT这样的云LLM服务时，你的输入会被发送到服务端，在服务端完成计算后返回结果。这意味着服务提供商可以看到你的所有输入——你的问题、你的数据、甚至你的商业机密。
+* 核心速览（TL;DR）
 
-能不能在不泄露用户输入和模型参数的情况下完成推理？这就是隐私保护推理（private inference）要解决的问题。
+| 项目 | 内容 |
+|------+------|
+| 论文标题 | MERGE: Fast Private Text Generation |
+| 方法简称 | *MERGE*（MPC-based Embedding Resending GEneration） |
+| 作者 | Zi Liang, Pinghui Wang, Ruofei Zhang, Nuo Xu, Lifeng Xing, Shuo Zhang（西安交通大学 MOE KLINNS 实验室） |
+| 发表会议 | *AAAI 2024*（Proceedings of the AAAI Conference on Artificial Intelligence） |
+| 论文链接 | [[https://arxiv.org/abs/2305.15769][ArXiv 2305.15769]] |
+| 开源代码 | [[https://github.com/liangzid/MERGE][github.com/liangzid/MERGE]] |
+| 英文版本 | [[file:14-merge-en.org][MERGE: Fast Private Text Generation—Accelerating Encrypted NLG by 26.5x]] |
+| 返回总览 | [[file:00-summary-zh.org][我的研究之旅：总览导航]] |
 
-* MERGE：第一个专为NLG设计的隐私推理框架
+* 一、研究背景与核心痛点：为什么 NLU 的隐私推理方案在文本生成上几乎失效？
 
-MERGE基于Secret Sharing和多方安全计算（MPC）。核心思想是：把用户输入和模型参数都"拆分"成多个shares，分发给多个互不勾结的计算方。每一方只能看到自己的share——就像是碎纸片，单独看没有任何信息。但多方合作可以完成完整的推理计算。
+随着预训练语言模型（PLM）和大语言模型（LLM）参数量暴涨，越来越多服务（如 ChatGPT、GitHub Copilot）只能以云端 API 形式部署。用户被迫以明文上传源码、医疗记录或商业机密，同时模型厂商也需要保护私有权重不被窃取。基于*两方安全多方计算（2PC / MPC）*与*秘密共享（Secret Sharing）*的隐私推理（Private Inference）可以在不泄露用户输入与模型参数的前提下完成联合前向计算，但其计算与通信延迟比明文推理高出数个数量级。
 
-之前的工作主要集中在分类模型上。MERGE是第一个专门为自然语言生成（NLG）模型设计的隐私推理框架。
+此前的加速工作（如 Delphi、THE-X、IRON、MPCFormer）几乎全部针对*自然语言理解（NLU）*模型（如 BERT 在 GLUE 上的单次前向推理），核心思路是把 Transformer 中的非线性算子（Softmax、GeLU、LayerNorm）替换成多项式或 ReLU 近似。但论文通过实测揭示了一个被长期忽视的事实：
 
-* 速度是关键
+#+begin_quote
+*NLU 的瓶颈分布不等于 NLG 的瓶颈分布。* 在自回归文本生成（NLG）中，每生成一个新 token 都要重复前向过程；除了 Softmax 和激活函数外，*词表嵌入查询（EmbedTime）、线性矩阵乘法（LinearTime）以及 token 采样（GenTime）*占据了极高比重。因此，仅仅近似非线性算子的 MPCFormer 和 THE-X，在 GPT-2（124M）上只能带来不到 1.4 倍的微弱加速，且在训练生成模型时还极易出现发散（OOT, Out of Time / 无法收敛）。
+#+end_quote
 
-MPC的代价是计算开销大。我们通过一系列优化（包括定制化的Transformer算子、通信压缩、和流水线并行），将推理速度提升了10倍。
+#+CAPTION: BERT-base（NLU）与 GPT-2 124M（NLG）在序列长度 128 下的加密推理耗时对比与算子耗时分布（AAAI'24 Figure 1）。图 (b) 显示 BERT 的耗时高度集中于 Softmax 与激活函数；而图 (c) 显示 GPT-2 的自回归生成中，EmbedTime、LinearTime、SoftmaxTime 与 GenTime 四分天下，传统 NLU 近似方案在图 (a) 中加速极其有限。
+#+ATTR_HTML: :width 85%
+[[file:../images/blog_14_merge_pdf_fig1.png]]
 
-* 论文信息
+* 二、问题形式化与两方 MPC 威胁模型
 
-- 标题: MERGE: Fast Private Text Generation
-- 作者: Zi Liang, Pinghui Wang, Ruofei Zhang, Nuo Xu, Shuo Zhang, Lifeng Xing...
-- 状态: AAAI 2024
-- 代码: https://github.com/liangzid/MERGE
+** 2.1 自回归文本生成的三阶段分解
 
-#+ATTR_HTML: :width 70%
+给定前缀文本 $p$，语言模型 $p_\theta(y \mid p)$ 以自回归方式逐 token 生成目标序列 $y$：
+
+$$p_\theta(y \mid p) = \prod_{t=1}^{N_t} p\!\left(x_t^y \mid p, x_{<t}^y\right)$$
+
+记第 $t$ 步拼接序列 $(p, x_{<t}^y)$ 的 one-hot 表示为 $x_t$（长度 $N_t$），每一步都必须顺序执行三个阶段：
+1. *嵌入查表（Embedding Table Query）*：$E_t = f_e(x_t) \in \mathbb{R}^{N_t \times d}$，在 MPC 中对应大规模 one-hot 与词表矩阵 $V \times d$ 的密态矩阵乘法，通信开销极高；
+2. *表示学习（Representation Learning）*：经 $n_l$ 层 Transformer 块计算隐状态 $h_t^{n_l} = f_{tr}(E'_t)$；
+3. *下一 token 采样（Next Token Sampling）*：通过分类头 $f_{cls}(h_t^{n_l})[N_t] \in \mathbb{R}^V$ 采样得到 $x_t^y$，随后再将其喂回嵌入层进入第 $t+1$ 步。
+
+** 2.2 半诚实两方 MPC 系统设定
+
+MERGE 基于 PyTorch 的秘密共享 MPC 框架 CrypTen 实现，采用标准的*半诚实（Semi-Honest）两方威胁模型*：客户端（持有输入查询）与服务端（持有模型权重）均严格遵守协议，但各自可能试图从收到的中间消息中反推对方隐私。所有数值映射到有限环 $\mathcal{R}$ 后拆分为加法秘密共享 $[x]_1 + [x]_2 = x$；线性乘法依赖 *Beaver 三元组* $([c], [a], [b])$（满足 $c = ab$），通过交换 $[\epsilon] = [x]-[a]$ 与 $[\delta] = [y]-[b]$ 安全计算 $[x \cdot y] = [c] + \epsilon[b] + [a]\delta + \epsilon\delta$；而指数、对数、倒数等非线性运算则由多轮迭代多项式逼近完成，导致极高的交互轮次与通信量。
+
+#+CAPTION: MERGE 整体架构总览（AAAI'24 Figure 2）。图 (a) 展示在线两方秘密共享隐私推理流程；图 (b) 展示离线模型准备流程：在微调模型 $M_f$ 的基础上替换为 MERGE 模块并进行两步重训练，导出面向 MPC 引擎高度友好的优化模型 $M_m$。
+#+ATTR_HTML: :width 85%
+[[file:../images/blog_14_merge_pdf_fig2.png]]
+
+* 三、核心方法：从算子近似升级到架构级重构
+
+与以往“只改非线性算子”的思路不同，MERGE（*MPC-based Embedding Resending GEneration*）直接从*自回归生成流程*和*Transformer 模块内部代数结构*两个层面开刀，提出两项正交且可与现有 MPC 方案兼容的核心技术：*嵌入重发（Embedding Resending, ER）*与*合并模块（Merge Module, MM）*。
+
+#+CAPTION: MERGE 的生成流程与模块结构（AAAI'24 Figure 3）。相比传统自回归生成 (a)，ER (b) 将上一步 Transformer 输出隐状态直接回传作为下一步输入词嵌入，彻底跳过后续步的嵌入查表并解耦采样与前向计算；MM (c) 用常数注意力替代动态注意力，并将 Transformer 层压缩为仅含 6 个算子（3 次张量乘法）的紧凑结构。
+#+ATTR_HTML: :width 85%
 [[file:../images/screenshot_20250309_221412.png]]
+
+** 3.1 嵌入重发（Embedding Resending, ER）
+
+传统自回归流程在第 $t-1$ 步输出隐状态 $h_{t-1}^{n_l}[N_{t-1}]$ 后，必须先经 $V$ 维线性头采样出离散 token $x_{t-1}^y$，再查词表得到第 $t$ 步的嵌入 $E_t[N_t]$。ER 的核心洞见在于：*嵌入查表本质上是 token 预测的逆过程，若让顶层隐状态与词嵌入对齐到同一表示空间，就可以直接复用隐状态作为下一步输入嵌入*：
+
+$$E_t = \left[E_{t-1};\; h_{t-1}^{n_l}[N_{t-1}]\right] = \left[E_0;\; h_{t-1}^{n_l}\right]$$
+
+其中 $E_0$ 仅为初始前缀 $p$ 的词嵌入。这一改动瞬间带来双重红利：
+1. *近乎消除 EmbedTime*：整个生成阶段只需对前缀 $p$ 查一次词表，后续所有生成步彻底绕过密态词表查询，使嵌入耗时退化为与生成长度无关的常数；
+2. *解耦表示学习与 token 采样*：下一步的前向表示计算不再等待上一步的密态采样结果，两者可并行执行。
+
+但是直接回传隐状态会遭遇两个致命挑战（实验中未训练直接加 ER 会导致 MultiWOZ 上 BERTscore 从 `0.9237` 崩塌至 `0.6860`）：隐状态与词嵌入不在同一空间，且语言模型对输入嵌入微小误差极其敏感。为此，论文设计了联合重训练任务：
+
+- *表示对齐损失（Alignment Optimization）*：由于自注意力核心依赖内积，论文选择余弦相似度而非 MSE 来对齐隐状态与真实词嵌入：
+
+$$\mathcal{L}_c = \frac{1}{N_{tr} \cdot N} \sum_{i=1}^{N_{tr}} \sum_{t=1}^{N} \left(1 - \cos\!\left(h_{i,t-1}^{n_l}[N_{t-1}],\; E_{i,t}[N_t]\right)\right)$$
+
+- *嵌入鲁棒增强（Robustness Optimization）*：对输入嵌入施加随机掩码与均匀噪声扰动 $\tilde{e}_t = m_t \cdot (e_t + n_t)$，其中 $m_t \sim \text{Bernoulli}(1-p)$，$n_t \sim \text{Uniform}(-\epsilon, \epsilon)$，并在带噪嵌入 $\tilde{E}_t$ 上计算交叉熵损失 $\mathcal{L}_{ce}$。最终总目标为加权和：
+
+$$\mathcal{L} = \lambda \mathcal{L}_c + (1 - \lambda) \mathcal{L}_{ce}$$
+
+（默认配置 $\lambda = 0.75$，dropout 率 $0.6$，噪声幅度 $0.75$。）
+
+** 3.2 合并模块（Merge Module, MM）与跨维张量交换律
+
+为了同时消灭高昂的密态 Softmax 与冗余线性投影，MM 执行了三步代数化简：
+1. *常数注意力（Constant Attention）*：借鉴 Hassid et al. (2022) 关于静态注意力的发现，用训练集上各层动态注意力矩阵的均值初始化常数注意力矩阵 $C^n = \frac{1}{N_{tr}} \sum_{i=1}^{N_{tr}} A_i^n \in \mathbb{R}^{N_h \times N_t \times N_t}$，彻底省去在线 $QK^T$ 与密态 Softmax（Softmax 耗时与通信直接归零）；
+2. *近似注意力侧 LayerNorm*：将注意力后的 LayerNorm 近似为逐元素仿射变换 $f'_{ln}(x) = x \odot \gamma + \beta$；
+3. *离线预合并线性权重*：利用附录 B 证明的*跨维度张量乘法交换律（Theorem 1）*——对 $X \in \mathbb{R}^{m\times n}, A_1, A_2 \in \mathbb{R}^{m\times m}, B \in \mathbb{R}^{n\times n}$，沿不同维度进行的矩阵乘法可交换——论文把注意力值投影 $W_V^n$、输出投影 $W_d^n$、残差连接 $\mathbf{1}$、近似 LayerNorm 参数 $(\gamma, \beta)$ 以及 FFN 第一层 $W_I^n$ 全部离线合并为单个矩阵 $M_u^n \in \mathbb{R}^{d \times d_I}$ 与偏置 $b_{M_u}^n \in \mathbb{R}^{d_I}$：
+
+$$M_u^n = \left(W_{V^n} \cdot W_d^n + \mathbf{1}\right) \odot \gamma \cdot W_I^n, \qquad b_{M_u}^n = W_I^{nT} \odot \gamma \cdot b_d^n + W_I^{nT} \cdot \beta + b_I^n$$
+
+由此，整个 Transformer 层的在线加密前向计算被压缩为仅需 *3 次张量乘法*的 6 步算子流：
+
+$$x_o^n = f_{mer}(h^{n-1}) = f_{ln}\!\left(W_O^{nT} \cdot \text{Act}\!\left(M_u^{nT} \cdot C^n \cdot h^{n-1} + b_{M_u}^n\right) + b_O^n\right)$$
+
+论文还特别解释了*为何不继续把 $W_O^{n-1}$ 与下一层的 $M_u^n$ 合并*：一方面，$W_O^{n-1} \cdot M_u^n \in \mathbb{R}^{d_I \times d_I}$ 的维度远大于两者之和（因为通常 $d_I = 4d$），反而增加参数与计算量；另一方面，保留 FFN 末端精确的 $f_{ln}$ 是保证重训练稳定收敛的关键（THE-X 替换全部 LayerNorm 正是其在 NLG 上发散的根源）。
+
+** 3.3 理论复杂度跃迁
+
+设前缀长度 $N_p$、生成长度 $N_t$、词表大小 $V$、层数 $N_l$、特征与中间维度 $d, d_I$。附录 C.1 给出 MERGE 相对传统加密基线的渐近复杂度对比：
+- *线性计算复杂度*：从 $O(N_t V d + N_t^2 d d_I N_l)$ 降至 $O(V d + N_t d d_I N_l)$（消除 $N_t^2$ 项与逐步 $V d$ 项）；
+- *线性通信复杂度*：从 $O(N_t^2 (N_l d d_I + V d))$ 降至 $O(N_t N_l d d_I)$；
+- *指数/Softmax 近似开销*：从 $O(N_t^2 N_l)$ 直接归零。
+
+* 四、实验设置与核心定量结果
+
+实验在双 32 GB NVIDIA Tesla V100 GPU 上模拟两方客户端与服务端（10 GbE 以太网带宽），底层采用 CrypTen；骨干模型涵盖纯解码器 *GPT-2 (124M)*（并扩展至 82M–391M）以及编码器-解码器 *T5 (138M)*；生成质量在 *MultiWOZ NLG*、*CommonGen* 和 *DailyDialog* 三个基准上评估。
+
+** 4.1 推理延迟与加速比（Table 1，序列长度 128）
+
+| 模型与方法 | Embed 耗时/通信 (s) | Linear 耗时/通信 (s) | Softmax 耗时/通信 (s) | 总耗时 (s) ↓ | 加速比 ↑ |
+|------------+---------------------+----------------------+-----------------------+--------------+----------|
+| *GPT-2 (124M)* CrypTen (Vanilla) | 321.44 / 52.33 | 251.93 / 74.21 | 454.61 / 113.96 | 1328.26 | 1.00× |
+| + MPCformer (sm2relu) | 316.75 / 51.55 | 253.57 / 76.56 | 181.14 / 45.59 | 1001.41 | 1.33× |
+| + MPCformer (sm2quad) | 318.16 / 50.88 | 253.30 / 75.16 | 152.45 / 37.40 | 972.50 | 1.36× |
+| + THE-X | 329.29 / 58.30 | 258.00 / 80.21 | 87.71 / 19.28 | 965.79 | 1.37× |
+| + MERGE (only ER) | 5.41 / 0.95 | 260.36 / 80.00 | 477.76 / 124.83 | 834.13 | 1.59× |
+| + MERGE (only MM) | 320.84 / 50.92 | 250.98 / 81.57 | 0.00 / 0.00 | 747.45 | 1.78× |
+| *+ MERGE (ER+MM)* | *5.17 / 0.87* | *157.50 / 53.97* | *0.00 / 0.00* | *171.38* | *7.75×* |
+| *T5 (138M)* CrypTen (Vanilla) | 323.46 / 53.36 | 328.09 / 96.08 | 693.73 / 175.57 | 1569.41 | 1.00× |
+| + MPCformer (sm2quad) | 324.81 / 52.03 | 325.97 / 92.89 | 235.54 / 58.47 | 1149.07 | 1.37× |
+| + THE-X | 316.16 / 48.58 | 321.90 / 90.82 | 126.73 / 25.51 | 1050.28 | 1.49× |
+| *+ MERGE (ER+MM)* | *7.62 / 1.27* | *131.31 / 44.11* | *0.00 / 0.00* | *144.02* | *10.89×* |
+
+关键发现：
+- 在序列长度 128 下，所有已有基线加速比均不足 1.5×，而 MERGE 在 GPT-2 上实现 *7.75×* 加速、在 T5 上实现 *10.89×* 加速（T5 包含更多交叉注意力层，MM 收益更大）。
+- 消融表揭示了极强的*协同效应*：仅用 ER 加速 1.59×（但将 Embed 耗时直接压缩 59×，节省 98.3%），仅用 MM 加速 1.78×，而两者结合后共同扫清前后瓶颈，实现 7.75× 跃升。
+
+** 4.2 通信开销大幅削减（Table 2，序列长度 128）
+
+| 模型与方法 | Embed 通信 | Linear 通信 | Softmax 通信 | 总通信量 ↓ | 相对原模型占比 |
+|------------+------------+-------------+--------------+------------+----------------|
+| GPT-2 CrypTen | 71.41 GB | 159.36 GB | 1.62 GB | 322.54 GB | 100.00% |
+| GPT-2 + MPCformer (sm2quad) | 71.41 GB | 135.54 GB | 0.07 GB | 316.73 GB | 98.20% |
+| GPT-2 + THE-X | 71.41 GB | 135.54 GB | 0.50 GB | 319.14 GB | 98.95% |
+| *GPT-2 + MERGE (ER+MM)* | *1.15 GB* | *119.89 GB* | *0.00 GB* | *121.76 GB* | *37.75%（↓62%）* |
+| T5 CrypTen | 147.14 GB | 199.97 GB | 7.72 GB | 380.45 GB | 100.00% |
+| *T5 + MERGE (ER+MM)* | *1.73 GB* | *95.66 GB* | *0.00 GB* | *98.03 GB* | *25.77%（↓74%）* |
+
+** 4.3 长序列扩展与生成质量评估（Table 3 & Figure 4）
+
+当最大序列长度扩展至 *512* 时，由于 MERGE 消除了二次序列长度复杂度与词表查询开销，其总耗时相对原版加密模型实现 *26.5× 加速*、相对 THE-X 实现 *11.8× 加速*，同时削减近 *80%* 的通信量；参数规模从 82M 增至 391M 时仍稳定保持约 *10×* 加速。作者进一步估算，在 20B LLM 上序列长度 128 至少可得 5.2× 加速与 50.5% 通信节省，而在 2048 长度下加速比将回升至 10× 级别。
+
+在生成质量方面（GPT-2 124M，Table 3）：
+
+| 数据集与方法 | BERTscore ↑ | BARTscore ↑ | NIST ↑ | Rouge-L ↑ | METEOR ↑ | CHRF++ ↑ |
+|--------------+-------------+-------------+--------+-----------+----------+----------|
+| *MultiWOZ* GPT-2 (明文基线) | 0.9237 | -2.9020 | 4.7907 | 0.4424 | 0.4900 | 43.2777 |
+| + ER (未重训练) | 0.6860 | -5.0660 | 0.2325 | 0.0707 | 0.0425 | 3.9721 |
+| + MPCformer (sf2relu) | 0.9287 | -2.5377 | 5.7248 | 0.4806 | 0.5792 | 48.8241 |
+| + MPCformer (sf2quad) / THE-X | OOT | OOT | OOT | OOT | OOT | OOT |
+| *+ MERGE (ER+MM)* | *0.8984* | *-3.1464* | *3.7444* | *0.3970* | *0.4302* | *36.6983* |
+| + MERGE (only ER / only MM) | 0.9155 / 0.9268 | -2.8057 / -2.6277 | 5.0812 / 5.6524 | 0.4339 / 0.4778 | 0.5102 / 0.5647 | 44.2484 / 47.7262 |
+| *CommonGen* GPT-2 (明文基线) | 0.9336 | -3.4710 | 3.7840 | 0.2744 | 0.3012 | 27.7038 |
+| *+ MERGE (ER+MM)* | *0.8821* | *-4.2479* | *0.6639* | *0.2025* | *0.1538* | *16.0573* |
+| *DailyDialog* GPT-2 (明文基线) | 0.8404 | -6.6387 | 0.5429 | 0.1142 | 0.1042 | 11.5089 |
+| *+ MERGE (ER+MM)* | *0.8213* | *-6.2384* | *0.3674* | *0.1233* | *0.0955* | *7.8091* |
+
+* 五、深度剖析：收敛性、鲁棒性与架构级隐私推理启示
+
+1. *NLU 近似方案为何在 NLG 上发散（OOT）？* THE-X 替换全部 LayerNorm 以及 MPCformer(sf2quad) 用二次函数近似 Softmax，在单步编码分类中尚可通过蒸馏弥补，但在自回归生成中误差沿时间步指数累积，导致梯度爆炸或无法收敛；MERGE 保留 FFN 末端精确 LayerNorm 并用常数注意力替代二次近似，在 30,000 步重训练中实现平稳收敛。
+2. *噪声注入与对齐训练缺一不可*：不经重训练直接启用 ER 会让生成退化为乱码；在嵌入噪声鲁棒性测试（Figure 5）中，普通自回归模型在嵌入 MSE 误差达到 `0.08` 时质量陡崖式崩塌，而经过 ER 对齐与噪声增强训练的 MERGE 在误差高达 `0.24` 时仍保持平稳的 BERTscore 与 BARTscore。
+3. *系统级协同设计的范式转移*：MERGE 证明了面向密码学协议的“算法-协议协同重构”远胜于孤立的算子近似——在固定通信带宽与半诚实安全保证下，绕过逐步词表查询与合并跨层线性矩阵，是将密态生成拉向实用化的必经之路。
+
+* 六、论文信息与引用
+
+- *标题*：MERGE: Fast Private Text Generation
+- *作者*：Zi Liang, Pinghui Wang, Ruofei Zhang, Nuo Xu, Lifeng Xing, Shuo Zhang
+- *会议*：Proceedings of the AAAI Conference on Artificial Intelligence (AAAI 2024)
+- *论文*：[[https://arxiv.org/abs/2305.15769][ArXiv 2305.15769]]
+- *代码*：[[https://github.com/liangzid/MERGE][https://github.com/liangzid/MERGE]]
+
+#+begin_src bibtex
+@inproceedings{liang2024merge,
+  title     = {MERGE: Fast Private Text Generation},
+  author    = {Liang, Zi and Wang, Pinghui and Zhang, Ruofei and Xu, Nuo and Xing, Lifeng and Zhang, Shuo},
+  booktitle = {Proceedings of the AAAI Conference on Artificial Intelligence (AAAI)},
+  year      = {2024}
+}
+#+end_src
+
+-----
+/注：本文由 AI 辅助生成与深度整理（2026-12-03），内容严格基于原论文与开源仓库核对。/

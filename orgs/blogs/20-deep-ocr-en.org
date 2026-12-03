@@ -1,0 +1,127 @@
+#+title: Adversarial Attacks on Deep OCR Systems: String-Only Pure Black-Box ZOO
+#+author: Zi Liang [AI-Generated]
+#+date: 2026-12-03
+#+options: toc:t num:t ^:nil
+
+#+begin_quote
+*[AI-Generated Disclosure]* This article was written and structured by AI based on the ArXiv 2026 preprint /Adversarial Attacks on Deep OCR Systems/ (arXiv:2608.07636) (generated on 2026-12-03). All threat-model definitions, zeroth-order optimization equations, algorithmic steps, and pilot findings—including the paper's candid scope boundaries and uncompleted pre-registered comparisons—are grounded strictly in the original preprint.
+#+end_quote
+
+* TL;DR
+
+| Field | Details |
+|-------+---------|
+| Paper Title | Adversarial Attacks on Deep OCR Systems |
+| Method Name | *RD-ZOO* (Random-Direction Zeroth-Order Optimization for string-only pure black-box attacks on generative OCR-VLMs) |
+| Authors | Wenbo Sun*, Hongzong Li*, Yanyun Wang, Jiahao Ma, Shuxin Zhuang, Rong Feng, Shiqin Tang, Zi Liang† (NUAA, NWPU, CUHK, HKU, CityU HK, CAIR-CAS, PolyU) |
+| Venue | *ArXiv Preprint 2026* (arXiv:2608.07636v1 [cs.CR]) |
+| Paper Link | [[https://arxiv.org/abs/2608.07636][ArXiv 2608.07636]] |
+| Chinese Version | [[file:20-deep-ocr-zh.org][中文版：Deep-OCR 纯黑盒零阶对抗攻击深度导读]] |
+| Research Map | [[file:00-summary-en.org][My Research Journey: Overview]] |
+
+* 1. Background & Motivation: Attacking Optical-Compression OCR-VLMs at a String-Only API
+
+Optical character recognition (OCR) has moved from modular CTC sequence models (CRNN) to end-to-end generative Vision–Language Models (OCR-VLMs) such as Donut, Nougat, GOT-OCR2.0, and *Deep-OCR (DeepSeek-OCR)* (Wei et al., 2025). Deep-OCR treats the visual modality as an *optical compression medium*, compressing thousands of textual tokens into hundreds of vision tokens and autoregressively decoding full structured Markdown. Because downstream databases, retrieval pipelines, and agents ingest these transcriptions directly, corrupted document parsing can silently undermine financial, legal, or identity workflows.
+
+Yet attacking a deployed generative OCR service is fundamentally harder than attacking a fixed-label image classifier. Compared to white-box attacks (FGSM, PGD, C&W), score-based black-box attacks (ZOO, NES, SPSA), and even hard-label decision-based attacks (Boundary Attack, HopSkipJump), a real OCR-VLM endpoint exposes only a *string-only pure black-box oracle*:
+
+1. *Broken gradient paths and zero internal feedback*: Submitting an image returns only a *variable-length decoded string* $f(x) \in \Sigma^*$—no weights, gradients, logits, token probabilities, or attention maps—while uint8 quantization, JPEG serialization, dynamic tiling, file I/O, and decoding destroy end-to-end differentiability.
+2. *Resolution-scale dimensionality*: Full document pages have millions of coordinates ($d = C \times H \times W$), making coordinate-wise finite differences ($2d$ queries per step) completely infeasible under real API budgets.
+3. *No fixed decision boundary*: Outputs live in an open-ended vocabulary string space rather than a finite set of class labels, removing any standard "misclassification flip" criterion.
+
+#+CAPTION: Overview of the pure black-box RD-ZOO attack (Figure 1). The adversary (left of the dashed boundary) never observes gradients, logits, probabilities, or attention maps—only the post-processed Markdown string `result.mmd` returned by frozen Deep-OCR. Each step spends $2q$ probe queries plus one evaluation query, keeping total query cost $(2q+1)T$ independent of image dimension $d$.
+#+ATTR_HTML: :width 90%
+[[file:../images/blog_20_deep_ocr_pdf_fig1.png]]
+
+* 2. Threat Model & RD-ZOO Methodology
+
+** 2.1 String-Only Pure Black-Box Formulation
+
+Let $f : [0, 1]^{C \times H \times W} \to \Sigma^*$ denote the frozen OCR-VLM and $y_0 = f(x)$ the clean transcription of document image $x$. Constrained to an imperceptible additive perturbation $\delta = x' - x$ inside an $\ell_\infty$ ball and a tight query budget, the adversary solves (Eq. 4):
+
+$$\min_{x'} \mathcal{L}\!\left(f(x'),\; y_*\right) \qquad \text{s.t.} \quad \|x' - x\|_\infty \le \epsilon,\quad x' \in [0, 1]^d$$
+
+This unified objective supports two threat scenarios:
+- *Untargeted degradation ($y_* = y_0$)*: push $f(x')$ as far from $y_0$ as possible, inducing omissions, substitutions, repetition loops, or hallucinations.
+- *Targeted rewriting ($y_* = y_t$)*: steer $f(x')$ toward an attacker-chosen target string $y_t$, modeling integrity tampering on contracts, invoices, or identity documents.
+
+** 2.2 Bounded String-Level Loss via Sequence Similarity
+
+To derive a cheap, bounded scalar signal purely from raw text, RD-ZOO computes the *Ratcliff–Obershelp sequence-similarity ratio* based on the total length $M$ of matching character blocks between strings $a$ and $b$ (Eqs. 5–7):
+
+$$\rho(a, b) = \frac{2M}{|a| + |b|} \in [0, 1]$$
+
+$$\mathcal{L}_{\text{unt}}(x') = \rho\!\left(f(x'),\; y_0\right), \qquad \mathcal{L}_{\text{tar}}(x') = 1 - \rho\!\left(f(x'),\; y_t\right)$$
+
+Two clean engineering safeguards keep the measurement honest:
+1. *Stripping grounding coordinate jitter*: Deep-OCR writes raw `result_ori.mmd` (containing layout coordinates) and post-processed `result.mmd`. The attack consistently queries `result.mmd` as $f(x')$ so minor bounding-box coordinate jitter is not falsely rewarded as text corruption.
+2. *Decoupling optimization from evaluation*: While RD-ZOO optimizes $\rho$ alone, final recognition quality is evaluated independently with character-level *Levenshtein* metrics (CER, decoding-accuracy drop $\Delta\text{DA}$, WER, normalized edit distance) against OmniDocBench ground truth.
+
+** 2.3 Dimension-Independent Random-Direction Gradient Estimation & Projected Adam
+
+#+CAPTION: Geometry of the zeroth-order estimator and feasible-set projection (Figure 2). (a) Coordinate-wise differences cost $2d$ queries per step. (b) Random-direction finite differences perturb all pixels simultaneously along $q \ll d$ Gaussian directions, aligning $\hat{g}$ with the unobserved gradient at $2q$ queries per step. (c) After an Adam step, projection $\Pi$ clips $\delta$ into $[-\epsilon, \epsilon]$ and pixels into $[0, 1]^d$.
+#+ATTR_HTML: :width 72%
+[[file:../images/blog_20_deep_ocr_pdf_fig2.png]]
+
+At iterate $x'$, RD-ZOO samples $q$ i.i.d. standard Gaussian directions $u_i \sim \mathcal{N}(0, I_d)$ and evaluates projected symmetric probe pairs (Eq. 8):
+
+$$\hat{g} = \frac{1}{q} \sum_{i=1}^{q} \frac{\mathcal{L}\!\left(\Pi(x' + h u_i)\right) - \mathcal{L}\!\left(\Pi(x' - h u_i)\right)}{2h} u_i$$
+
+Using *unnormalized Gaussian directions* rather than unit-sphere vectors is crucial in a real codec pipeline: because every queried tensor is quantized to 8-bit RGB and serialized as JPEG quality 95 (4:4:4 chroma), unit-normalized vectors shrink per-pixel step magnitude to near zero on high-resolution pages and get wiped out by JPEG compression. Pairing Gaussian directions with a smoothing radius $h \in \{10^{-4}, 1, 2, 4\}/255$ selected by a pre-registered quantization check preserves distinct probe responses.
+
+The noisy estimate $\hat{g}$ drives an *Adam update* ($\eta = 0.03, \beta_1 = 0.9, \beta_2 = 0.999$) followed by feasible-set projection (Eqs. 9–13):
+
+$$x' \leftarrow x' - \eta \frac{\hat{m}_t}{\sqrt{\hat{v}_t} + \varsigma}, \qquad \Pi(x') = \text{clip}\!\left(x + \text{clip}(x' - x, -\epsilon, \epsilon),\; 0,\; 1\right)$$
+
+With one initial clean query, $2q$ probes, and one post-update evaluation per step, the total budget is bounded by $1 + (2q + 1)T$ calls per page (at most *181 queries* for $q = 4, T = 20$), independent of image resolution. Every call—including empty or failed decodes—is charged, and the loop stops early once $\mathcal{L}_t \le \alpha \mathcal{L}_0$ ($\alpha = 0.05$) or $\ell < \tau$.
+
+* 3. Pilot Evaluation, Qualitative Failure Modes & Honest Scope Boundaries
+
+Experiments target official `deepseek-ai/DeepSeek-OCR` weights (`Transformers 4.46.3`, `bfloat16`, `base_size=1024`, `image_size=640`, `crop_mode=True`, prompt `<image>\n<|grounding|>Convert the document to markdown.`). The stratified pilot draws from *OmniDocBench*: *20 English pages* for untargeted degradation and *4 Chinese pages* for targeted field-level integrity studies across academic papers, books, exams, slides, textbooks, magazines, notes, reports, and newspapers, under $\epsilon \in \{4, 8, 16\}/255$ (primary $8/255$). The pre-registered final design pairs RD-ZOO against matched-budget SPSA, three non-optimized lower anchors (Gaussian noise, JPEG degradation, Gaussian blur), two destructive upper anchors ($\epsilon=64/255$ noise, blank page), and ten repeated clean queries to establish an inference-noise floor.
+
+| Evaluation Track | Pilot Scope / Setup | Observed Findings & Explicit Boundaries |
+|------------------+---------------------+-----------------------------------------|
+| Formal Untargeted Pilot (OmniDocBench English) | 9 completed pages at $\epsilon = 8/255$, $q=4, T=20$ (≤181 calls) | Strict threshold ($\tau = 0.05$) ASR is *0/9 (0%)*; empirical CDF exposes sharp threshold dependence; clean-query noise floor marked unavailable until run completes |
+| Formal Targeted Pilot (OmniDocBench Chinese) | Compact field-level substitution runs | Available runs do not alter decoded output; authors explicitly refrain from claiming targeted success prior to completing the full pre-registered evaluation |
+| Official Demo Untargeted (`show3`, qualitative only) | Pipeline validation (excluded from formal quantitative pilot) | Visually near-identical page causes output to balloon from *7,775 to 27,411 chars*, $\rho$ drops to *0.0571*, triggering repetition loop + prompt/grounding leakage |
+| Official Demo Targeted (`show2`, qualitative only) | Pipeline validation for targeted phrase steering | Requested target phrase is never emitted, yet output truncates sharply from *4,182 to 1,151 chars*, illustrating the gap between degradation and controlled rewriting |
+
+** 3.1 Visual Case Study: Repetition Loops, Truncation & Prompt Leakage
+
+On the official Deep-OCR demonstration pages (explicitly separated from quantitative benchmark claims), string-only RD-ZOO exposes severe qualitative decoder breakdowns:
+
+#+CAPTION: Qualitative untargeted failure on the official `show3` page (Figure 4). Original (left) and adversarial (center) pages appear visually indistinguishable; the right panel shows the signed JPEG-domain residual at 10× gain (mid-gray = 0). Decoded text explodes from 7,775 to 27,411 characters ($\rho = 0.0571$), entering an escalating repetition loop followed by `<image>In<grounding>Convert...` prompt and malformed grounding-token leakage.
+#+ATTR_HTML: :width 92%
+[[file:../images/blog_20_deep_ocr_pdf_fig4.png]]
+
+Synthesizing all pilot and demonstration traces, the paper identifies *four auditable failure mechanisms*:
+1. *Plausible content substitutions* (silent data corruption);
+2. *Paragraph repetition loops* (audited via repeated 4-gram ratio and output-length ratio $R_{\text{len}} = |f(x')|/|y_0|$);
+3. *Severe truncation or omission* (nonempty output is enforced as a prerequisite for ASR so empty crashes are never miscounted as stealthy integrity attacks);
+4. *Prompt and grounding-marker leakage* (control tokens such as `<image>In<grounding>Convert...` spilling directly into the transcribed document).
+
+* 4. Methodological Rigor & Open Directions
+
+A standout feature of this preprint is its scientific restraint:
+- *Strict separation of qualitative failure demos from formal ASR claims*: Rather than relaxing $\tau$ to inflate numbers or conflating demo pages with benchmark rates, the authors report `0/9` at $\tau = 0.05$ alongside the full threshold-sensitivity CDF and clearly label pending matched controls.
+- *Explicit tensor-domain vs. post-JPEG norm accounting*: Because JPEG serialization sits inside the oracle, post-codec pixel differences can exceed the pre-JPEG projected radius $\epsilon$. The paper insists on labeling the norm domain explicitly and pairing attacks with JPEG/blur lower anchors to separate optimized vulnerability from generic codec fragility.
+- *Future directions*: Overcoming vanishing finite-difference signals through 8-bit/JPEG bottlenecks and bridging the gap from destructive untargeted degradation to controlled targeted rewriting point toward lower-dimensional structured search subspaces, query-adaptive smoothing, semantic string-only objectives, and systematic comparison against white-box upper bounds and defenses (randomized preprocessing, output-consistency checks).
+
+* 5. Paper Info & BibTeX
+
+- *Title*: Adversarial Attacks on Deep OCR Systems
+- *Authors*: Wenbo Sun*, Hongzong Li*, Yanyun Wang, Jiahao Ma, Shuxin Zhuang, Rong Feng, Shiqin Tang, Zi Liang†
+- *Venue*: ArXiv Preprint 2026 (arXiv:2608.07636)
+- *Paper*: [[https://arxiv.org/abs/2608.07636][ArXiv 2608.07636]]
+
+#+begin_src bibtex
+@article{sun2026deepocr,
+  title   = {Adversarial Attacks on Deep OCR Systems},
+  author  = {Sun, Wenbo and Li, Hongzong and Wang, Yanyun and Ma, Jiahao and Zhuang, Shuxin and Feng, Rong and Tang, Shiqin and Liang, Zi},
+  journal = {arXiv preprint arXiv:2608.07636},
+  year    = {2026}
+}
+#+end_src
+
+-----
+/Note: This walkthrough was generated and structured by AI (2026-12-03) strictly grounded in the original preprint./

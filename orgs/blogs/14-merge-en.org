@@ -1,30 +1,184 @@
-#+title: MERGE: Fast Private Text Generation—Protecting AI Privacy with Cryptography
-#+author: Zi Liang
-#+date: 2026-05-27
-#+options: toc:nil
+#+title: MERGE: Fast Private Text Generation—Accelerating Encrypted NLG by 26.5x
+#+author: Zi Liang [AI-Generated]
+#+date: 2026-12-03
+#+options: toc:t num:t ^:nil
 
-* Background: The Privacy Dilemma of LLM Inference
+#+begin_quote
+*[AI-Generated Disclosure]* This article was written and expanded by AI based on the AAAI 2024 paper /MERGE: Fast Private Text Generation/ and its official repository [[https://github.com/liangzid/MERGE][liangzid/MERGE]] (generated on 2026-12-03). All equations, complexity derivations, and experimental results are verified against the original paper; please consult the publication for authoritative details.
+#+end_quote
 
-When you use a cloud LLM service like ChatGPT, your input is sent to the server, computed there, and results are returned. This means the service provider can see everything you type—your questions, your data, even your trade secrets.
+* TL;DR
 
-Is it possible to perform inference without revealing the user's input or the model's parameters? This is the problem of private inference.
+| Field | Details |
+|-------+---------|
+| Paper Title | MERGE: Fast Private Text Generation |
+| Method Name | *MERGE* (MPC-based Embedding Resending GEneration) |
+| Authors | Zi Liang, Pinghui Wang, Ruofei Zhang, Nuo Xu, Lifeng Xing, Shuo Zhang (MOE KLINNS Lab, Xi'an Jiaotong University) |
+| Venue | *AAAI 2024* (Proceedings of the AAAI Conference on Artificial Intelligence) |
+| Paper Links | [[https://arxiv.org/abs/2305.15769][ArXiv 2305.15769]] |
+| Code | [[https://github.com/liangzid/MERGE][github.com/liangzid/MERGE]] |
+| Chinese Version | [[file:14-merge-zh.org][中文版：MERGE 深度导读]] |
+| Research Map | [[file:00-summary-en.org][My Research Journey: Overview]] |
 
-* MERGE: The First Private Inference Framework for NLG
+* 1. Background & Motivation: Why NLU Private Inference Techniques Stall on Text Generation
 
-MERGE is built on Secret Sharing and Multi-Party Computation (MPC). The core idea: split both the user input and model parameters into multiple "shares," distributed across multiple non-colluding parties. Each party sees only their own share—like shredded paper, meaningless in isolation. But together, the parties can collaboratively perform the full inference computation.
+As pre-trained language models (PLMs) and large language models (LLMs) scale up, cloud hosting has become the dominant deployment model for services such as ChatGPT and GitHub Copilot. Users must transmit sensitive plaintext—source code, medical notes, or proprietary queries—to remote servers, while model providers must protect proprietary weights. Two-party Secure Multi-Party Computation (2PC / MPC) with secret sharing enables joint encrypted inference that hides both user inputs and model parameters, yet encrypted inference runs orders of magnitude slower than plaintext execution.
 
-Prior work focused on classification models. MERGE is the first private inference framework specifically designed for Natural Language Generation (NLG) models.
+Prior acceleration frameworks—such as Delphi, THE-X, IRON, and MPCFormer—focused almost exclusively on *Natural Language Understanding (NLU)* models (e.g., single-pass BERT on GLUE) by replacing nonlinearities (Softmax, GeLU, LayerNorm) with polynomial or ReLU approximations. However, profiling autoregressive *Natural Language Generation (NLG)* reveals a fundamentally different bottleneck profile:
 
-* Speed Matters
+#+begin_quote
+*Approximating nonlinearities alone barely moves the needle for NLG.* Unlike single-pass NLU encoders where Softmax and activations dominate runtime, autoregressive generation executes the forward loop token by token, making *embedding table queries (EmbedTime)*, *linear projections (LinearTime)*, and *next-token sampling (GenTime)* first-order bottlenecks. Consequently, NLU-oriented methods like MPCFormer and THE-X deliver less than 1.4× speedup on encrypted GPT-2 (124M)—and aggressive approximations often fail to converge (OOT) during generative fine-tuning.
+#+end_quote
 
-The cost of MPC is computational overhead. Through a series of optimizations—including customized Transformer operators, communication compression, and pipeline parallelism—we achieved a 10x speedup.
+#+CAPTION: Encrypted inference time breakdown for BERT-base (NLU) vs. GPT-2 124M (NLG) at sequence length 128 (AAAI'24 Figure 1). While Softmax and activations dominate BERT-base in (b), GPT-2's runtime in (c) is balanced across EmbedTime, LinearTime, SoftmaxTime, and GenTime—explaining why prior NLU methods achieve minimal speedup in (a).
+#+ATTR_HTML: :width 85%
+[[file:../images/blog_14_merge_pdf_fig1.png]]
 
-* Paper Info
+* 2. Problem Formulation & Two-Party MPC Threat Model
 
-- Title: MERGE: Fast Private Text Generation
-- Authors: Zi Liang, Pinghui Wang, Ruofei Zhang, Nuo Xu, Shuo Zhang, Lifeng Xing...
-- Status: AAAI 2024
-- Code: https://github.com/liangzid/MERGE
+** 2.1 Three-Stage Autoregressive Generation
 
-#+ATTR_HTML: :width 70%
+Given a prefix $p$, an autoregressive language model generates sequence $y$ token by token:
+
+$$p_\theta(y \mid p) = \prod_{t=1}^{N_t} p\!\left(x_t^y \mid p, x_{<t}^y\right)$$
+
+Denoting the one-hot representation of $(p, x_{<t}^y)$ at step $t$ as $x_t$ (length $N_t$), each decoding step sequentially executes:
+1. *Embedding Table Query*: $E_t = f_e(x_t) \in \mathbb{R}^{N_t \times d}$, which under MPC requires costly secret-shared multiplication against the $V \times d$ vocabulary matrix;
+2. *Representation Learning*: $n_l$ stacked Transformer blocks computing hidden states $h_t^{n_l} = f_{tr}(E'_t)$;
+3. *Next-Token Sampling*: projecting $h_t^{n_l}[N_t]$ through the vocabulary head $f_{cls}: \mathbb{R}^{N_t \times d} \to \mathbb{R}^{N_t \times V}$ to sample $x_t^y$, which must then be re-embedded at step $t+1$.
+
+** 2.2 Semi-Honest Two-Party MPC Protocol
+
+MERGE builds on CrypTen under the standard *semi-honest two-party threat model*: both client (data owner) and server (model owner) adhere to the protocol while attempting to infer the counterpart's private inputs from observed messages. Values are mapped to a finite ring $\mathcal{R}$ and split via additive secret sharing $[x]_1 + [x]_2 = x$. Linear multiplications rely on Beaver's multiplicative triples $([c], [a], [b])$ with $c = ab$, computing $[x \cdot y] = [c] + \epsilon[b] + [a]\delta + \epsilon\delta$ after exchanging $[\epsilon] = [x]-[a]$ and $[\delta] = [y]-[b]$. Nonlinearities (exponentials, logarithms, reciprocals) require multi-round iterative approximations (limit approximation, Householder, and Newton-Raphson iterations), driving massive communication latency.
+
+#+CAPTION: Overview of MERGE (AAAI'24 Figure 2). (a) Online two-party private inference over secret-shared model weights and encrypted user queries. (b) Offline preparation pipeline that replaces Transformer modules in fine-tuned model $M_f$ with MERGE modules and retrains an MPC-optimized model $M_m$.
+#+ATTR_HTML: :width 85%
+[[file:../images/blog_14_merge_pdf_fig2.png]]
+
+* 3. Methodology: Architecture-Level Restructuring for Private Generation
+
+Rather than merely patching individual nonlinearities, *MERGE (MPC-based Embedding Resending GEneration)* restructures both the autoregressive loop and the internal algebra of Transformer layers through two orthogonal components—*Embedding Resending (ER)* and the *Merge Module (MM)*—which remain compatible with existing MPC protocols and mainstream NLG architectures (GPT-2, T5, BART).
+
+#+CAPTION: Generation procedure and internal architecture of MERGE (AAAI'24 Figure 3). Compared with vanilla autoregressive generation (a), Embedding Resending (b) feeds the output hidden state directly back as the next token's word embedding, bypassing repeated embedding lookups and decoupling sampling from representation learning. The Merge Module (c) replaces dynamic attention with constant attention and fuses operations into six steps requiring only three tensor multiplications.
+#+ATTR_HTML: :width 85%
 [[file:../images/screenshot_20250309_221412.png]]
+
+** 3.1 Embedding Resending (ER)
+
+Viewing vocabulary lookup as the conceptual inverse of next-token projection, ER directly reuses the output hidden state $h_{t-1}^{n_l}[N_{t-1}]$ from step $t-1$ as the new token embedding $E_t[N_t]$ at step $t$:
+
+$$E_t = \left[E_{t-1};\; h_{t-1}^{n_l}[N_{t-1}]\right] = \left[E_0;\; h_{t-1}^{n_l}\right]$$
+
+where $E_0$ is the embedding of prefix $p$ alone. This brings two immediate wins: (1) *nearly zero per-step embedding cost*, because the embedding table is queried only once for the prefix, making embedding latency constant in generation length; and (2) *parallelism between sampling and representation learning*, since step $t$'s forward pass no longer blocks on step $t-1$'s encrypted token sampling.
+
+Naively activating ER without retraining causes severe degradation (MultiWOZ BERTscore collapses from `0.9237` to `0.6860`) because hidden states do not naturally occupy the exact embedding space and Transformers are sensitive to input embedding noise. MERGE solves this via a two-part retraining objective:
+
+- *Alignment Optimization*: Maximizing cosine similarity (preferred over MSE because Transformer attention relies on inner products) between top-layer hidden states and target token embeddings:
+
+$$\mathcal{L}_c = \frac{1}{N_{tr} \cdot N} \sum_{i=1}^{N_{tr}} \sum_{t=1}^{N} \left(1 - \cos\!\left(h_{i,t-1}^{n_l}[N_{t-1}],\; E_{i,t}[N_t]\right)\right)$$
+
+- *Robustness Optimization*: Injecting random masking and uniform perturbations into token embeddings, $\tilde{e}_t = m_t \cdot (e_t + n_t)$ where $m_t \sim \text{Bernoulli}(1-p)$ and $n_t \sim \text{Uniform}(-\epsilon, \epsilon)$, and training the cross-entropy objective $\mathcal{L}_{ce}$ on noisy embeddings $\tilde{E}_t$. The joint training loss combines both terms with weight $\lambda \in [0, 1]$ (default $\lambda = 0.75$, dropout $0.6$, noise $0.75$):
+
+$$\mathcal{L} = \lambda \mathcal{L}_c + (1 - \lambda) \mathcal{L}_{ce}$$
+
+** 3.2 The Merge Module (MM) and Cross-Dimensional Tensor Commutativity
+
+To eliminate encrypted Softmax and slash linear matrix multiplications inside each Transformer block, MM performs three algebraic simplifications:
+1. *Constant Attention*: Following Hassid et al. (2022), dynamic self-attention $A^n$ is replaced with a static matrix $C^n \in \mathbb{R}^{N_h \times N_t \times N_t}$ initialized as the training-set average $C^n = \frac{1}{N_{tr}} \sum_{i=1}^{N_{tr}} A_i^n$, reducing online Softmax computation and communication to strictly zero.
+2. *Attention-Side LayerNorm Approximation*: Following THE-X, the attention-block LayerNorm is approximated by an element-wise affine map $f'_{ln}(x) = x \odot \gamma + \beta$.
+3. *Offline Weight Merging*: Using *Theorem 1* (Appendix B), which proves commutativity of tensor multiplications along distinct dimensions ($f(f(f(X, A_1, 1), A_2, 1), B, 2) = f(f(f(X, A_1, 1), B, 2), A_2, 1)$), MM swaps $W_V^n$ past $C^n$ and folds the value projection $W_V^n$, attention output map $W_d^n$, residual skip $\mathbf{1}$, approximated LayerNorm $(\gamma, \beta)$, and FFN input projection $W_I^n$ into a single pre-computed matrix $M_u^n \in \mathbb{R}^{d \times d_I}$ and bias $b_{M_u}^n \in \mathbb{R}^{d_I}$:
+
+$$M_u^n = \left(W_{V^n} \cdot W_d^n + \mathbf{1}\right) \odot \gamma \cdot W_I^n, \qquad b_{M_u}^n = W_I^{nT} \odot \gamma \cdot b_d^n + W_I^{nT} \cdot \beta + b_I^n$$
+
+Because none of these terms depend on runtime inputs $E'_t$, they are pre-computed offline. Online private inference for an entire Transformer layer reduces to just *three tensor multiplications*:
+
+$$x_o^n = f_{mer}(h^{n-1}) = f_{ln}\!\left(W_O^{nT} \cdot \text{Act}\!\left(M_u^{nT} \cdot C^n \cdot h^{n-1} + b_{M_u}^n\right) + b_O^n\right)$$
+
+Crucially, MERGE intentionally *does not* merge $W_O^{n-1}$ with the next layer's $M_u^n$: first, $W_O^{n-1} \cdot M_u^n \in \mathbb{R}^{d_I \times d_I}$ has far more parameters than the two separate matrices (since $d_I > d$); second, retaining the exact FFN-end LayerNorm $f_{ln}$ is vital for training convergence.
+
+** 3.3 Asymptotic Complexity Reduction
+
+For prefix length $N_p$, generated length $N_t$, vocabulary size $V$, layers $N_l$, and hidden/intermediate dimensions $d, d_I$ (Appendix C.1):
+- *Linear Compute*: reduced from $O(N_t V d + N_t^2 d d_I N_l)$ to $O(V d + N_t d d_I N_l)$.
+- *Linear Communication*: reduced from $O(N_t^2 (N_l d d_I + V d))$ to $O(N_t N_l d d_I)$.
+- *Approximated Exponentials / Softmax*: reduced from $O(N_t^2 N_l)$ to $0$.
+
+* 4. Experiments & Key Quantitative Findings
+
+Private inference benchmarks run on two 32 GB NVIDIA Tesla V100 GPUs connected via 10 GbE Ethernet using CrypTen, evaluating both decoder-only *GPT-2 (124M)* (and scaled sizes 82M–391M) and encoder-decoder *T5 (138M)*. Generation quality is measured on *MultiWOZ NLG*, *CommonGen*, and *DailyDialog*.
+
+** 4.1 Private Inference Latency & Speedup (Table 1, Sequence Length 128)
+
+| Model & Method | Embed Time/Comm (s) | Linear Time/Comm (s) | Softmax Time/Comm (s) | Total Time (s) ↓ | Speedup ↑ |
+|----------------+---------------------+----------------------+-----------------------+------------------+-----------|
+| *GPT-2 (124M)* CrypTen (Vanilla) | 321.44 / 52.33 | 251.93 / 74.21 | 454.61 / 113.96 | 1328.26 | 1.00× |
+| + MPCformer (sm2relu) | 316.75 / 51.55 | 253.57 / 76.56 | 181.14 / 45.59 | 1001.41 | 1.33× |
+| + MPCformer (sm2quad) | 318.16 / 50.88 | 253.30 / 75.16 | 152.45 / 37.40 | 972.50 | 1.36× |
+| + THE-X | 329.29 / 58.30 | 258.00 / 80.21 | 87.71 / 19.28 | 965.79 | 1.37× |
+| + MERGE (only ER) | 5.41 / 0.95 | 260.36 / 80.00 | 477.76 / 124.83 | 834.13 | 1.59× |
+| + MERGE (only MM) | 320.84 / 50.92 | 250.98 / 81.57 | 0.00 / 0.00 | 747.45 | 1.78× |
+| *+ MERGE (ER+MM)* | *5.17 / 0.87* | *157.50 / 53.97* | *0.00 / 0.00* | *171.38* | *7.75×* |
+| *T5 (138M)* CrypTen (Vanilla) | 323.46 / 53.36 | 328.09 / 96.08 | 693.73 / 175.57 | 1569.41 | 1.00× |
+| + MPCformer (sm2quad) | 324.81 / 52.03 | 325.97 / 92.89 | 235.54 / 58.47 | 1149.07 | 1.37× |
+| + THE-X | 316.16 / 48.58 | 321.90 / 90.82 | 126.73 / 25.51 | 1050.28 | 1.49× |
+| *+ MERGE (ER+MM)* | *7.62 / 1.27* | *131.31 / 44.11* | *0.00 / 0.00* | *144.02* | *10.89×* |
+
+Key takeaways:
+- At sequence length 128, prior baselines remain stuck below 1.5× speedup, whereas MERGE achieves *7.75×* on GPT-2 and *10.89×* on T5 (where cross-attention amplifies MM's savings).
+- Ablations highlight strong synergy: ER alone slashes EmbedTime by *59×* (98.3% saved) for 1.59× overall speedup, and MM alone eliminates Softmax for 1.78× speedup; combining both removes the two complementary bottlenecks simultaneously for 7.75×.
+
+** 4.2 Communication Volume Reduction (Table 2, Sequence Length 128)
+
+| Model & Method | Embed Comm | Linear Comm | Softmax Comm | Total Comm ↓ | Fraction of Vanilla |
+|----------------+------------+-------------+--------------+--------------+---------------------|
+| GPT-2 CrypTen | 71.41 GB | 159.36 GB | 1.62 GB | 322.54 GB | 100.00% |
+| GPT-2 + MPCformer (sm2quad) | 71.41 GB | 135.54 GB | 0.07 GB | 316.73 GB | 98.20% |
+| GPT-2 + THE-X | 71.41 GB | 135.54 GB | 0.50 GB | 319.14 GB | 98.95% |
+| *GPT-2 + MERGE (ER+MM)* | *1.15 GB* | *119.89 GB* | *0.00 GB* | *121.76 GB* | *37.75% (−62%)* |
+| T5 CrypTen | 147.14 GB | 199.97 GB | 7.72 GB | 380.45 GB | 100.00% |
+| *T5 + MERGE (ER+MM)* | *1.73 GB* | *95.66 GB* | *0.00 GB* | *98.03 GB* | *25.77% (−74%)* |
+
+** 4.3 Scaling to Sequence Length 512 & Generation Quality (Table 3 & Figure 4)
+
+Because ER renders embedding cost invariant to output length and MM removes quadratic Softmax overhead, MERGE's advantage widens dramatically with longer sequences: at *sequence length 512*, MERGE achieves a *26.5× speedup over vanilla CrypTen* and *11.8× over THE-X*, while cutting communication volume by nearly *80%*. Across parameter scales from 82M to 391M (at length 128), MERGE consistently maintains ~10× speedup with a widening gap in linear time and communication. Extrapolating to a 20B LLM, the authors estimate ≥5.2× speedup (50.5% less communication) at length 128, rising back toward 10× for sequence lengths ≥2,048.
+
+Generation quality across three benchmarks on GPT-2 (124M, Table 3):
+
+| Benchmark & Method | BERTscore ↑ | BARTscore ↑ | NIST ↑ | Rouge-L ↑ | METEOR ↑ | CHRF++ ↑ |
+|--------------------+-------------+-------------+--------+-----------+----------+----------|
+| *MultiWOZ* GPT-2 (Plaintext) | 0.9237 | -2.9020 | 4.7907 | 0.4424 | 0.4900 | 43.2777 |
+| + ER (no retraining) | 0.6860 | -5.0660 | 0.2325 | 0.0707 | 0.0425 | 3.9721 |
+| + MPCformer (sf2relu) | 0.9287 | -2.5377 | 5.7248 | 0.4806 | 0.5792 | 48.8241 |
+| + MPCformer (sf2quad) / THE-X | OOT | OOT | OOT | OOT | OOT | OOT |
+| *+ MERGE (ER+MM)* | *0.8984* | *-3.1464* | *3.7444* | *0.3970* | *0.4302* | *36.6983* |
+| + MERGE (only ER / only MM) | 0.9155 / 0.9268 | -2.8057 / -2.6277 | 5.0812 / 5.6524 | 0.4339 / 0.4778 | 0.5102 / 0.5647 | 44.2484 / 47.7262 |
+| *CommonGen* GPT-2 (Plaintext) | 0.9336 | -3.4710 | 3.7840 | 0.2744 | 0.3012 | 27.7038 |
+| *+ MERGE (ER+MM)* | *0.8821* | *-4.2479* | *0.6639* | *0.2025* | *0.1538* | *16.0573* |
+| *DailyDialog* GPT-2 (Plaintext) | 0.8404 | -6.6387 | 0.5429 | 0.1142 | 0.1042 | 11.5089 |
+| *+ MERGE (ER+MM)* | *0.8213* | *-6.2384* | *0.3674* | *0.1233* | *0.0955* | *7.8091* |
+
+* 5. Analysis: Convergence, Embedding Robustness & Broader Implications
+
+1. *Why NLU Approximations Collapse (OOT) on NLG*: THE-X replaces every LayerNorm with an approximate affine layer, and MPCformer (sf2quad) uses quadratic Softmax approximations. While manageable for single-step classification, errors compound across autoregressive decoding steps and prevent training convergence (OOT across all three benchmarks). MERGE preserves exact LayerNorm at the end of each Merge Module and converges smoothly over 30,000 steps.
+2. *Necessity of Alignment and Noise Augmentation*: Without retraining, ER collapses completely; under synthetic embedding perturbations (Figure 5), vanilla autoregressive generation suffers a sharp cliff at MSE error `0.08`, whereas ER-trained MERGE remains stable in BERTscore and BARTscore up to MSE `0.24`.
+3. *Co-Designing Generation Architecture for Cryptography*: MERGE demonstrates that protocol-aware architectural restructuring—eliminating repeated encrypted vocabulary lookups and pre-merging linear operators—unlocks order-of-magnitude gains that isolated operator approximations cannot achieve under secret-sharing MPC.
+
+* 6. Paper Info & BibTeX
+
+- *Title*: MERGE: Fast Private Text Generation
+- *Authors*: Zi Liang, Pinghui Wang, Ruofei Zhang, Nuo Xu, Lifeng Xing, Shuo Zhang
+- *Venue*: Proceedings of the AAAI Conference on Artificial Intelligence (AAAI 2024)
+- *Paper*: [[https://arxiv.org/abs/2305.15769][ArXiv 2305.15769]]
+- *Code*: [[https://github.com/liangzid/MERGE][https://github.com/liangzid/MERGE]]
+
+#+begin_src bibtex
+@inproceedings{liang2024merge,
+  title     = {MERGE: Fast Private Text Generation},
+  author    = {Liang, Zi and Wang, Pinghui and Zhang, Ruofei and Xu, Nuo and Xing, Lifeng and Zhang, Shuo},
+  booktitle = {Proceedings of the AAAI Conference on Artificial Intelligence (AAAI)},
+  year      = {2024}
+}
+#+end_src
+
+-----
+/Note: This walkthrough was generated and expanded by AI (2026-12-03) strictly based on the original paper and official repository./

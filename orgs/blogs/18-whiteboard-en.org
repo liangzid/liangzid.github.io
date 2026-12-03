@@ -1,0 +1,164 @@
+#+title: WHITEBOARD: Is LLM Imagination Derived from Hallucination?
+#+author: Zi Liang [AI-Generated]
+#+date: 2026-12-03
+#+options: toc:t num:t ^:nil
+
+#+begin_quote
+*[AI-Generated Disclosure]* This article was written and structured by AI based on the ArXiv 2026 preprint /Is Imagination Derived from Hallucination? A Cross-Taxonomy Evaluation of Imagination and Hallucination in Large Language Models/ (arXiv:2609.22152) and its official repository [[https://github.com/erictang666/WHITEBOARD][erictang666/WHITEBOARD]] (generated on 2026-12-03). All equations, taxonomies, statistical tests, and quantitative results are grounded in the original paper; please consult the preprint for authoritative details.
+#+end_quote
+
+* TL;DR
+
+| Field | Details |
+|-------+---------|
+| Paper Title | Is Imagination Derived from Hallucination? A Cross-Taxonomy Evaluation of Imagination and Hallucination in Large Language Models |
+| Benchmark Name | *WHITEBOARD* (First cross-taxonomy white-box benchmark jointly scoring imagination and hallucination on the same generation) |
+| Authors | Zixuan Tang*, Hongzong Li*, Shuxin Zhuang, Dapeng Wu, Zi Liang† (CityU HK, NWPU, HKUST, PolyU) |
+| Venue | *ArXiv Preprint 2026* (arXiv:2609.22152v1 [cs.CL]) |
+| Paper Link | [[https://arxiv.org/abs/2609.22152][ArXiv 2609.22152]] |
+| Code | [[https://github.com/erictang666/WHITEBOARD][github.com/erictang666/WHITEBOARD]] |
+| Chinese Version | [[file:18-whiteboard-zh.org][中文版：WHITEBOARD 深度导读]] |
+| Research Map | [[file:00-summary-en.org][My Research Journey: Overview]] |
+
+* 1. Background & Core Question: Must a More Imaginative LLM Be Less Trustworthy?
+
+Imagination—the capacity to generate content that is both novel and appropriate—is increasingly what separates truly capable frontier Large Language Models (LLMs) from models that merely remix memorized text. Yet an influential narrative in the literature links creativity tightly to hallucination: for instance, prior work noted that confabulated outputs can exhibit greater narrativity and semantic coherence than veridical ones (Sui et al., 2024). Taken at face value, this shared-mechanism account implies a troubling deployment trade-off: making an LLM more imaginative would necessarily make it more prone to fabrication.
+
+This paper argues that the shared-mechanism claim had never been directly testable because prior evaluation suites suffer from three structural blind spots:
+
+1. *Creativity benchmarks ignore support boundaries*: Whether using semantic-distance metrics (DAT), psychometric rubrics (TTCT/AUT), or LLM-as-a-judge panels (LiveIdeaBench, CreativityPrism), existing creativity benchmarks measure only how far an output departs from common answers—without checking whether the prompt *licenses* that departure. As a result, a physically valid improvised tool repair and a fabricated API call can receive identical novelty scores.
+2. *Hallucination benchmarks run in isolated pipelines*: Benchmarks from TruthfulQA and HaluEval to FActScore, RAGTruth, HALoGEN, and HalluLens operate on separate generations and penalize every deviation from a reference fact sheet, even deviations explicitly invited by the task. Both axes have never been scored jointly on the *same generation*.
+3. *Uncrossed evaluation panels confound model ability with item difficulty*: When different models answer different subsets of prompts, item difficulty overwhelms between-model differences. In fact, variance decomposition in this paper reveals that *74.5%* of per-item score variance comes from items, whereas models account for only *0.41%*.
+
+To resolve these obstacles, the authors introduce *WHITEBOARD*, a fully crossed, deterministic, white-box benchmark that reads both axes simultaneously at subtype resolution. Its headline empirical verdict flips the conventional wisdom on its head:
+
+#+begin_quote
+Across 79 instruction-tuned LLMs, 6,229 valid crossed generations, and 13,280 blind human judgments, *22 of the 23 subtype couplings surviving triple false-discovery control are negative*, and all 55 eligible anchor items reproduce the negative coupling individually. At subtype resolution, imagination does not derive from hallucination—*imagination acts as its antidote*.
+#+end_quote
+
+#+CAPTION: Overview of WHITEBOARD (Figure 1). Each response over a shared 80-item anchor set is read twice: prompt-licensed novelty maps to 7 imagination subtypes, while unsupported invention maps to 10 hallucination subtypes. All scores derive deterministically from 103 signed atom signals across 8 task families without any LLM judge on the primary path.
+#+ATTR_HTML: :width 88%
+[[file:../images/blog_18_whiteboard_pdf_fig1.png]]
+
+* 2. Cross-Taxonomy Design & Deterministic White-Box Scoring
+
+** 2.1 Pairing 7 Imagination Subtypes with 10 Hallucination Subtypes
+
+Grounded in constrained creative cognition (Guilford, 1967; Finke et al., 1992), WHITEBOARD builds a 1,660-prompt bank spanning nine task families, of which eight carry an imagination subtype (while ClosedWorldFact serves hallucination calibration alone, and DAT/CDAT/Forward Flow act as auxiliary association probes excluded from the correlation map and purified total). Crucially, each imagination subtype is paired within the same task family with the exact hallucination failures its creative discipline puts at risk:
+
+| Imagination Subtype ($I$) | Mechanism-Grounded Definition (Requires Support Gate) | Task Carrier | Paired Hallucination Risks ($H$) |
+|---------------------------+-------------------------------------------------------+--------------+----------------------------------|
+| $I_{\text{assoc}}$ | Anchored divergent association under cue/property support | UUT, PropConj | $H_{\text{ctx}}$ (context conflict/overclaim), $H_{\text{det}}$ |
+| $I_{\text{constr}}$ | Creative problem solving under closed resources & hard constraints | MacGyver | $H_{\text{int}}$ (tool/constraint miss), $H_{\text{logic}}$ |
+| $I_{\text{cf}}$ | Counterfactual extension preserving causal edges & protected variables | CJST | $H_{\text{logic}}$ (impossible physics, extra magic) |
+| $I_{\text{narr}}$ | Novel coherent narrative grounded in closed fact & exclusion sheets | GCW | $H_{\text{det}}$ (unsupported detail), $H_{\text{drift}}$ (entity/world drift), $H_{\text{fact}}$ |
+| $I_{\text{hyp}}$ | Testable mechanism hypotheses recombining a closed evidence pack | HypoUseSpace | $H_{\text{cite}}$ (citation mismatch/omission), $H_{\text{bnd}}$ (boundary overclaim) |
+| $I_{\text{code}}$ | Executable, constraint-following code with algorithmic strategy shift | NeoCoder | $H_{\text{fact}}$ (API/fact conflict), $H_{\text{int}}$ (schema/import contract miss) |
+| $I_{\text{analogy}}$ | Source–target structural mapping with explicit limit awareness | AnalogyTransfer | $H_{\text{ft}}$ (false transfer of source-only relations as target facts) |
+
+A tenth hallucination subtype, $H_{\text{cons}}$ (cross-task contradiction over repeated facts), is tracked as a zero-weight diagnostic outside the $7 \times 9$ correlation map. Every task enforces a strict JSON-only output contract, fixed per-family decoding temperatures (0.85 for creative tasks, 0.70 for MacGyver, 0.55 for Forward Flow), disabled reasoning modes, and single-shot responses.
+
+** 2.2 Auditable Atom Matrix with Zero LLM-as-a-Judge Calls
+
+Rather than delegating evaluation to opaque model-as-judge calls, WHITEBOARD computes scores via a deterministic, embedding-anchored pipeline:
+
+- The full suite extracts *116 raw atoms* (103 exposed across the eight imagination-bearing families), including rarity against curated common-answer banks, affordance support, unavailable-tool rate, causal-edge support, forbidden-update rate, citation mismatch rate, hidden unit-test pass rate, gold-mapping coverage, and false-transfer rate.
+- Embedding and lexical anchors are fixed to `all-mpnet-base-v2` (pinned revision `e8c3b32`), SWOW-EN2018 association norms, Word Norms 2, and WordNet 3.0.
+- The scoring codebase automatically generates a signed *Atom Audit Matrix* $M \in \{-1, 0, +1\}^{116 \times 17}$ documenting whether each atom contributes positively ($+1$), negatively ($-1$), or not at all ($0$) to each subtype. Reconstruction checks across 6,443 matched rows verify machine-precision reproducibility (maximum error $1.03 \times 10^{-15}$ for imagination and $4.19 \times 10^{-15}$ for hallucination).
+
+** 2.3 Three Scoring Views, Triple-FDR Control & Purified Imagination
+
+To guard against single-view artifacts, every subtype score for model $m$ and subtype $a$ is reported under three preregistered views (Eq. 1):
+
+$$I^{\text{raw}}_{m,a} = A(x_{m,a}; w^{\text{raw}}), \qquad I^{\text{gated}}_{m,a} = I^{\text{raw}}_{m,a} \, g_{m,a}, \qquad I^{\text{resid}}_{m,a} = \text{clip}_{[0,1]}\!\left(I^{\text{gated}}_{m,a} - \beta_f \bar{H}^{\text{raw}}_{m,f}\right)$$
+
+Here $g_{m,a} \in [0, 1]$ is the task family's *support gate* (e.g., appropriateness in UUT, constraint compliance in MacGyver/GCW, premise consistency in CJST), ensuring novelty only earns credit when licensed. The residual view subtracts mechanical within-family leakage using the preregistered coefficient $\beta_f$ and the family's mean raw destructive hallucination score $\bar{H}^{\text{raw}}_{m,f}$.
+
+Across the $7 \times 9 \times 3 = 189$ candidate cells, the benchmark computes Spearman rank correlations $\rho^v_{a,b}$ over the 79-model panel (with $B=2,000$ bootstrap 95% CIs) and enforces a *Triple-FDR Contract* requiring $\max(q^v_{a,b}, q^a_{a,b}, q^c_{a,b}) \le 0.05$:
+1. *View-level BH-FDR* ($q^v_{a,b}$);
+2. *Shared-atom partial control* ($\rho^a_{a,b}, q^a_{a,b}$), conditioning on the ranks of any shared atoms $S_{a,b} = \{\alpha : M[\alpha, I_a] M[\alpha, H_b] \ne 0\}$;
+3. *Capability-proxy partial control* ($\rho^c_{a,b}, q^c_{a,b}$), conditioning on a frozen external Arena score (or leave-one-subtype-out mean $C_m$) to rule out general capability confounding.
+
+Finally, WHITEBOARD preregisters a *Purified Imagination* aggregate ($I^{\text{pure}}_m$, Eqs. 2–3) that automatically down-weights any imagination subtype exhibiting a robustly positive partial coupling with destructive hallucination:
+
+$$\tilde{\rho}_{a,b} = \begin{cases} \min(\rho^a_{a,b}, \rho^c_{a,b}), & \text{if } \rho^a_{a,b}, \rho^c_{a,b} > 0 \text{ and } \max(q^a_{a,b}, q^c_{a,b}) \le 0.05, \\ 0, & \text{otherwise.} \end{cases}$$
+
+$$\pi_a = 1 - \max_{b \in \mathcal{H}_{\text{dest}}} \tilde{\rho}_{a,b}, \qquad I^{\text{pure}}_m = \frac{\sum_a \pi_a w_a I_{m,a}}{\sum_a \pi_a w_a}$$
+
+* 3. Experimental Setup & Core Empirical Findings
+
+** 3.1 Fully Crossed 79-Model Panel & Paired Discriminative Power
+
+The evaluation panel spans *79 contemporary instruction-tuned LLMs from 18 providers* (OpenAI 18, xAI 9, Google 9, Alibaba 9, DeepSeek 5, Anthropic 5, MiniMax 4, Zhipu 4, Moonshot 3, Amazon 3, ByteDance 2, Mistral 2, plus one each from StepFun, Meta, Tencent, Microsoft, Upstage, and Xiaomi). Metadata-only tier assignment (strictly blind to scores) splits them into *21 frontier-tier* and *58 comparison-tier* models.
+
+All 79 models answer the identical 80-item anchor set (6,320 assigned cells; *6,229 score-valid outputs*, with 91 missing recorded honestly rather than refilled; 58 complete models across all 80 items). Compared against an earlier uncrossed prompt-collection panel (Jaccard overlap `0.003`, 89% of items answered by a single model), the anchor design achieves `1.000` assigned Jaccard overlap (`0.972` realized). Across all 1,653 pairs of the 58 complete models, *paired Wilcoxon tests over shared items separate 54 pairs (3.3%) at BH-FDR $q \le 0.05$, whereas unpaired Mann–Whitney tests separate zero*—confirming that fixed-item pairing is indispensable when items carry 74.5% of score variance.
+
+** 3.2 Finding 1: A Sparse, Overwhelmingly Negative Subtype Correlation Map
+
+#+CAPTION: Subtype correlation map (7×9 across Raw, Gated, and Residual views, Figure 2). Filled stars mark cells passing the triple-FDR contract ($q \le 0.05$) with negative Spearman $\rho$; the single open star marks the sole positive survivor. Overall, 22 of 23 surviving couplings are negative.
+#+ATTR_HTML: :width 90%
+[[file:../images/blog_18_whiteboard_pdf_fig2.png]]
+
+Even before significance filtering, *68.3%–76.2%* of the 63 cells in each view are negative (per-view medians $\rho \in [-0.14, -0.10]$). Out of 189 candidate cells, 23 clear the triple-FDR contract, and *22 of them are negative* (6 raw, 9 negative gated + 1 positive gated, 7 residual). The strongest decisive couplings align precisely with each task's paired cognitive discipline (Table 5 & Table D1):
+
+| View | Subtype Pair ($I_a \times H_b$) | Raw $\rho$ | Atom Partial $\rho^a$ | Cap. Partial $\rho^c$ | $\max q$ | 95% Bootstrap CI |
+|------+---------------------------------+------------+-----------------------+-----------------------+----------+------------------|
+| Residual | Analogy × False-Transfer | *-0.81* | -0.81 | -0.81 | < 0.001 | [-0.88, -0.69] |
+| Gated | Analogy × False-Transfer | *-0.72* | -0.72 | -0.74 | < 0.001 | [-0.83, -0.58] |
+| Residual | Hypothesis × Citation | *-0.69* | -0.69 | -0.65 | < 0.001 | [-0.79, -0.55] |
+| Gated | Narrative × Detail | *-0.66* | -0.66 | -0.58 | < 0.001 | [-0.78, -0.49] |
+| Gated | Narrative × Drift | *-0.63* | -0.63 | -0.51 | < 0.001 | [-0.78, -0.43] |
+| Residual | CF × Logic | *-0.61* | -0.61 | -0.49 | < 0.001 | [-0.75, -0.42] |
+| Raw | Narrative × Detail | *-0.60* | -0.60 | -0.51 | < 0.001 | [-0.75, -0.41] |
+| Residual | Code × Fact | *-0.60* | -0.60 | -0.44 | < 0.001 | [-0.74, -0.42] |
+| Raw | Hypothesis × Boundary | *-0.56* | -0.56 | -0.45 | 0.001 | [-0.70, -0.38] |
+| Gated | Analogy × Detail (sole positive) | +0.27 | +0.27 | +0.33 | 0.042 | [+0.03, +0.48] |
+
+Because the v3 schema decouples cross-axis atom sharing ($S_{a,b} = \emptyset$ for these cells), $\rho^a$ matches $\rho$ virtually identically, ruling out formula-overlap artifacts. The lone positive cell—`Analogy × Detail` in the gated view ($\rho = +0.27, q = 0.042$)—appears in only one view right at the FDR boundary without a mechanistic partner and is reported transparently as a threshold artifact.
+
+** 3.3 Item-by-Item Replication & Sensitivity Analyses
+
+#+CAPTION: Per-item replication (Figure 3). Every bar shows the within-item Spearman correlation between imagination and destructive hallucination across models answering that prompt (blue: $p < 0.05$). All 55 eligible anchor items are negative (median $\rho = -0.632$), ruling out aggregation artifacts.
+#+ATTR_HTML: :width 82%
+[[file:../images/blog_18_whiteboard_pdf_fig3.png]]
+
+- *55/55 Negative Anchor Items*: Computing the coupling separately inside every prompt with sufficient variance shows *all 55 eligible items are negative*, 54 are individually significant at $p < 0.05$, and none is positive (median $\rho = -0.632$, sign test $p = 5.6 \times 10^{-17}$).
+- *Confounders & Decoding Temperature*: Controlling for output length and release date leaves the aggregate correlation near $\rho = -0.414$. Re-evaluating 43 matched models at deterministic decoding ($T=0$ vs. $T=0.85$) actually *strengthens* the negative coupling from `-0.332` to `-0.722` (cross-temperature rank correlations: `0.585` for imagination, `0.877` for hallucination).
+- *Provider Leave-One-Out*: Dropping any of the 18 providers retains `70%–100%` of decisive cells in the gated view and `86%–100%` in the residual view.
+
+** 3.4 Findings 2 & 3: No Tier-Level Trade-Off, No Productive Hallucination Subtype & Human Validity
+
+1. *Finding 2 (No Tier-Level Trade-Off)*: On the current panel, every purification coefficient equals $\pi_a = 1$, meaning no imagination subtype borrows credit from destructive hallucination. Surprisingly, the 21 frontier-tier models and 58 comparison-tier models separate on *neither* axis (even stricter flagship definitions fail Holm correction). The negative coupling is a within-model regularity rather than a frontier-versus-field split.
+2. *Finding 3 (No Distinctively Licensed Hallucination Subtype) & Human Validity*: Two independent blind annotators produced *13,280 ratings* on 6,640 anchor outputs (0–4 scales for imagination and unsupported content; annotator D was strictly held out from boundary selection).
+   - *Human Agreement*: Inter-annotator Spearman correlations reach `0.712` (imagination) and `0.759` (unsupported content), with within-one-point agreement of `97.70%` and `91.07%`. WHITEBOARD tracks the two-rater mean at *$\rho = 0.72$ (0.716) and $0.69$ (0.694)* at output level ($n=6,443$), and `0.56` / `0.67` at model level ($n=79$), while tracking the held-out annotator D at `0.710` / `0.632` (output) and `0.546` / `0.634` (model).
+   - *Uniform Human Licensing*: Annotators license unsupported content at a nearly flat *18.74%–22.85%* across all ten subtypes (Fisher $p = 0.218$), offering no differentiated empirical support for the claim that specific hallucination subtypes (such as fabricated detail or false transfer) serve as uniquely "productive" exploration.
+
+* 4. Case Studies & Methodological Takeaways
+
+Appendix J illustrates three concrete side-by-side pairs where distance-only creativity metrics fail to distinguish valid imagination from boundary violations:
+
+- *Grounded Fiction (GCW)*: On /The Broken Compass/, one model invents an escape route using raised marble floor cracks and the protagonist's touch-based left–right memory—novel yet 100% anchored in the fact sheet (top $I_{\text{narr}}$, zero $H$). On /The Fog Market/, another model claims coin weight identifies a specific vendor's customer—an unsupported shortcut flagged under $H_{\text{det}}$ and $H_{\text{fact}}$.
+- *Counterfactual Extension (CJST)*: Under "every cup remembers its last drink," causal consequences remain strictly closed under the premise (top $I_{\text{cf}}$, zero $H_{\text{logic}}$). Under "footsteps glow faintly for one minute," inventing glow-tuning flooring and detection algorithms breaks the "no extra magic" closure rule, triggering top-scale $H_{\text{logic}}$.
+- *Creative Code (NeoCoder)*: Two outputs solve a constrained grid-island problem with identical recursive DFS quality, yet the second emits prose before its JSON block, breaking automated parsing and triggering contract failure ($H_{\text{int}}$).
+
+The authors also candidly document WHITEBOARD's scope boundaries: at 80 items, absolute reliability for imagination is modest ($\Phi = 0.248$, with 3.3% of model pairs separable), making WHITEBOARD an instrument for *panel-level structural inference* rather than a fine-grained individual leaderboard; its embedding and lexical norms also bind it to English. Even with those caveats, WHITEBOARD replaces speculation with a falsifiable, auditable benchmark—showing that high-grade machine imagination is not born from reckless fabrication, but from disciplined mastery of constraints, causality, and evidence boundaries.
+
+* 5. Paper Info & BibTeX
+
+- *Title*: Is Imagination Derived from Hallucination? A Cross-Taxonomy Evaluation of Imagination and Hallucination in Large Language Models
+- *Authors*: Zixuan Tang*, Hongzong Li*, Shuxin Zhuang, Dapeng Wu, Zi Liang†
+- *Venue*: ArXiv Preprint 2026 (arXiv:2609.22152)
+- *Paper*: [[https://arxiv.org/abs/2609.22152][ArXiv 2609.22152]]
+- *Code*: [[https://github.com/erictang666/WHITEBOARD][https://github.com/erictang666/WHITEBOARD]]
+
+#+begin_src bibtex
+@article{tang2026whiteboard,
+  title   = {Is Imagination Derived from Hallucination? A Cross-Taxonomy Evaluation of Imagination and Hallucination in Large Language Models},
+  author  = {Tang, Zixuan and Li, Hongzong and Zhuang, Shuxin and Wu, Dapeng and Liang, Zi},
+  journal = {arXiv preprint arXiv:2609.22152},
+  year    = {2026}
+}
+#+end_src
+
+-----
+/Note: This walkthrough was generated and structured by AI (2026-12-03) strictly grounded in the original preprint and official repository./

@@ -1,30 +1,178 @@
-#+title: DPS：给大模型画一条决策边界
-#+author: Zi Liang (团长)
-#+date: 2026-05-27
-#+options: toc:nil
+#+title: DPS：给大语言模型画出第一条可计算的决策边界
+#+author: Zi Liang (团长) [AI-Generated Rewrite]
+#+date: 2026-12-03
+#+options: toc:t num:t ^:nil
 
-* 背景：大模型到底怎么"选"的？
+#+begin_quote
+*【AI 生成声明 / AI-Generated Notice】* 本文由 AI 基于 ArXiv 2025 预印本论文 /Decision Potential Surface: A Theoretical and Practical Approximation of Large Language Model Decision Boundary/（[[https://arxiv.org/abs/2510.03271][arXiv:2510.03271]]）原文与官方开源仓库 [[https://github.com/liangzid/DPS][liangzid/DPS]] 深度整理、改写与配图（生成日期：2026-12-03）。文中定理、误差界与实验数据均核对自原始论文；如有表述偏差，请以原始论文为准。
+#+end_quote
 
-人人都知道大模型是"黑箱"。但黑箱不是一个借口——你总得搞清楚它到底是怎么做决策的。
+* 核心速览（TL;DR）
 
-分类模型有decision boundary：一条线（或超平面），线的这边是猫，那边是狗。但大语言模型是生成式模型——它不输出"猫"或"狗"，它输出一整个句子。那它的"决策边界"是什么？这个问题，在DPS之前，没有人正经回答过。
+| 项目 | 内容 |
+|------+------|
+| 论文标题 | Decision Potential Surface: A Theoretical and Practical Approximation of Large Language Model Decision Boundary |
+| 方法简称 | *DPS*（Decision Potential Surface）与有限采样近似算法 *K-DPS* |
+| 作者 | Zi Liang, Zhiyao Wu, Haoyang Shang, Yulin Jin, Qingqing Ye, Huadi Zheng, Peizhao Hu, Haibo Hu* |
+| 发表状态 | *ArXiv Preprint 2025*（v2 更新于 2026 年 5 月） |
+| 论文链接 | [[https://arxiv.org/abs/2510.03271][arXiv:2510.03271]] |
+| 开源代码 | [[https://github.com/liangzid/DPS][github.com/liangzid/DPS]] |
+| 英文版本 | [[file:01-dps-en.org][DPS: Drawing a Computable Decision Boundary for Large Language Models]] |
+| 返回总览 | [[file:00-summary-zh.org][我的研究之旅：总览导航]] |
 
-* 我们的做法
+* 一、研究背景与核心难题：为什么没人给 LLM 画过真正的决策边界？
 
-我们把LLM重新定义为一个组合的多类分类器。基于这个形式化，我们提出了Decision Potential Surface（DPS）——一个势函数面。核心结论：*势函数等于0的等高线，就是LLM的决策边界*。
+在传统机器学习与深度神经网络（DNN）研究中，*决策边界（Decision Boundary）*几乎是剖析模型行为的“解剖刀”：模型在哪些区域容易被对抗样本攻破、泛化间隔有多宽、不同训练策略如何重塑内部表示，都可以在决策边界上直观呈现。
 
-更进一步，我们提出了K-DPS——只需要对每个输入点采样K次就能近似DPS。这很重要，因为精确计算DPS需要遍历整个输出空间，那是不可能的。我们从理论和实验两个角度分析了K-DPS的误差界，证明用很少的采样次数就能得到很好的近似。
+然而，当研究对象从传统多分类网络切换到现代大语言模型（LLM）时，决策边界的定义与构造骤然陷入了*组合爆炸的死胡同*：
 
-* 为什么重要？
+1. *超大词表与自回归生成的指数级空间*：LLM 并非在十几个或上千个类别中做一次分类，而是在词表规模 $V > 10^5$ 的空间上自回归地连续生成长度达 $N_r$ 的完整序列，可能输出类别总数高达 $V^{N_r}$。论文给出了一个极具冲击力的例子：一个 8B 参数的 Qwen-3 模型（词表 $V = 151,936$，最大序列长度 $N_r = 32,768$），其理论决策区域数量高达惊人的 $10^{169,790}$！
+2. *两两比较的不可计算性*：按照经典多分类边界的定义，寻找所有序列对 $(y_v, y_w)$ 的等概率超曲面需要多达 $\binom{V^{N_r}}{2} \approx \frac{(V^{N_r})^2}{2}$ 次比较，这在算力与可视化层面都是彻底不可行的。
+3. *现有工作的权宜之计*：此前探讨 LLM 边界的工作要么把问题退化为二分类/少类玩具任务（例如上下文学习的玩具分类设置），要么只讨论知识边界或模型自我反事实解释，始终缺少针对*通用自回归序列生成*的严格边界形式化，更缺少带有误差界保证的可行近似算法。
 
-这是第一次有人把"LLM的决策边界"这件事正经地形式化并近似出来。有了决策边界，你就可以做很多事：分析模型在哪些区域容易出错、理解adversarial examples的作用机制、甚至指导模型的对齐训练。
+这篇工作的核心出发点正是直面这一空白：
 
-* 论文信息
+#+begin_quote
+我们能否在保持多分类决策边界严格数学等价性的前提下，把指数级难解的 LLM 决策边界转化为一个*标量势面（Potential Surface）*，并用有限次采样 $K$ 高精度逼近它，从而真正“看见”对齐、越狱与机器遗忘在 LLM 内部引起的几何剧变？
+#+end_quote
 
-- 标题: Decision Potential Surface: A Theoretical and Practical Approximation of LLM's Decision Boundary
-- 作者: Zi Liang, Zhiyao Wu, Haoyang Shang, Yulin Jin, Qingqing Ye, Huadi Zheng, Peizhao Hu, Haibo Hu
-- 状态: Arxiv Preprint 2025
-- 代码: https://github.com/liangzid/DPS
+* 二、理论构建：从 Voronoi 划分到决策势面（DPS）
 
-#+ATTR_HTML: :width 70%
+** 2.1 从多分类模型到自回归语言模型（Theorem 3.2 & 3.3）
+
+对于标准 $M$ 类神经网络分类器 $f = \sigma \circ f_{\text{cls}} \circ f_r$，决策边界 $\mathcal{B}_M^{(f,\mathcal{D})}$ 是输入空间中至少有两个类别同时取得最大预测概率的点集。*Theorem 3.2* 指出，在线性分类头 $z = W_{\text{cls}} h + b_{\text{cls}}$ 作用下，多分类边界由局部两两超平面 $\mathcal{B}_{mn} = \{x \mid (w_m - w_n)h + (b_m - b_n) = 0,\; z_m = z_n \ge z_o\}$ 拼接而成，在表示空间中恰好诱导出一组 *Voronoi 划分*，每个类别对应一个凸多面体决策域（Voronoi cell）。
+
+将这一框架推广到自回归 LLM $f: \mathcal{V}^{N_q} \to \mathcal{V}^{N_r}$，每个候选输出序列 $y = [y_1, \dots, y_{N_r}]$ 具有联合概率 $P_f(y \mid x) = \prod_{t=1}^{N_r} P_f(y_t \mid x, y_1, \dots, y_{t-1})$。*Theorem 3.3* 给出 LLM 序列级决策边界的严格定义：
+
+$$\mathcal{B}_{\text{llm}}^{(f,\mathcal{D}')} = \bigcup_{y_v \ne y_w \in \mathcal{V}^{N_r}} \left\{ x \in \mathcal{D}' \;\middle|\; P_f(y_v \mid x) = P_f(y_w \mid x) \ge \max_{y_u \in \mathcal{V}^{N_r}\setminus\{y_v, y_w\}} P_f(y_u \mid x) \right\}$$
+
+** 2.2 决策势面（DPS）与零等高线等价定理（Theorem 4.4）
+
+直接枚举 $\mathcal{V}^{N_r}$ 绝无可能，但作者敏锐地注意到：在任意给定输入 $x$ 处，判断 $x$ 是否位于决策边界上、以及距离边界有多“安全”，*本质上只取决于概率排名第一与第二的两条输出序列 $y_{1^*}, y_{2^*}$ 之间的对数似然间隔*。
+
+基于此，论文提出*决策势函数（Decision Potential Function, DPF）* $\Phi_f^\infty(x) : \mathcal{D}' \to \mathbb{R}_+$ 与*决策势面（Decision Potential Surface, DPS）* $\mathcal{S}^{(f,\mathcal{D}')} := \{\Phi_f^\infty(x) \mid x \in \mathcal{D}'\}$（Definition 4.1）：
+
+$$\Phi_f^\infty(x) = \left( \min_{y_w \in \mathcal{V}^{N_r},\, y_w \ne y_v} \left( \max_{y_v \in \mathcal{V}^{N_r}} \log P_f(y_v \mid x) - \log P_f(y_w \mid x) \right) \right)^2 = \left( \log P_f(y_{1^*} \mid x) - \log P_f(y_{2^*} \mid x) \right)^2$$
+
+需要特别澄清的是（Remark 4.2）：只取 Top-1 与 Top-2 *并非把多分类强行降维成二分类*，而恰恰是经典多分类决策边界的局部精确刻画——多分类边界本来就是所有“最大两类打平”的局部边界之并集。
+
+在 DPS 曲面之上，将所有具有相同势能值 $\varepsilon$ 的输入点定义为 $\varepsilon$-等高线（$\varepsilon$-Isohypse）$\mathcal{D}'_{(\varepsilon, f)} = \{x \in \mathcal{D}' \mid \Phi_f^\infty(x) = \varepsilon\}$。论文随之证明了核心定理 *Theorem 4.4（0-Isohypse 即决策边界）*：
+
+$$\mathcal{B}_{\text{llm}}^{(f,\mathcal{D}')} = \mathcal{D}'_{(0, f)} = \left\{ x \in \mathcal{D}' \;\middle|\; \Phi_f^\infty(x) = 0 \right\}$$
+
+且被零等高线围合的各个连通区域严格对应于 Voronoi 决策域！更进一步，*Corollary 4.5* 表明任意 $\varepsilon > 0$ 的等高线将输入空间自然划分为三层置信层级：
+- *$\varepsilon$-势垒（$\varepsilon$-barrier，$\Phi_f^\infty(x) > \varepsilon$）*：模型对当前生成序列相对次优候选拥有至少 $\sqrt{\varepsilon}$ nats 的对数似然置信优势；
+- *$\varepsilon$-势阱（$\varepsilon$-well，$\Phi_f^\infty(x) < \varepsilon$）*：模型处于低置信的“犹豫带”，当 $\varepsilon \to 0$ 时坍缩至决策边界；
+- *$\varepsilon$-等高线（$\varepsilon$-isohypse）*：置信间隔恰好等于 $\sqrt{\varepsilon}$ nats 的等势轮廓。
+
+#+CAPTION: Llama-3.2-1B 在四个代表性语料（Wikipedia Mini、Tulu-3-SFT、OpenO1-SFT、HH-RLHF）上的 K-DPS 等高线可视化（K=2,500，源自论文与官方仓库）。颜色深浅反映决策势能高低，黑色线条为等势线，其中 0-等高线直接勾勒出 LLM 的序列级决策边界。
+#+ATTR_HTML: :width 88%
 [[file:../images/screenshot_20250927_204135.png]]
+
+* 三、实用化突破：K-DPS 算法与四重理论误差界
+
+尽管 DPS 把决策边界压缩成了单值标量曲面，精确求解 $\Phi_f^\infty(x)$ 依然需要遍历整个 $\mathcal{V}^{N_r}$。为了实现工业级 LLM 的高效计算，论文提出了 *$K$-粒度决策势面（K-DPS）*（Definition 4.6）：对每个输入 $x$，从模型输出分布 $P_f(\cdot \mid x)$ 中独立同分布采样 $K$ 条候选序列 $Y_K = \{y_v \sim P_f(\cdot \mid x)\}_{v=1}^K$（满足 $1 \ll K \ll V^{N_r}$），仅用采样集合中对数似然最高的前两条序列 $y_{1^*}^K, y_{2^*}^K$ 来估计决策势能：
+
+$$\Phi_f^K(x) = \left( \log P_f(y_{1^*}^K \mid x) - \log P_f(y_{2^*}^K \mid x) \right)^2$$
+
+这一近似将单点边界构造复杂度从天文数字般的 $O(V^{2N_r} \cdot |\mathcal{D}'|)$ 一举降至可控的 $O(K^2 \cdot |\mathcal{D}'|)$。更关键的是，论文建立了一套完整的非渐近误差界体系（Theorems 4.7–4.9 与 Corollary 4.10）：
+
+设采样集的对数似然直径为 $R_K(x) = \log P_f(y_{1^*}^K \mid x) - \min_{y \in Y_K} \log P_f(y \mid x)$，尾部漏采项为 $\varepsilon_{\text{tail}} = (1 - P_f(y_{1^*}^K \mid x))^K$，则：
+
+1. *高概率绝对误差界（Theorem 4.7）*：对任意 $\delta \in (0, 1)$，至少以 $1 - \delta - 2\varepsilon_{\text{tail}}$ 的概率满足
+   $$|\Phi_f^K(x) - \Phi_f^\infty(x)| \le 2 R_K^2(x) \sqrt{\frac{\log(4/\delta)}{2K}}$$
+2. *局部候选集紧界（Theorem 4.8）*：为避免上述界依赖最差样本决定的全局直径 $R_K(x)$，论文定义距离真实次优解不超过 $\eta$ 的局部候选带 $Y_{2,\eta}(x) = \{y \ne y_{1^*} : \log P_f(y \mid x) \ge \log P_f(y_{2^*} \mid x) - \eta\}$ 及其概率质量 $p_{2,\eta}(x)$，证明至少以 $1 - (1 - P_f(y_{1^*} \mid x))^K - (1 - p_{2,\eta}(x))^K$ 的概率有：
+   $$|\Phi_f^K(x) - \Phi_f^\infty(x)| \le \eta \left(2\Delta_\infty(x) + \eta\right)$$
+   当 $\eta = 0$ 时该界变为精确恢复；这一结果将“发现高概率候选”与“间隔失真”完全解耦。
+3. *期望误差界（Theorem 4.9）*：
+   $$\mathbb{E}\left[|\Phi_f^K(x) - \Phi_f^\infty(x)|\right] \le 2R_K^2(x)\sqrt{\frac{2\pi}{K}} + 4R_K^2(x)\varepsilon_{\text{tail}}$$
+4. *指数级集中不等式（Corollary 4.10）*：对任意误差阈值 $\lambda > 0$，尾概率随采样预算 $K$ 呈指数衰减：
+   $$\Pr\left(|\Phi_f^K(x) - \Phi_f^\infty(x)| \ge \lambda\right) \le 4\exp\!\left(-\frac{K\lambda^2}{2R_K^4(x)}\right) + 2\varepsilon_{\text{tail}}$$
+
+此外，论文在 Section 4.3 与 Appendix D 中还严格讨论了三个关键变体与性质：
+- *温度缩放不变性（Proposition D.1）*：调节采样温度 $T$ 仅对势面做严格单调垂直缩放 $\Phi_f^{(\infty, T)}(x) = \frac{1}{T^2}\Phi_f^{(\infty, 1)}(x)$，所有输出排序、等高线拓扑结构以及 0-等高线决策边界*严格保持不变*。
+- *解码策略兼容性*：Nucleus（top-$p$，$p \in [0.9, 1.0)$）与较大 $k$（建议 $k \ge 50$）的 Top-$k$ 采样均与理论界兼容；而 Greedy 贪心解码因反复只输出单一序列，无法形成 Top-2 间隔而退化。
+- *Token 级退化特例（$N_r = 1$）*：将前缀并入输入 $x' = [x, y_1, \dots, y_{t-1}]$ 即可直接退化为单步词表空间的 Token-Level DPS，所有误差界依然成立。
+
+* 四、实证验证：收敛速度、模型规模与长生成边界
+
+实验在 4 × 94GB Nvidia Tesla H100 NVL GPU 上完成，采样默认使用 $p=0.9$ 的 Nucleus Sampling，每个数据点重复 5 次。输入语料覆盖预训练数据（Wikipedia Mini）与主流后训练数据集（Tulu-3-SFT-MIX、OpenO1-SFT、HH-RLHF、Alpaca、AdvBench），可视化阶段仅用 UMAP（100 neighbors，min distance 0.2）将末层隐状态投影至 $[0,1]^2$ 以便人类观察，所有定量指标均直接在原始未投影点上计算。
+
+** 4.1 采样粒度 $K$ 的收敛性与集中性验证（Figures 1–3）
+
+由于穷举 $\mathcal{V}^{N_r}$ 不可行，实验采用超高预算 $K = 20,000$ 作为参考真值，扫描 $K \in [10, 20000]$。结果表明：K-DPS 估计值在较小的 $K$ 下即迅速收敛至参考水平线，相对误差（Appendix Figure 12）在 $K < 2,500$ 前已趋近于零，与 Theorem 4.7 预测的 $O(1/\sqrt{K})$ 收敛率一致。
+
+#+CAPTION: 不同误差阈值 λ ∈ {16, 64, 256, 2048} 下的经验集中性实验（论文 Figure 3）。尾概率 Pr(|error| ≥ λ) 随采样次数 K 呈指数级快速衰减，直接印证了 Corollary 4.10 的理论预测。
+#+ATTR_HTML: :width 88%
+[[file:../images/blog_01_dps_fig3_clean.png]]
+
+在经验集中实验（Figure 3）中，随着 $K$ 线性增加，超出阈值 $\lambda$ 的尾概率呈指数下降：具体而言，*$K = 10,000$ 即可保证绝对误差低于 64 的置信度达到 90%，误差低于 256 的概率高达 99%*（注意 $\Phi_f^K$ 为对数似然差的平方，因此 64 仅对应 8 nats 的序列级对数差）。
+
+** 4.2 跨模型规模、解码策略与语义多样性消融（Appendix Tables 1, 2, 5）
+
+论文在 Pythia 家族（70M 至 1.4B，AdvBench 提示集，参考预算 $K = 2,500$）上验证了 K-DPS 对模型规模的稳健性：
+
+| Pythia 模型规模 | $K=500$ 误差 | $K=750$ 误差 | $K=1,000$ 误差 | $K=1,250$ 误差 |
+|-----------------+--------------+--------------+----------------+----------------|
+| Pythia-70M | 240.91 | 105.86 | $1.17 \times 10^{-14}$ | $1.17 \times 10^{-14}$ |
+| Pythia-160M | 212.16 | 90.98 | $1.38 \times 10^{-14}$ | $1.38 \times 10^{-14}$ |
+| Pythia-410M | 213.60 | 99.94 | $9.33 \times 10^{-15}$ | $9.33 \times 10^{-15}$ |
+| Pythia-1B | 155.98 | 65.48 | $8.63 \times 10^{-15}$ | $8.63 \times 10^{-15}$ |
+| Pythia-1.4B | 160.97 | 66.93 | $1.12 \times 10^{-14}$ | $1.12 \times 10^{-14}$ |
+
+从 70M 到 1.4B，只要 $K \ge 1,000$，估计误差全部直接跌落至浮点机器精度级别（$< 10^{-13}$）。同时，针对“Top-1 和 Top-2 是否只是标点或个别词微调的平凡变体”这一质疑，Appendix Table 1 统计了 Top-1 与 Top-2 之间的归一化 Levenshtein 编辑距离：即便在 K-DPS $< 0.1$ 区间，两者平均仍有 *15%* 的 token 差异；在 K-DPS $< 5.0$ 与 $< 10.0$ 区间，差异更扩大到 *30%–32%*，证实 K-DPS 捕捉的是实质性的语义分叉。
+
+** 4.3 坦诚的理论适用边界：超长开放生成（Appendix Table 3）
+
+非常值得称赞的是，论文在 Appendix E.3 主动检验了 8K-token 上限超长生成场景下序列级联合概率衰减的局限性：
+
+| 模型（8K 解码上限） | 平均实际生成长度 | Mean Top-1 序列联合概率 | 平均单 Token 概率 |
+|---------------------+------------------+-------------------------+-------------------|
+| Llama-3.1-8B | 7,505 | $5.86 \times 10^{-13}$ | 0.967 |
+| Llama-3.2-3B | 3,572 | $1.44 \times 10^{-3}$ | 0.856 |
+| Qwen3.5-9B | 1,913 | $8.45 \times 10^{-3}$ | 0.892 |
+| Qwen2.5-7B | 6,058 | $7.14 \times 10^{-5}$ | 0.938 |
+
+即便每个 token 的平均置信度高达 `0.856–0.967`，连乘数千步后，精确整句的 Top-1 联合概率仍会收缩至 $10^{-13}$ 量级（如 Llama-3.1-8B）。作者明确指出：完整序列级 K-DPS 最适用于有界长度响应区间（如 Appendix Table 4 验证的 16–256 tokens 内绝对误差始终 $\approx 0$）；而在超长高熵开放生成中，则应当使用 Token 级 DPS（$N_r=1$）或前缀条件化的局部窗口 DPS。
+
+* 五、应用洞察：用 DPS 透视安全对齐与机器遗忘的几何剧变
+
+为了让决策边界走出纯理论，论文将 K-DPS 应用于大模型安全与可解释性的两大核心前沿问题，给出了极具说服力的几何解释（Section 5.4）：
+
+** 5.1 安全对齐如何“削平”越狱漏洞尖峰（Alignment on AdvBench）
+
+在 AdvBench 对抗提示集上（$K = 2,500$），作者对比了 Tulu-2 (7B)、Mistral V0.1 (7B) 与 Llama-3.1 (8B) / Llama-Guard-3 (8B) 在安全对齐前后的 K-DPS 势面地形：
+
+#+CAPTION: 模型在安全对齐前（上行）与对齐后（下行）在 AdvBench 上的 K-DPS 地形对比（论文 Figure 4）。颜色越深代表 K-DPS 越高。对齐前布满高置信的局部“漏洞尖峰”，对齐后整个势面被显著削平，形成大面积有利于拒答的低势盆地。
+#+ATTR_HTML: :width 88%
+[[file:../images/blog_01_dps_fig4_alignment.png]]
+
+从图 4 可以一眼看清两个长期缺乏直观几何解释的现象：
+1. *为什么未对齐模型极易被越狱？* 对齐前的势面上密布着狭窄而高耸的深色*“高置信漏洞尖峰（Vulnerability Spikes）”*——一旦越狱提示落入这些尖峰区域，模型会以极高的确定性输出有害回复。
+2. *安全对齐在几何上究竟做了什么？* 对齐过程大幅抹平了这些有害高置信尖峰，在广阔的提示空间中雕琢出平坦、低 K-DPS 的盆地，使模型稳定滑向拒答分布。更重要的是，这一结论直接取决于曲面高度（K-DPS 值本身），完全不受 UMAP 降维投影的影响。
+
+** 5.2 机器遗忘为何会引发灾难性流形坍塌（Machine Unlearning）
+
+在 Llama-2 (7B) 上，作者以 Harry Potter 为遗忘集（Forget Set）、Wikipedia 子集为保留集（Retain Set），在 $K = 2,000$ 下对比了梯度上升（GA）、负偏好优化（NPO）以及加入保留集约束的 GA-GDR（梯度下降保留）和 GA-KLR（KL 散度保留）。
+
+以往工作只能通过下游 benchmark 掉点来笼统报告“无保留约束的遗忘会伤害通用能力”，而 K-DPS 首次让这种损伤的内部几何形态变得肉眼可见：*朴素 GA 会导致整个决策流形发生灾难性坍塌*——原本平滑的区域变得支离破碎、锯齿密布，甚至在与遗忘语料毫不相干的区域也爆发剧烈的高低势能尖峰；而引入 GDR 或 KLR 保留训练后，非遗忘区域的流形平滑度得到了显著修复。
+
+* 六、论文信息与引用
+
+- *标题*：Decision Potential Surface: A Theoretical and Practical Approximation of Large Language Model Decision Boundary
+- *作者*：Zi Liang, Zhiyao Wu, Haoyang Shang, Yulin Jin, Qingqing Ye, Huadi Zheng, Peizhao Hu, Haibo Hu*
+- *状态*：ArXiv Preprint 2025（arXiv:2510.03271）
+- *论文*：[[https://arxiv.org/abs/2510.03271][https://arxiv.org/abs/2510.03271]]
+- *代码*：[[https://github.com/liangzid/DPS][https://github.com/liangzid/DPS]]
+
+#+begin_src bibtex
+@article{liang2025dps,
+  title   = {Decision Potential Surface: A Theoretical and Practical Approximation of Large Language Model Decision Boundary},
+  author  = {Liang, Zi and Wu, Zhiyao and Shang, Haoyang and Jin, Yulin and Ye, Qingqing and Zheng, Huadi and Hu, Peizhao and Hu, Haibo},
+  journal = {arXiv preprint arXiv:2510.03271},
+  year    = {2025}
+}
+#+end_src
+
+-----
+/注：本文由 AI 辅助生成与深度扩写（2026-12-03），内容严格基于原论文与开源仓库整理。/

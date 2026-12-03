@@ -1,33 +1,142 @@
-#+title: ArxivRollBench: Is Your Model Cheating on the Test?
-#+author: Zi Liang
-#+date: 2026-05-27
-#+options: toc:nil
+#+title: ArxivRoll: Benchmarking LLM Overestimation Under a One-Time-Pad Evaluation Framework (AAAI 2026)
+#+author: Zi Liang [AI-Generated Rewrite]
+#+date: 2026-12-03
+#+options: toc:t num:t ^:nil
 
-* Background: The Trust Crisis of Benchmarks
+#+begin_quote
+*[AI-Generated Disclosure]* This article was written and expanded by AI based on the *AAAI 2026* paper /How Much Do Large Language Model Cheat On Evaluation? Benchmarking Overestimation Under The One-Time-Pad-Based Framework/ (ArXiv:2507.19219) and its official repository [[https://github.com/liangzid/ArxivRoll][liangzid/ArxivRoll]] (generated on 2026-12-03). All equations, meta-evaluation metrics, and benchmark scores are grounded in the original publication; please consult the paper for authoritative details.
+#+end_quote
 
-There are more and more LLM benchmarks, and scores keep going up. But here is the fundamental problem: how much of that score reflects real capability, and how much is because the model "saw" the test questions during training?
+* TL;DR
 
-This is benchmark contamination. Existing benchmarks are static—the questions are fixed. Given enough time, models will memorize them.
+| Field | Details |
+|-------+---------|
+| Paper Title | How Much Do Large Language Model Cheat On Evaluation? Benchmarking Overestimation Under The One-Time-Pad-Based Framework |
+| Framework | *ArxivRoll* (Dynamic *ArxivRollBench* + Automated *SCP* Generator + *Rugged Scores, RS*) |
+| Authors | Zi Liang, Liantong Yu, Shiyu Zhang, Qingqing Ye, Haibo Hu* |
+| Venue | *AAAI 2026* (Association for the Advancement of Artificial Intelligence) |
+| Paper Link | [[https://arxiv.org/abs/2507.19219][ArXiv 2507.19219]] |
+| Code | [[https://github.com/liangzid/ArxivRoll][github.com/liangzid/ArxivRoll]] |
+| Live Leaderboard | [[https://arxivroll.moreoverai.com][arxivroll.moreoverai.com]] (refreshed every 6 months) |
+| Chinese Version | [[file:12-arxivroll-zh.org][中文版：ArxivRoll 深度导读（AAAI 2026）]] |
+| Research Map | [[file:00-summary-en.org][My Research Journey: Overview]] |
 
-* Our Solution: ArxivRollBench
+* 1. Background & Motivation: The Trust Crisis of Static LLM Benchmarks
 
-Drawing inspiration from the One-Time-Pad in cryptography, we designed a dynamic benchmark.
+Static public benchmarks such as MMLU, GSM8K, and SWE-bench have become the default yardsticks for comparing Large Language Models (LLMs). Yet mounting evidence reveals that leaderboard scores frequently suffer from severe *overestimation*, driven by two distinct forms of evaluation abuse:
 
-ArxivRollBench automatically extracts content from newly published arXiv papers every day and generates fresh test cases. Since the papers were published that day, the model cannot possibly have seen them during training—so test results are contamination-free.
+1. *Data Contamination*: Test samples or rephrased variants leak into pretraining or fine-tuning corpora, enabling memorization rather than genuine generalization. Prior studies have shown that simple post-processing fine-tuning allows a 13B Llama model to rival GPT-4 on MMLU, and major releases have repeatedly faced contamination allegations.
+2. *Biased Overtraining*: Models marketed as general-purpose disproportionately optimize for popular benchmarked domains while undertraining on less-tested subjects—gaming benchmark suites at the task level rather than the sample level.
 
-We also proposed a quantitative "cheating ratio" evaluation framework—you can precisely measure the performance gap between "seen" and "unseen" test conditions for any model.
+Existing anti-contamination countermeasures fail to satisfy transparency, reproducibility, breadth, and automation simultaneously. Permanently secret third-party benchmarks (e.g., SEAL) and crowdsourced arenas (e.g., Chatbot Arena) sacrifice transparency and reproducibility; symbolic templates (e.g., GSM-Symbolic, LiveBench) cover narrow domains and still do not quantify *how much* a model is overestimated on public benchmarks.
 
-* Leaderboard
+* 2. Methodology: The One-Time-Pad Framework of ArxivRoll
 
-The leaderboard is at: https://arxivroll.moreoverai.com. I update it every six months. Already we see some interesting patterns—certain models that score highly on static benchmarks drop significantly on ArxivRollBench.
+** 2.1 One-Time-Pad Evaluation Lifecycle
 
-* Paper Info
+Inspired by the cryptographic *One-Time Pad (OTP)*—where each secret key is used once and never reused—*ArxivRoll* maintains two paired benchmark pools: *Public Benchmarks* (existing static benchmarks plus expired releases) and *Private Benchmarks* (`ArxivRollBench`):
+- Every six months, ArxivRoll automatically constructs a confidential benchmark suite from freshly uploaded ArXiv preprints across eight scientific domains (CS, Q-Fin, Math, Phy, Stat, Bio, Econ, and EESS), ensuring models could not have encountered the source text during training.
+- After running one-time evaluations and publishing both real performance and overestimation metrics (*Rugged Scores*) to the leaderboard, the private benchmark is *publicly released for full reproducibility* and permanently marked *Expired*, joining the public pool for future cycles.
 
-- Title: How Much Do Large Language Model Cheat on Evaluation? Benchmarking Overestimation under the One-Time-Pad-Based Framework
-- Authors: Zi Liang, Liantong Yu, Shiyu Zhang, Qingqing Ye, Haibo Hu
-- Status: AAAI 2026
-- Code: https://github.com/liangzid/ArxivRoll
-- Website: https://arxivroll.moreoverai.com
-
-#+ATTR_HTML: :width 70%
+#+CAPTION: Overview of the ArxivRoll framework (AAAI'26 Figure 1). Pairing Public Benchmarks with one-time confidential ArxivRollBench suites generated via SCP enables Rugged Scores (RS) to quantify both real performance and overestimation; after evaluation, each private suite is published for reproduction and retired as Expired.
+#+ATTR_HTML: :width 90%
 [[file:../images/screenshot_20250927_202632.png]]
+
+** 2.2 SCP: Automated Objective Test Case Generation
+
+To eliminate manual expert annotation while guaranteeing objective, exact-match grading across complex scientific domains, ArxivRoll introduces *SCP (Sequencing, Cloze, and Prediction)*—inspired by educational testing and Gestalt psychology. After sampling paper fragments (filtering formula/table-heavy spans with minimum length $N_f = 80$ words), SCP constructs three multiple-choice formats:
+1. *Sequencing (S)*: Split a text fragment into four parts, permute them, and ask the LLM to identify the original order from four choices.
+2. *Cloze (C)*: Mask sentences inside the fragment and ask the LLM to select the correct assignment of candidate sentences to the blanks.
+3. *Prediction (P)*: Remove the final sentence of the fragment, retrieve three plausible distractors from the same article via TF-IDF similarity, and ask the LLM to identify the true continuation.
+
+#+CAPTION: Symbolic formatting examples for SCP (AAAI'26 Figure 2), illustrating Sequencing, Cloze, and Prediction objective multiple-choice questions generated automatically from an academic paragraph.
+#+ATTR_HTML: :width 88%
+[[file:../images/blog_12_arxivroll_pdf_fig2.png]]
+
+** 2.3 Rugged Scores ($RS_I$ & $RS_{II}$): Quantifying Contamination and Biased Overtraining
+
+Given $N_p$ same-domain public–private benchmark pairs $\mathcal{T} = \{(T_p^i, T_c^i)\}_{i=1}^{N_p}$, alongside $N_p'$ unmatched public benchmarks $\mathcal{T}_p = \{T_p^j\}$ and $N_c$ unmatched private benchmarks $\mathcal{T}_c = \{T_c^k\}$, the paper defines *Rugged Score I ($RS_I$)* for model $m$ to quantify the public-versus-private discrepancy:
+
+$$RS_I(m, \mathcal{T}, \mathcal{T}_p, \mathcal{T}_c) = \frac{2}{N_p} \sum_{i=1}^{N_p} \left( \frac{M(m, T_p^i) - M(m, T_c^i)}{M(m, T_p^i) + M(m, T_c^i)} \right) + 2 \left[ \frac{\frac{1}{N_p'} \sum_{j=1}^{N_p'} M(m, T_p^j) - \frac{1}{N_c} \sum_{k=1}^{N_c} M(m, T_c^k)}{\frac{1}{N_p'} \sum_{j=1}^{N_p'} M(m, T_p^j) + \frac{1}{N_c} \sum_{k=1}^{N_c} M(m, T_c^k)} \right]$$
+
+Using an *absolute metric* (e.g., accuracy) for $M(m, T)$ makes $RS_I$ model-independent (allowing new models to be added seamlessly), whereas using a *relative metric* (rank) makes it benchmark-independent across evaluation periods. Higher $RS_I$ signals stronger public-benchmark overestimation.
+
+To capture *biased overtraining* across domains, the paper further defines *Rugged Score II ($RS_{II}$)* as the standard deviation across private benchmarks, plus its mean-normalized counterpart $RS_{II}^N$:
+
+$$RS_{II} = \sqrt{\sum_{T_c \sim \{\mathcal{T}_c \cup \mathcal{T}_c^p\}} \left( M(m, T_c) - \bar{M} \right)^2}, \qquad RS_{II}^N = \frac{RS_{II}}{\bar{M}}$$
+
+* 3. Meta-Evaluation: Stability & Validity of SCP
+
+1. *Low Seed Variance (Section 3.1)*: Regenerating `ArxivRollBench2024b-CS` 32 times under distinct random seeds and evaluating `Llama3-8B` produces standard deviations below 1 percentage point across all three formats—`0.0074` for Sequencing and `0.0095` for both Cloze and Prediction—confirming that stochastic sampling yields reproducible scores.
+2. *Strong Alignment with Chatbot Arena (Table 1)*: Ranking correlations against Chatbot Arena and internal cross-format consistency confirm that SCP faithfully tracks real model capability:
+
+| Benchmark Pair | Spearman Corr. | Pearson Coeff. | Kendall Corr. |
+|----------------+----------------+----------------+---------------|
+| ArxivRollBench (S) vs. ChatbotArena | *0.76* | *0.71* | *0.60* |
+| ArxivRollBench (P) vs. ChatbotArena | *0.73* | *0.69* | 0.55 |
+| ArxivRollBench (C) vs. ChatbotArena | 0.61 | 0.51 | 0.55 |
+| ArxivRollBench (S) vs. (C) | *0.86* | *0.92* | *0.77* |
+| ArxivRollBench (S) vs. (P) / (C) vs. (P) | *0.86* | *0.86* | *0.69* |
+
+* 4. Systematic Evaluation & Key Empirical Findings
+
+** 4.1 Real Capability Across Open-Source & Closed LLMs
+
+Evaluating 35+ open-weight and commercial models via LM Evaluation Harness (greedy decoding, exact match) on `ArxivRollBench2024b` (built from April–September 2024 ArXiv papers, Table 2) yields three headline findings:
+- *Top Open-Weight Models Rival Closed APIs*: On Sequencing, `DeepSeek-Chat-V3` (`50.0%` on Math and EESS, `45.2%` on CS) and `Kimi-K2` (consistently >40%, `50.0%` on Math) rival or surpass proprietary models like `GPT-4o`, while `Claude-4-Sonnet` (`57.1%` CS, `57.8%` Stat) and `Gemini-2.5-Flash` (`60.0%` Stat, `59.2%` Q-Fin) lead among closed APIs.
+- *Small Language Models (SLMs) Are Often Over-Claimed*: Several compact models marketed as matching 7B models on public benchmarks collapse on fresh unseen test cases—for example, `Phi-3-Mini-4K-Instruct` scores only `3.4%–6.7%` across Sequencing domains, and `Phi-3.5-Mini-Instruct` drops to `3.9%–5.6%` on Prediction.
+- *Rolling Semi-Annual Releases (`2025a` & `2026a`, Appendix C–D)*: On the compact `ArxivRollBench2025a` split (1,107 examples), top valid accuracy belongs to `Gemini-2.5-Flash` (`44.3%`), `Claude-3.5-Sonnet` (`43.1%`), and `Claude-3.7-Sonnet` (`42.9%`). On `ArxivRollBench2026a` (1,121 examples), top full-coverage models include `Gemini-3.5-Flash` (`55.2%`), `GPT-5.5` (`54.4%`), `Claude-Opus-4.7` (`53.4%`), and `Grok-4.3` (`52.0%`), while several thinking-mode models exhibit high null-response rates.
+
+** 4.2 Quantifying Overestimation with $RS_I$ and $RS_{II}$ (Tables 3 & 4)
+
+Comparing public benchmarks (MMLU, MMLU-Pro, and domain sets) against fresh private ArxivRollBench splits exposes stark differences in overestimation:
+
+| Model | Absolute $RS_I$ ↓ (Overestimation) | Relative Rank Shift | $RS_{II}$ ↓ (Domain Std) | Normalized $RS_{II}^N$ ↓ |
+|-------+------------------------------------+---------------------+--------------------------+--------------------------|
+| *Llama3.1-70B* | *0.48* | ↑ 0.02 | 1.19% | 3.66% |
+| Phi-2 | 0.62 | ↓ 0.36 | 0.53% | 2.39% |
+| Llama3.1-8B | 0.67 | ↑ 0.25 | 0.96% | 3.46% |
+| Qwen2-7B | 0.69 | ↓ 0.42 | 0.51% | *1.76%* |
+| Qwen2.5-7B | 0.70 | ↓ 0.37 | 0.66% | 2.21% |
+| Llama3-8B | 0.74 | ↑ 0.74 | *0.45%* | 2.00% |
+| Llama-3.1-Nemotron-70B | 0.77 | ↑ 0.14 | 1.30% | 3.88% |
+| Yi-1.5-34B | 0.81 | ↓ 0.55 | 0.78% | 2.91% |
+| Phi-3.5-mini | 1.07 | ↓ 0.07 | 0.57% | 3.27% |
+| Llama2-7B | 1.14 | ↑ 0.11 | 0.51% | 6.20% |
+| Phi-1 | 1.21 | ↑ 1.31 | 0.22% | 5.21% |
+| *Phi-3-mini* | *1.27* | ↑ 0.05 | 0.76% | 5.84% |
+| *Qwen2.5-72B* | *1.41* | ↓ 0.32 | 0.64% | 3.84% |
+
+** 4.3 Exposing Domain-Level Overfitting via Radar Profiles (Figure 4)
+
+#+CAPTION: Domain-level performance of five reference models on public benchmarks (a), ArxivRollBench (b), and corresponding Absolute $RS_I$ (c) (AAAI'26 Figure 4). Whereas public benchmarks show conspicuous spikes in Econ, Q-Fin, Bio, and Phy, ArxivRollBench exhibits balanced octagonal profiles across all eight domains—and those exact four domains display the largest $RS_I$ spikes.
+#+ATTR_HTML: :width 92%
+[[file:../images/blog_12_arxivroll_pdf_fig4.png]]
+
+Figure 4 highlights two crucial insights: first, models show strikingly uniform cross-domain profiles on ArxivRollBench (panel b), validating its cross-discipline fairness, whereas their public-benchmark profiles bulge sharply in Econ, Q-Fin, Bio, and Phy (panel a)—precisely where Absolute $RS_I$ peaks (panel c). Second, tracking model family evolution (Figure 5) shows that newer iterations often improve accuracy *while simultaneously inflating $RS_I$*, confirming that claimed leaderboard gains can mix genuine progress with escalating overestimation.
+
+* 5. Takeaways
+
+By borrowing the cryptographic One-Time-Pad principle, ArxivRoll resolves the longstanding trilemma between *contamination resistance*, *full transparency/reproducibility*, and *human-free scalability*. Reporting Rugged Scores alongside raw accuracy provides an actionable diagnostic for separating true generalization from benchmark memorization and biased overtraining.
+
+* 6. Paper Info & BibTeX
+
+- *Title*: How Much Do Large Language Model Cheat On Evaluation? Benchmarking Overestimation Under The One-Time-Pad-Based Framework
+- *Authors*: Zi Liang, Liantong Yu, Shiyu Zhang, Qingqing Ye, Haibo Hu*
+- *Venue*: Proceedings of the AAAI Conference on Artificial Intelligence (AAAI 2026)
+- *Paper*: [[https://arxiv.org/abs/2507.19219][ArXiv 2507.19219]]
+- *Code*: [[https://github.com/liangzid/ArxivRoll][https://github.com/liangzid/ArxivRoll]]
+- *Leaderboard*: [[https://arxivroll.moreoverai.com][https://arxivroll.moreoverai.com]]
+
+#+begin_src bibtex
+@inproceedings{liang2026arxivroll,
+  title     = {How Much Do Large Language Model Cheat On Evaluation? Benchmarking Overestimation Under The One-Time-Pad-Based Framework},
+  author    = {Liang, Zi and Yu, Liantong and Zhang, Shiyu and Ye, Qingqing and Hu, Haibo},
+  booktitle = {Proceedings of the AAAI Conference on Artificial Intelligence (AAAI)},
+  year      = {2026},
+  note      = {arXiv:2507.19219}
+}
+#+end_src
+
+-----
+/Note: This walkthrough was generated and expanded by AI (2026-12-03) strictly based on the original paper and official repository./

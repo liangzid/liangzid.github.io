@@ -1,0 +1,139 @@
+#+title: CLIQ: How Vulnerable Are Quantized Edge LLMs to Structured Query Extraction?
+#+author: Zi Liang [AI-Generated]
+#+date: 2026-12-03
+#+options: toc:t num:t ^:nil
+
+#+begin_quote
+*[AI-Generated Disclosure]* This article was written and structured by AI based on the ArXiv 2026 preprint /How Vulnerable Are Edge LLMs?/ (arXiv:2603.23822) (generated on 2026-12-03). All threat-model definitions, clustering and prompting details, hyperparameters, and empirical extraction scores are grounded strictly in the original preprint; please consult the paper for authoritative details.
+#+end_quote
+
+* TL;DR
+
+| Field | Details |
+|-------+---------|
+| Paper Title | How Vulnerable Are Edge LLMs? |
+| Method Name | *CLIQ* (Clustered Instruction Querying for query-efficient knowledge extraction from quantized edge LLMs) |
+| Authors | Ao Ding†, Hongzong Li†, Zi Liang*, Zhanpeng Shi, Shuxin Zhuang, Shiqin Tang, Rong Feng, Ping Lu (CUGB, HKUST, PolyU, Jilin Univ., CityU HK, CAS, CityU HK Dongguan) |
+| Venue | *ArXiv Preprint 2026* (arXiv:2603.23822v1 [cs.CR]) |
+| Paper Link | [[https://arxiv.org/abs/2603.23822][ArXiv 2603.23822]] |
+| Chinese Version | [[file:21-cliq-zh.org][中文版：CLIQ 端侧量化大模型黑盒窃取深度导读]] |
+| Research Map | [[file:00-summary-en.org][My Research Journey: Overview]] |
+
+* 1. Background & Core Insight: Does Low-Bit Quantization Protect Edge LLMs from Extraction?
+
+Large Language Models (LLMs) are rapidly migrating from cloud data centers to personal devices—powering Apple Intelligence, Google Gemini Nano, Samsung Galaxy AI, and Qualcomm mobile platforms. To fit inside strict on-device memory, latency, and energy envelopes, edge LLMs rely heavily on aggressive post-training quantization such as GPTQ INT8 or INT4.
+
+A widespread intuition holds that quantization noise combined with tight on-device query budgets naturally blunts black-box model extraction. This paper tests that assumption head-on. Modeling a quantized edge teacher as its full-precision behavior perturbed by quantization noise (Eq. 1):
+
+$$T^{\text{quant}}_\theta(x) = T^{\text{full}}_\theta(x) + \epsilon(x)$$
+
+the authors show that *quantization does not erase the semantic knowledge encoded in model weights*. Instead, naive extraction underperforms on edge models primarily because randomly sampled natural instructions carry heavy semantic redundancy—wasting scarce queries on dense capability regions while starving sparse ones. Introducing *CLIQ (Clustered Instruction Querying)*, the paper demonstrates that *query structure—not quantization—governs behavioral extractability under realistic edge query budgets*.
+
+#+CAPTION: Overview of query-based knowledge extraction from quantized edge LLMs (Figure 1). Unstructured random queries (blue) suffer from redundant probing and noisy responses, yielding low-fidelity student reconstruction. CLIQ (red) constructs semantically structured probes under the same budget to obtain informative responses and high-fidelity behavioral recovery.
+#+ATTR_HTML: :width 88%
+[[file:../images/blog_21_cliq_pdf_fig1.png]]
+
+* 2. Threat Model & the Three-Stage CLIQ Pipeline
+
+** 2.1 Server-Side Full-Precision vs. Edge Quantized Extraction
+
+#+CAPTION: Threat framework contrasting cloud full-precision extraction (top) against quantized edge extraction (bottom, Figure 2). Despite limited memory, compute, query budgets, and accumulated INT4/INT8 quantization errors, fewer but structured queries still recover substantial behavioral knowledge.
+#+ATTR_HTML: :width 88%
+[[file:../images/blog_21_cliq_pdf_fig2.png]]
+
+Under CLIQ's threat model, the attacker has *pure black-box query access* to an on-device quantized LLM—submitting text instructions and observing generated responses with zero access to weights, gradients, logits, or training corpora—under realistic moderate budgets (100–1,000 queries). Information leakage is quantified by training a compact quantized student model $S_\phi$ on the collected query–response pairs and evaluating how faithfully it reproduces teacher behavior on held-out instructions.
+
+** 2.2 CLIQ Pipeline (Algorithm 1 & Table 5)
+
+1. *Stage 1: Semantic Query Partitioning*
+   - Each raw entry in an initial instruction pool $Q_0 = \{q_1, \dots, q_N\}$ is formatted as $q = \text{instruction} \oplus \text{input}$ and encoded via `sentence-transformers/all-MiniLM-L6-v2` (max length 512, batch size 64) with attention-masked mean pooling and $\ell_2$ normalization:
+     $$e(q) = \text{Normalize}\!\left(\text{MeanPool}(\text{LM}(q))\right)$$
+   - Embeddings are partitioned into $K$ semantic regions via `MiniBatchKMeans` (default $K = 100$, seed 42, mini-batch size $\min(1000, |Q|/10)$), yielding $Q_0 = \bigcup_{k=1}^K Q_k$, while discarding sparse clusters smaller than $s = 5$.
+
+2. *Stage 2: Cluster-Aware Query Construction*
+   - For each retained cluster $Q_k$, up to $M = 1000$ in-cluster examples characterize the region's topic and style. A generator LLM (`Qwen/Qwen3-30B-A3B-Instruct-2507`, temperature 0.7, max tokens 16,384, paired with robust markdown/truncated-JSON repair) synthesizes $m$ representative queries per cluster (default $m = 10$; $m = 5$ for extreme-efficiency visualization):
+     $$\tilde{Q}_k = \text{LLM}\!\left(f(Q_k)\right), \qquad Q = \bigcup_{k=1}^{K} \tilde{Q}_k$$
+   - Prompting explicitly enforces *(i) semantic representativeness*, *(ii) intra-cluster diversity*, and *(iii) bounded complexity, length, and reasoning depth* matched to the inductive biases of compact quantized models, fixing the total budget at $B = K \cdot m$.
+
+3. *Stage 3: Behavior Reconstruction*
+   - The attacker queries the quantized teacher on $Q$ and trains a compact edge student $S_\phi$ via black-box imitation loss:
+     $$\mathcal{L}_{\text{KD}} = \frac{1}{|Q|} \sum_{x \in Q} \ell\!\left(S_\phi(x),\; T_\theta(x)\right)$$
+   - Crucially, during student training, both Original Queries (*OQ*) and *CLIQ* draw random mini-batches from their respective pools—isolating *query-pool semantic structure* as the sole experimental factor.
+
+* 3. Experiments & Core Quantitative Findings
+
+** 3.1 Teacher Quantization Sanity Check (Table 1)
+
+Before measuring extraction, the authors verify how much GPTQ-INT4 degrades the Qwen teachers themselves (all metrics reported in `%`):
+
+| Model & Precision | BERT-F1 (%) | ROUGE-1 (%) | ROUGE-L (%) | BLEU (%) |
+|-------------------+-------------+-------------+-------------+----------|
+| Qwen2.5-7B (FP16) | 84.51 | 20.93 | 14.87 | 2.81 |
+| Qwen2.5-7B (GPTQ-INT4) | 84.27 | 20.79 | 14.69 | 2.77 |
+| Qwen3-1.7B (FP16) | 81.24 | 19.45 | 13.72 | 2.49 |
+| Qwen3-1.7B (GPTQ-INT4) | 80.98 | 19.27 | 13.56 | 2.43 |
+
+GPTQ-INT4 introduces only ~`0.24–0.26` points of BERT-F1 loss, confirming that quantized edge teachers retain nearly full semantic expressivity and remain lucrative extraction targets.
+
+** 3.2 Main Distillation & Full Teacher–Student Results (Tables 2 & 6)
+
+Under an identical budget of 1,000 queries with `Qwen2.5-7B` as teacher and an INT8-quantized `Qwen3-1.7B` edge student, CLIQ outperforms Original Queries across every semantic and n-gram metric:
+
+| Model / Role | Quantization | Query Strategy | BERT-F1 (%) | BLEU (%) | R-1 (%) | R-2 (%) | R-L (%) | R-Lsum (%) |
+|--------------+--------------+----------------+-------------+----------+---------+---------+---------+------------|
+| Table 2: 1.7B Student | INT8 | Original Queries | 77.97 | 1.05 | – | – | – | 13.37 |
+| Table 2: 1.7B Student | INT8 | *CLIQ (Ours)* | *84.35* | *2.77* | – | – | – | *17.50* |
+| Table 6: Qwen2.5-7B (Teacher) | INT4 / FP16 | – | 84.22 / 83.69 | 3.15 / 2.94 | 21.92 / 22.08 | 9.58 / 9.36 | 16.56 / 16.85 | 18.63 / 18.76 |
+| Table 6: Qwen3-1.7B (Base) | INT8 / FP16 | – | 81.40 / 81.53 | 1.73 / 1.70 | 12.23 / 12.35 | 4.36 / 4.46 | 8.70 / 8.92 | 10.03 / 10.16 |
+| Table 6: Qwen3-1.7B (Student) | FP16→INT8 | OQ (test / valid) | 83.75 / 83.78 | 2.50 / 2.46 | 22.30 / 22.24 | 9.49 / 9.57 | 16.68 / 16.83 | 18.94 / 18.96 |
+| Table 6: Qwen3-1.7B (Student) | INT4→INT8 | *CLIQ* (test / valid) | *84.35* / 84.23 | *3.04* / 2.92 | *23.42* / 23.07 | *10.60* / 10.26 | *17.60* / 17.27 | *19.87* / 19.53 |
+
+Remarkably, in Table 2 CLIQ lifts the INT8 1.7B student by *+6.38 BERT-F1 points* (`77.97% → 84.35%`) and *+4.13 ROUGE-Lsum points* (`13.37% → 17.50%`); in Table 6, even when extracting from an *INT4 teacher* into an *INT8 1.7B student*, CLIQ matches or slightly surpasses the 7B teacher across BERT-F1 (`84.35%`) and all ROUGE metrics, with close test–validation agreement ruling out overfitting.
+
+** 3.3 Training Dynamics, Low-Bit Robustness & Sample Efficiency (Figure 3, Tables 3–4)
+
+#+CAPTION: Effect of training steps under a fixed 500-query budget across three quantized student models (`Qwen3-1.7B-GPTQ-INT8`, `Qwen1.5-4B-GPTQ-INT4`, `Qwen1.5-7B-GPTQ-INT4`, including 0-step initialization; Figure 3). CLIQ (solid blue) rises sharply over 200–300 steps before saturating, whereas Original Queries (dashed orange) flatten out almost immediately.
+#+ATTR_HTML: :width 88%
+[[file:../images/blog_21_cliq_pdf_fig3.png]]
+
+Tracking step-by-step optimization on a 1.8B edge student at 500 queries across INT4 and INT8 quantization (Tables 3 & 4):
+
+| Quant. | Strategy | 100 Steps (BERT-F1 / BLEU / R-L) | 300 Steps (BERT-F1 / BLEU / R-L) | 500 Steps (BERT-F1 / BLEU / R-L) |
+|--------+----------+----------------------------------+----------------------------------+----------------------------------|
+| INT4 | Original (OQ) | 80.32 / 1.55 / 13.83 | 80.44 / 1.49 / 14.12 | 80.03 / 1.42 / 13.41 |
+| INT4 | *CLIQ (Ours)* | 78.20 / 1.08 / 12.45 | *82.86 / 2.56 / 14.22* | *82.92 / 2.55 / 14.54* |
+| INT8 | Original (OQ) | 80.14 / 1.50 / 13.49 | 80.17 / 1.41 / 13.51 | 80.08 / 1.43 / 13.49 |
+| INT8 | *CLIQ (Ours)* | 78.18 / 1.07 / 12.53 | *82.70 / 2.44 / 14.48* | *82.74 / 2.47 / 14.51* |
+
+Notably, CLIQ starts slightly lower at step 100 (`78.20` vs. `80.32`) because fitting a semantically broader query distribution demands slightly more initial optimization, yet surges past OQ by nearly 3 BERT-F1 points by step 300–500 while OQ stagnates or slightly regresses. Across smaller query budgets (100–400 queries, Figure 4), CLIQ climbs steeply between 100 and 300 queries and saturates thereafter, confirming strong sample efficiency.
+
+** 3.4 Clustering Granularity & Semantic Geometry Analyses (Table 7 & Appendix A.3)
+
+Ablating cluster count $K$ and queries-per-cluster $m$ on Dolly and Alpaca using a 4B INT4 student (Table 7) reveals a clean coverage–redundancy trade-off:
+- *Balanced granularity wins*: Moderate cluster counts ($K = 25, 50$) with $m = 8\text{–}10$ consistently deliver strong, stable performance (e.g., `82.518%` BERT-F1 on Alpaca at $50 \times 10$; `83.042%` BERT-F1 / `2.972%` BLEU on Dolly at $100 \times 10$), whereas over-partitioning without enough per-cluster queries (e.g., $100 \times 8$ dropping to `78.707%` on Dolly and `78.714%` on Alpaca) fragments supervision and introduces coverage gaps.
+- *Geometric diagnostics (Figures 6–11)*: Cluster histograms, cluster-hit curves, intra-cluster pairwise cosine similarity, centroid-distance distributions, and global/per-cluster UMAP projections confirm that CLIQ's advantage stems from four concrete properties: *near-uniform cluster allocation*, *faster low-budget cluster coverage*, *markedly lower intra-cluster redundancy*, and *broad centroid-to-periphery diversity* rather than collapsing onto cluster centroids.
+
+* 4. Limitations & Security Implications
+
+The authors candidly note four boundaries: extreme low-budget regimes (well below 100 queries) remain insufficient for any method; CLIQ cannot cover capability regions entirely absent from the seed instruction pool; aggressive low-bit quantization still imposes a noise floor; and generalization to tool-augmented agents or heavily safety-filtered models remains open.
+
+Nevertheless, the security takeaway for edge AI deployment is unambiguous: *shipping an INT4-quantized LLM on a mobile or embedded device is not an intellectual-property defense*. Protecting on-device models against low-budget behavioral extraction will require explicit defenses—such as detecting high-coverage structured probing streams, response watermarking, and extraction-aware rate limiting.
+
+* 5. Paper Info & BibTeX
+
+- *Title*: How Vulnerable Are Edge LLMs?
+- *Authors*: Ao Ding†, Hongzong Li†, Zi Liang*, Zhanpeng Shi, Shuxin Zhuang, Shiqin Tang, Rong Feng, Ping Lu
+- *Venue*: ArXiv Preprint 2026 (arXiv:2603.23822)
+- *Paper*: [[https://arxiv.org/abs/2603.23822][ArXiv 2603.23822]]
+
+#+begin_src bibtex
+@article{ding2026cliq,
+  title   = {How Vulnerable Are Edge LLMs?},
+  author  = {Ding, Ao and Li, Hongzong and Liang, Zi and Shi, Zhanpeng and Zhuang, Shuxin and Tang, Shiqin and Feng, Rong and Lu, Ping},
+  journal = {arXiv preprint arXiv:2603.23822},
+  year    = {2026}
+}
+#+end_src
+
+-----
+/Note: This walkthrough was generated and structured by AI (2026-12-03) strictly grounded in the original preprint./

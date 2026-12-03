@@ -1,27 +1,133 @@
-#+title: Argus：多Agent协作的安全漏洞检测
-#+author: Zi Liang (团长)
-#+date: 2026-05-27
-#+options: toc:nil
+#+title: Argus：以多 Agent 协作重构静态安全分析，实现全链路漏洞与零日挖掘
+#+author: Zi Liang (团长) [AI-Generated Rewrite]
+#+date: 2026-12-03
+#+options: toc:t num:t ^:nil
 
-* 背景：静态分析工具的"孤岛问题"
+#+begin_quote
+*【AI 生成声明 / AI-Generated Notice】* 本文由 AI 基于 ArXiv 2026 论文 /Argus: Reorchestrating Static Analysis via a Multi-Agent Ensemble for Full-Chain Security Vulnerability Detection/（ArXiv:2604.06633）原文深度整理、改写与配图（生成日期：2026-12-03）。文中形式化定义、系统架构、实验数据与真实案例均核对自原始论文；如有表述偏差，请以原始论文为准。
+#+end_quote
 
-静态分析是软件安全中的基础技术——不运行代码，直接分析源码来发现漏洞。但现有的静态分析工具各有所长：有的擅长检测内存错误，有的擅长检测注入漏洞，有的擅长数据流分析。问题是它们互不通信。
+* 核心速览（TL;DR）
 
-如果能把它们"编排"起来呢？
+| 项目 | 内容 |
+|------+------|
+| 论文标题 | Argus: Reorchestrating Static Analysis via a Multi-Agent Ensemble for Full-Chain Security Vulnerability Detection |
+| 系统简称 | *Argus*（Agentic and Retrieval-Augmented Guarding System）+ *$Re^3$*（Retrieval, Recursion, and Review）数据流分析 |
+| 作者 | Zi Liang*, Qipeng Xie*, Jun He†, Bohuan Xue, Weizheng Wang, Yuandao Cai, Fei Luo, Boxian Zhang, Haibo Hu†, Kaishun Wu（*共同一作，†通讯作者） |
+| 合作单位 | 香港理工大学（PolyU）、香港科技大学（HKUST）、顺丰科技（SF Express）、大湾区大学 |
+| 发表状态 | *ArXiv Preprint 2026* |
+| 论文链接 | [[https://arxiv.org/abs/2604.06633][ArXiv 2604.06633]] |
+| 英文版本 | [[file:13-argus-en.org][Argus: Reorchestrating Static Analysis via a Multi-Agent Ensemble for Full-Chain Security Vulnerability Detection]] |
+| 返回总览 | [[file:00-summary-zh.org][我的研究之旅：总览导航]] |
 
-* Argus：多Agent Ensemble
+* 一、研究背景与核心痛点：从“SAST 为中心”转向“LLM Agent 为中心”
 
-Argus的核心思想是用一个multi-agent ensemble来编排多种静态分析工具。每个Agent专精于一种分析技术，它们之间通过一个协调器通信——类似于一个"安全分析团队"，每个人负责自己擅长的部分，但信息共享。
+软件漏洞的爆发速度正在不断突破防线——仅 2025 年全球公开披露的 CVE 就突破了 50,000 个。静态应用安全测试（SAST，如 CodeQL、Meta Infer、Snyk Code）通过静态污点分析（Static Taint Analysis）追踪不可信输入从*源点（Source）*到危险*汇点（Sink）*的传播路径，是安全开发的基石。然而，工业界真实代码库中存在三大顽疾：
 
-这种方式可以检测完整攻击链上的漏洞——比如从注入漏洞到权限提升再到数据泄露的整个链条。
+1. *规则覆盖不全与供应链盲区*：传统 SAST 依赖手工编写符号规则，不仅难以捕捉项目特有或新型漏洞，还将代码仓库视为“孤岛”，忽视了海量第三方依赖版本中潜藏的已知或衍生危险 Sink。
+2. *隐蔽数据流中断（Stealthy Interruptions）*：面对 Java 反射（Reflection）、多线程交互、指针别名与复杂框架封装时，CodeQL 的前向数据流经常中途断裂，导致大量真实漏洞漏报。
+3. *现有 LLM+SAST 方案的“单次浅层拼接”局限*：已有工作（如 IRIS 等）仍是 *SAST 工具为中心、LLM 仅作外挂辅助*，仅靠单次推理扫描 Sink 既容易产生海量误报与幻觉、缺乏上下文验证，又受制于高昂的 Token 成本，在活跃维护的大型工业代码库上几乎颗粒无收。
 
-* 实践效果
+为此，论文提出了范式级重构——*Argus（Agentic and Retrieval-Augmented Guarding System）*：
 
-在真实世界的软件项目上，Argus比单一工具发现了更多的漏洞，误报率也更低。特别在跨组件、跨阶段的复杂漏洞检测上，multi-agent协作的优势非常明显。
+#+begin_quote
+打破“SAST 为中心、LLM 为辅助”的旧流水线，转向*以 LLM 多 Agent 协作为一等公民（LLM-Centered）*的新范式：将 CodeQL 引擎、第三方依赖供应链、权威漏洞库与社区情报统一编排为多 Agent 团队的观测与执行工具，同时结合 *RAG*、*ReAct 深度推理*与双向递归 *$Re^3$* 数据流挖掘，实现工业级全链路漏洞与零日漏洞检测。
+#+end_quote
 
-* 论文信息
+* 二、问题形式化与 Argus 整体架构
 
-- 标题: Argus: Reorchestrating Static Analysis via a Multi-Agent Ensemble for Full-Chain Security Vulnerability Detection
-- 作者: Zi Liang, Qipeng Xie, Jun He, Bohuan Xue, Weizheng Wang, Yuandao Cai, Fei Luo, Boxian Zhang, Haibo Hu, Kaishun Wu
-- 状态: Preprint 2026
-- 论文: https://arxiv.org/abs/2604.06633
+** 2.1 污点数据流与漏洞检测形式化
+
+给定包含 $N_S$ 个源码文件的代码仓库 $S = \{S_i\}_{i=1,\dots,N_S}$，令 $V_S$ 表示内容节点集合（变量、数组、哈希表键值、对象成员等），$E_S$ 表示节点间的访问路径（Access Path）。一条从源节点到汇节点的连续数据流定义为逻辑边三元组序列：
+
+$$F_S^{(v_i^1, v_k^n)} = \left\langle (v_i^1, e_j^1, v_k^1)_1, \dots, (v_i^n, e_j^n, v_k^n)_n \right\rangle, \qquad v_k^{m-1} = v_i^m \;\; (m=2,\dots,n)$$
+
+给定不可信输入源集合 $V_{so}$ 与敏感危险汇集合 $V_{si}$，漏洞检测任务即为构建精准的 $(V_{so}, V_{si})$ 并挖掘所有未经有效净化的可达污点路径集合：
+
+$$F_S^{\text{vul}} = \left\{ F_S^{(v_{so}, v_{si})} \;\middle|\; v_{so} \in V_{so},\; v_{si} \in V_{si} \right\}$$
+
+** 2.2 Argus 多 Agent 协作流水线
+
+#+CAPTION: Argus 端到端多 Agent 协作工作流（Paper Figure 2）：给定真实代码库（图中以 PublicCMS 实际运行结果为例），依次由依赖解析、CVE 检索 Agent、PoC 生成与验证 Agent、CodeQL 规则 Agent 与数据流审计 Agent 协同工作，无缝贯通漏洞情报检索、供应链 Sink 挖掘、$Re^3$ 双向数据流追踪与可审计报告生成。
+#+ATTR_HTML: :width 92%
+[[file:../images/blog_13_argus_pdf_fig2.png]]
+
+Argus 将复杂的静态安全审计解耦为两大核心引擎与多个专职 Agent：
+
+** 2.3 引擎一：RAG 增强的全供应链 Sink 扫描
+
+1. *依赖解析（Dependencies Parsing）*：解析项目管理文件（如 Java 的 `pom.xml`），提取所有活跃第三方依赖及其版本，并定位它们在源码中的实际调用点。
+2. *双源并行 RAG 检索（Authoritative + Community Sources）*：
+   - *权威漏洞源*：并行查询 NVD、OSV、GHSA 与 Snyk 漏洞库，结构化提取漏洞描述、严重等级、受影响版本与 CVE 编号；
+   - *社区漏洞源*：分层检索依赖主仓库及其派生（Fork）仓库的漏洞相关 Issue 与讨论，并用三项量化指标筛选高质量情报：*相关性分数 $\alpha_r$*（初值 0.5，含 `potential`/`early` 加 0.4，含明确安全词加 0.1，已分配 CVE 减 0.1 以鼓励发掘早期/未归档线索）、*可信度分数* $\alpha_c = 0.3 + \min(N_c \times 0.05, 0.3)$（$N_c$ 为 Issue 评论数）以及*内容质量分数 $\alpha_q$*（综合技术深度、影响明确度与代码示例）。
+3. *基于 ReAct 的 PoC 生成与可利用性验证*：针对检索到的候选漏洞，PoC Agent 按 ReAct 范式交替推理根因、脆弱代码模式与攻击场景，生成可触发漏洞的 PoC 代码、安全修复示例及影响分析。这一步既能验证 Sink 的真实性、大幅压缩误报，又为下游零日挖掘提供了高质量上下文种子。
+
+#+CAPTION: Argus 的 RAG Agent 输出的结构化漏洞摘要实例（Paper Figure 3）：针对依赖 `org.apache.poi:poi-ooxml` 精准关联 `CVE-2025-31672`，自动完成质量评分（8/8）、组件用法检索与安全分析文档排序，为定位潜在 Sink 提供高信噪比依据。
+#+ATTR_HTML: :width 78%
+[[file:../images/blog_13_argus_pdf_fig3.png]]
+
+** 2.4 引擎二：$Re^3$（Retrieval, Recursion, and Review）数据流分析
+
+针对传统 CodeQL 在反射、框架封装和多线程场景下频繁遭遇“数据流断裂”的痛点，Argus 提出了三步走的 *$Re^3$* 方法：
+1. *Retrieval（前向检索）*：调用 CodeQL 对目标 Sink 执行标准前向污点追踪；若直接找到完整路径，则送入 Review 阶段，否则移交 Recursion 阶段。
+2. *Recursion（逆向递归桥接）*：从前向不可达的 Sink 出发，利用 CodeQL 规则 Agent 迭代逆向回溯其上游函数调用链，构建以原 Sink 为根、最顶层调用函数为叶子的调用树；随后将这些叶子节点提升为*代理新 Sink（Surrogate Sinks）*，重新发起 CodeQL 前向扫描，再把前向污点路径与逆向调用树拼接成完整候选漏洞链，巧妙绕过中间的静态分析断层。
+3. *Review（多步语义审计）*：由专职 Flow Review Agent 对候选数据流执行三阶段审查——（i）*端到端可达性分析*（检查 `if/else`、`switch`、`try/catch` 异常处理与校验分支是否阻断路径）；（ii）*逐跳污点分析（Hop-by-Hop Analysis）*（逐节点核查污点入口、访问路径以及是否存在输入校验、净化 Sanitization、编码或类型转换使其失效）；（iii）*结构化报告导出*（附带逐跳解析与 PoC，直接供安全专家复核）。
+
+* 三、工业级大型代码库实验与定量结果
+
+论文在 *7 个大型真实开源 Java 工业项目*（单个项目均超 12 万行代码，总代码量超过 *250 万行 LoC*，最高达 44.9k GitHub Stars）上全面评测了 Argus，并与业界标杆 *CodeQL* 以及唯一面向 Java 的 SOTA LLM 辅助静态分析框架 *IRIS*（ICLR 2025）进行端到端对比。所有实验仅运行在配备 512 GB 内存的*普通 CPU 服务器*上（无需本地 GPU），LLM 后端测试了 `Claude-3.5-Sonnet` 与 `Claude-4.5-Sonnet`。
+
+** 3.1 端到端漏洞检出与 Token 成本对比（Tables 1–3）
+
+| 开源代码库 | 代码量 (LoC) / Stars | CodeQL (#Vuln.) | IRIS (#Sinks / #Vuln.) | IRIS Tokens | *Argus (#Sinks / #Vuln.)* | *Argus Tokens* |
+|------------+----------------------+-----------------+------------------------+-------------+---------------------------+----------------|
+| PublicCMS | 335k / 2.1k★ | 0 | 5,840 / 0 | 35,500 | *8 / 6* | 194,538 |
+| JeecgBoot | 642k / 44.9k★ | 0 | 8,350 / 0 | 42,400 | *9 / 3* | 254,392 |
+| Ruoyi | 124k / 7.9k★ | 0 | 980 / 0 | 22,300 | *3 / 3* | 32,836 |
+| JSPWiki | 161k / 111★ | 0 | 1,828 / 1 | 24,638 | *7 / 5* | 67,605 |
+| DataGear | 190k / 1.6k★ | 0 | 237 / 0 | 20,300 | *11 / 3* | 9,301 |
+| Yudao-Cloud | 230k / 18.4k★ | 0 | 2,184 / 0 | 25,600 | *9 / 1* | 85,661 |
+| KeyCloak | 841k / 32.0k★ | 0 | 13,962 / 0 | 57,641 | *19 / 2* | 442,095 |
+| *总计* | *2,523k LoC* | *0* | *33,381 / 1* | 228,379 | *66 / 23* | 1,086,428 |
+
+结果呈现出压倒性差距：
+1. *从“几乎颗粒无收”到 23 个真实漏洞与零日 CVE*：由于这些仓库处于持续维护状态，常规已知模式早已被修补，CodeQL 在全部 7 个仓库上检出为 *0*；IRIS 虽依赖 LLM 提出了高达 *33,381 个候选 Sink*（海量噪音），但由于缺乏真实漏洞上下文与有效流桥接，最终仅在 JSPWiki 上检出 *1 个漏洞*。相比之下，Argus 在两个 Claude 版本上均稳定锁定了仅 *66 个高精准 Sink*，成功挖出 *23 个经验证的真实漏洞*，并在这些已被广泛审计的项目中发现了多个关键*零日漏洞并获得正式 CVE 编号*！
+2. *极高的工业落地性价比*：在典型万行级代码库上，Argus 平均仅需 *0.44 小时*与 *\$2.54 美元*的 API 成本即可完成全链路扫描（例如在 190k LoC 的 DataGear 上仅消耗 9,301 Tokens 就挖出 3 个真实漏洞，甚至低于 IRIS 的 20,300 Tokens）。
+3. *RAG 消融实验（Table 4）*：剥离社区 RAG 检索后，额外由 RAG Agent 发现的 Sink 展现出极高的漏洞产出比——例如在 DataGear 上，仅 1 个 RAG 额外发现的 Sink 就直接牵出了 *3 个真实漏洞*，PublicCMS 中 1 个 RAG Sink 也直接贡献了 1 个新漏洞。
+
+* 四、深度案例剖析：Argus 为什么能挖出别人找不到的零日漏洞？
+
+** 4.1 案例一（DataGear）：如何“旧瓶装新酒”，复用已修复的历史 CVE 挖出两条新零日链？
+
+#+CAPTION: DataGear 漏洞数据流案例（Paper Figure 5）：RAG 检索历史已修复漏洞 `CVE-2024-37759` 并定位汇点 `evaluateVariableExpression(...)`；尽管原路径（Expired Flow，经 `view(...)`）已被净化（Sanitized），Argus 的 $Re^3$ 逆向与前向组合分析成功发现两条复用下游访问路径、却未经净化的全新可利用路径（New Flow A 经 `edit(...)` 与 New Flow B 经 `delete(...)`）。
+#+ATTR_HTML: :width 70%
+[[file:../images/blog_13_argus_pdf_fig5.png]]
+
+在扫描 DataGear 时，Argus 的 RAG Agent 首先检索到已修复的历史漏洞 `CVE-2024-37759`，并定位到核心危险汇点 `evaluateVariableExpression`。传统人工修复往往只堵住了最初被报告的入口（`DataController.view(...)`），然而 Argus 的 $Re^3$ 工作流沿着下游共享路径（`DefaultPersistenceManager` 中的 `buildUniqueRecordCondition` 与 `mapToSqlParamValue`）全面回溯，竟发现了两条此前从未被披露、且依然完全可利用的新漏洞路径（分别经由 `edit(...)` 和 `delete(...)` 触发）。这表明*“已经修复的旧 CVE 依然是极高价值的种子情报”*，人工启发式修补极易留下同源变体漏网之鱼。
+
+** 4.2 案例二（PublicCMS）：即便初始 Sink 猜错了，也能作为“跳板”逆向找到真零日！
+
+在 PublicCMS 实验中，RAG 关联到依赖 `org.apache.poi:poi-ooxml` 的 `CVE-2025-31672`，PoC Agent 最初推测的候选 Sink 为 `DocumentBuilderFactory.newInstance` 等函数。虽然它们与该类漏洞语义相关，但并非直接触发点，因此 CodeQL 的常规前向扫描全部失败。关键转折发生在 $Re^3$ 的第二步 *Recursion*：Argus 沿着 `newInstance` 逆向展开上游调用树，自动将其上游节点 `DocToHtmlUtils.excelToHtml` 提炼为新的代理 Sink，随后前向扫描立刻贯通了完整污点链，精准捕获了真实漏洞。这一案例完美印证了 *$Re^3$ 具备从不完美 LLM 猜测中“自我纠偏”的强大鲁棒性*。
+
+* 五、局限性与未来方向
+
+论文指出，Argus 目前专注于纯静态污点分析，尚未集成模糊测试（Fuzzing）等动态验证手段；未来将静态全链分析与动态 Fuzzing 结合，以及在漏洞检测环境中利用“Sink 发现准确率”与“数据流完整性”作为奖励信号对多 Agent 框架进行强化学习微调，都是极具潜力的演进方向。
+
+* 六、论文信息与引用
+
+- *标题*：Argus: Reorchestrating Static Analysis via a Multi-Agent Ensemble for Full-Chain Security Vulnerability Detection
+- *作者*：Zi Liang*, Qipeng Xie*, Jun He†, Bohuan Xue, Weizheng Wang, Yuandao Cai, Fei Luo, Boxian Zhang, Haibo Hu†, Kaishun Wu
+- *状态*：ArXiv Preprint 2026
+- *论文*：[[https://arxiv.org/abs/2604.06633][ArXiv 2604.06633]]
+
+#+begin_src bibtex
+@article{liang2026argus,
+  title   = {Argus: Reorchestrating Static Analysis via a Multi-Agent Ensemble for Full-Chain Security Vulnerability Detection},
+  author  = {Liang, Zi and Xie, Qipeng and He, Jun and Xue, Bohuan and Wang, Weizheng and Cai, Yuandao and Luo, Fei and Zhang, Boxian and Hu, Haibo and Wu, Kaishun},
+  journal = {arXiv preprint arXiv:2604.06633},
+  year    = {2026}
+}
+#+end_src
+
+-----
+/注：本文由 AI 辅助生成与深度扩写（2026-12-03），内容严格基于原论文整理。/

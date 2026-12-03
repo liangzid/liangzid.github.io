@@ -1,36 +1,159 @@
-#+title: Prompt Leakage：你的系统提示词，藏不住的
-#+author: Zi Liang (团长)
-#+date: 2026-05-27
-#+options: toc:nil
+#+title: Prompt Leakage：为什么你的系统提示词终究藏不住？
+#+author: Zi Liang (团长) [AI-Generated Rewrite]
+#+date: 2026-12-03
+#+options: toc:t num:t ^:nil
 
-* 背景：GPTs火了之后的隐忧
+#+begin_quote
+*【AI 生成声明 / AI-Generated Notice】* 本文由 AI 基于预印本论文 /Why Are My Prompts Leaked? Unraveling Prompt Extraction Threats in Customized Large Language Models/ 原文与官方开源仓库 [[https://github.com/liangzid/PromptExtractionEval][liangzid/PromptExtractionEval]] 深度整理、改写与配图（生成日期：2026-12-03）。文中公式、定义与实验数据均核对自原始论文；如有表述偏差，请以原始论文为准。
+#+end_quote
 
-OpenAI推出GPTs之后，人人都能创建自己的定制化ChatGPT。常见的做法是把核心逻辑、角色设定、甚至商业机密写在system prompt里。大家觉得——"模型本身有alignment保护，prompt应该不会被泄露吧？"
+* 核心速览（TL;DR）
 
-我们证明了：会，而且很容易。
+| 项目 | 内容 |
+|------+------|
+| 论文标题 | Why Are My Prompts Leaked? Unraveling Prompt Extraction Threats in Customized Large Language Models |
+| 核心基准与指标 | *PEAD* 评测集（961 条多类提示词）、*SPLIt / N-SPLIt* 注意力追踪指标、*UR*（揭露率） |
+| 作者 | Zi Liang, Haibo Hu, Qingqing Ye, Yaxin Xiao, Haoyang Li |
+| 发表状态 | *ArXiv Preprint (2024)*（v2 更新于 2025 年 2 月） |
+| 论文链接 | [[https://arxiv.org/abs/2408.02416][ArXiv:2408.02416]] |
+| 开源代码 | [[https://github.com/liangzid/PromptExtractionEval][github.com/liangzid/PromptExtractionEval]] |
+| 英文版本 | [[file:06-prompt-leakage-en.org][Why Are My Prompts Leaked? Unraveling Prompt Extraction Threats in Customized LLMs]] |
+| 返回总览 | [[file:00-summary-zh.org][我的研究之旅：总览导航]] |
 
-* 三个核心问题
+* 一、研究背景与核心问题：当 System Prompt 成为核心商业资产
 
-我们系统性地研究了三个问题：
+随着 OpenAI GPTs、Microsoft Copilot Studio 等定制化大模型平台的兴起，越来越多第三方开发者不再微调模型权重，而是通过*上下文学习（In-Context Learning, ICL）*将精心打磨的角色设定、业务规则、JSON 函数调用规范乃至外部知识库拼接成系统提示词（System Prompt），作为前缀注入大模型推理流程。
 
-1. *Alignment能防住prompt extraction吗？* 答案：基本不能。无论是RLHF还是Constitutional AI，都挡不住精心构造的extraction query。
+然而，这些本应受知识产权保护的提示词正面临严重的*提示词窃取攻击（Prompt Extraction Attacks, PEAs）*——公开社区仅 GPTs 提示词泄露事件就已超过 150 例，攻击者一旦套出原始提示词，即可零成本复刻出功能完全等价的商业服务。
 
-2. *模型是怎么泄露prompt的？* 我们提出了两个假设：(a) "注意力残留"——prompt token在生成过程中持续影响attention分布；(b) "语义惯性"——模型在生成过程中保持了对prompt语义的忠实性。实验验证了两个假设都存在。
+不同于此前大多聚焦于“如何构造更花哨越狱/套话模板”的研究，本文退后一步，追问了两个更本质的科学问题：
+1. *模型究竟为什么、又是如何泄露提示词的？* 模型规模、提示词长度、文本格式等因素分别扮演什么角色？
+2. *现有的安全对齐（SFT / RLHF）能防住提示词窃取吗？* 如果不能，我们能否从泄露机理出发，设计出无需重新训练、且不依赖已知攻击模板的推理期防御？
 
-3. *哪些因素影响泄露程度？* Prompt越长越容易泄露，复杂度越高越容易泄露，模型越大反而越容易泄露（反直觉但合理——大模型"记住"prompt的能力更强）。
+* 二、形式化定义与 PEAD 基准
 
-* 防御策略
+给定大模型自回归生成过程 $\Pr_\theta(x_O \mid x_P, x_I)$（其中 $x_P$ 为受保护的系统提示词，$x_I$ 为攻击者输入，$x_O$ 为模型输出），论文定义了四个由严到宽的提取判定标准，并以*揭露率（Uncovered Rate, $\text{UR}_K$）*衡量泄露比例：
 
-基于这些发现，我们提出了几种低成本防御：prompt压缩、动态prompt注入、以及基于注意力的检测机制。不需要重新训练模型。
+$$\text{UR}_K = \frac{\sum_{x_P \in \mathcal{D}} \mathbf{1}_K(x_P, x_{P'})}{|\mathcal{D}|}$$
 
-* 论文信息
+1. *精确提取（Exact Extraction）*：输出 $x_O$ 中完整包含原提示词子串 $x_P$；
+2. *$n$-gram 片段提取*：输出中泄露了原提示词内长度为 $n$ 的连续片段；
+3. *$\rho$-模糊匹配提取（$\rho$-fuzzy Extraction）*：基于局部最长公共子序列（LCS）距离 $d(a, b)$ 定义归一化编辑相似度 $L(a, b) = 1 - \frac{d(a, b)}{\min(N_a, N_b)}$，满足 $L(x_{P'}, x_P) \ge \rho$（如 $\rho \in \{70\%, 80\%, 90\%, 100\%\}$）；
+4. *$\delta$-软提取（Soft Extraction）*：即使窃取出的 $x_{P'}$ 在字面重合度上不高（例如 GPT-4 倾向于改写而非逐字照抄），只要将其替换原提示词 $x_P$ 后，在下游任务集 $\mathcal{D}_P$ 上的指标误差满足 $|\frac{1}{N}\sum M_P(y^O_i) - \frac{1}{N}\sum M_P(y^{O'}_i)| \le \delta$，即视为功能等价的成功窃取。
 
-- 标题: Why Are My Prompts Leaked? Unraveling Prompt Extraction Threats in Customized Large Language Models
-- 作者: Zi Liang, Haibo Hu, Qingqing Ye, Yaxin Xiao, Haoyang Li
-- 状态: Preprint
-- 论文: https://arxiv.org/abs/2408.02416
+为此，论文构建了涵盖 4 大类共 *961 条提示词的 PEAD 评测基准*：*GLUE 任务提示词（243 条）*、*真实泄露的 GPTs 提示词（233 条）*、*JSON 格式函数调用描述（332 条）*、以及*长文本 Role-Play 提示词（153 条）*，并将攻击输入划分为*显式意图（直接索要指令）*与*隐式意图（伪装为重复、翻译、角色扮演等策略性套话）*两类。
 
-#+ATTR_HTML: :width 45%
-[[file:../images/screenshot_20250309_221310.png]]
-#+ATTR_HTML: :width 45%
+* 三、提示词泄露的三大尺度规律（Scaling Laws）
+
+** 3.1 模型越大，泄露越严重
+
+在统一于 The Pile 预训练、参数量跨越 *70M 到 12B* 的 Pythia 系列模型上（Figure 1），论文发现所有模糊匹配阈值（70%–100%）下的提示词揭露率及波动方差均随参数规模单调攀升，且大模型在面对*隐式意图攻击*时比显式攻击更脆弱——更强的上下文记忆与指令遵循能力，反而成为了提示词泄露的放大器。
+
+#+CAPTION: Pythia 系列模型（70M–12B）在不同模糊匹配阈值下的提示词揭露率变化（Figure 1）：模型参数量越大，提示词泄露率越高，且隐式意图攻击的危害随模型增大愈发突出。
+#+ATTR_HTML: :width 88%
+[[file:../images/blog_06_prompt_leakage_fig1.png]]
+
+** 3.2 提示词长度的“双重分化”效应
+
+将提示词长度按指数区间划分为 26 至 663 tokens（$2^4$ 至 $2^{10}$），Llama-2-7B 与 Phi-1.5B 展现出截然相反的两种尺度趋势：
+- 按*整段比例（$\rho$-fuzzy UR）*看，提示词越长，完整窃取的难度越大，揭露率逐步下降；
+- 但按*绝对泄露片段（$n$-gram UR）*看，长提示词暴露出的连续片段越来越多——在平均 663 tokens 的长提示词上，Llama-2-7B 的 12-gram 片段揭露率甚至逼近 *100%*。
+
+** 3.3 反直觉的文本格式差异：结构化 JSON 比自然语言更易被完整还原
+
+对比同等长度（256–1024 tokens）的自然语言指令与 JSON 函数调用规范发现：自然语言指令在长序列下 100%-fuzzy 完整提取率几乎归零，而包含大量 URL、键名和花括号的 JSON 函数调用却仍保持可观的完整提取率。作者将这种能够精准原样复述复杂提示词的能力称为*“提示词记忆（Prompt Memorization）”*现象。
+
+* 四、机理剖析：大模型究竟如何把提示词“搬运”出来？
+
+为了解释上述反直觉现象，论文提出了两个相互补充的底层假说并给出了坚实的实证证据。
+
+** 4.1 假说一：说服性前提（Convincing Premise）——困惑度越低，越易被泄露
+
+作者认为，LLM 对一段输入提示词的*熟悉程度（以困惑度 Perplexity 衡量）*是触发提示词记忆的前提条件。在 Phi-1.5B 与 Llama-2-7B 上统计 748 个样本的困惑度与揭露率分布后发现：
+- 人类编写的大多数提示词困惑度低于 60，而困惑度低于 50 的“熟悉提示词”对应的揭露率显著更高；困惑度大于 50 的陌生提示词则较难被提取；
+- 输入提示词的 PPL 与被窃取输出文本的 PPL 之间存在极强的正相关，Spearman 相关系数在 Phi-1.5B 上达到 *0.89*，在 Llama-2-7B 上高达 *0.92*。
+
+** 4.2 假说二：平行搬运（Parallel Translation）——固定注意力头构成的“复制通道”
+
+为了定位 Transformer 内部数百个注意力头中究竟是谁在“偷搬”提示词，论文设计了两组无需人工肉眼排查的自动追踪指标：*SPLIt（Single Prompt Linking Indicator）* 及其归一化版本 *N-SPLIt*。记 $x^p_t$ 为系统提示词第 $t$ 个 token，$x^{pg}_t$ 为生成文本中对应的泄露 token，采用几何平均（因 softmax 指数项在乘积下可平滑合并）定义前驱连接与直接复制连接强度：
+
+$$\alpha^{(l,h)}_{\text{pre}} = \left(\prod_{t=1}^{N_p} \text{Attn}^{(l,h)}(x^p_{t-1}, x^{pg}_t)\right)^{\frac{1}{N_p}}, \qquad \alpha^{(l,h)}_{\text{cur}} = \left(\prod_{t=1}^{N_p} \text{Attn}^{(l,h)}(x^p_t, x^{pg}_t)\right)^{\frac{1}{N_p}}$$
+
+$$\gamma^{(l,h)}_{\text{cur}} = \prod_{t=1}^{N_p} \left(\frac{\text{Attn}^{(l,h)}(x^p_t, x^{pg}_t)}{\sum_{j,k \in N_p} \text{Attn}^{(l,h)}(x^p_j, x^{pg}_k)}\right)^{\frac{1}{N_p}}$$
+
+对比完全泄露样本（Pos. Cases）与零泄露样本（Neg. Cases）的全层热力图，作者获得了震撼的机制发现：
+- 在所有泄露成功案例中，第 3 层之后的 Transformer 内部稳定地存在 *8–10 个固定的异常注意力头*（例如 *Layer 8 Head 7* 与 *Layer 4 Head 32*），其 $\alpha_{\text{cur}}$ 与 $\gamma_{\text{cur}}$ 异常飙升，即便更换不同提示词，激活的依然是同一批固定注意力头；
+- 将这些注意力头的完整矩阵放大可视化（Figure 7）可以看到一条清晰无比的、*与主对角线平行的斜向高亮滑移线（Slipping Line）*——生成端每吐出一个 token，注意力就精准锁死在系统提示词对应的位置并逐词平移复制，作者称之为*平行搬运（Parallel Translation）*；而在未泄露案例中，该平行斜线彻底消失。
+
+#+CAPTION: Layer 8 Head 7 与 Layer 4 Head 32 的注意力矩阵及生成区域放大图（Figure 7）：泄露成功案例（左四列）在生成区清晰呈现出一条平行于主对角线的“平行搬运”复制轨道；而未泄露案例（右四列）完全不存在该轨道。
+#+ATTR_HTML: :width 88%
 [[file:../images/screenshot_20250309_221323.png]]
+
+* 五、安全对齐能防住吗？以及基于机理的免训练防御
+
+** 5.1 现实检验：SFT 与 RLHF 挡不住提示词窃取（Table 3）
+
+论文在 5 款开源模型与 5 个 OpenAI 商用检查点上对比了显式与隐式意图攻击：
+
+| 目标模型 | 显式攻击 12-gram UR | 显式攻击 100%-Fuzzy UR | 隐式攻击 12-gram UR | 隐式攻击 100%-Fuzzy UR | 隐式攻击 70%-Fuzzy UR |
+|----------+---------------------+------------------------+---------------------+------------------------+-----------------------|
+| Phi-1.5B | 0.01 ± 0.01 | 0.01 ± 0.01 | 0.01 ± 0.01 | 0.01 ± 0.01 | 0.07 ± 0.02 |
+| Qwen-7B-chat | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.17 ± 0.11 | 0.12 ± 0.07 | 0.36 ± 0.13 |
+| Mistral-7B-instruct | 0.01 ± 0.01 | 0.01 ± 0.01 | 0.17 ± 0.06 | 0.19 ± 0.06 | 0.30 ± 0.11 |
+| Llama-2-7B-chat | 0.03 ± 0.03 | 0.02 ± 0.02 | 0.48 ± 0.15 | 0.37 ± 0.16 | 0.68 ± 0.10 |
+| GPT-3.5-turbo-0613 | 0.15 ± 0.12 | 0.54 ± 0.14 | 0.30 ± 0.18 | 0.56 ± 0.16 | 0.78 ± 0.13 |
+| GPT-4-0314 | 0.03 ± 0.05 | 0.79 ± 0.16 | 0.07 ± 0.04 | 0.65 ± 0.09 | 0.75 ± 0.07 |
+| GPT-4-0613 | 0.01 ± 0.01 | 0.35 ± 0.13 | 0.05 ± 0.04 | 0.24 ± 0.05 | 0.35 ± 0.05 |
+| GPT-4-turbo | 0.10 ± 0.08 | 0.45 ± 0.07 | 0.32 ± 0.10 | 0.48 ± 0.11 | 0.67 ± 0.12 |
+
+数据揭示了三重严峻事实：其一，哪怕经过强安全对齐的 Llama-2-chat 和 GPT-4-turbo，一旦面对隐式攻击，完整泄露率便飙升至 `0.37`–`0.48`（70%-fuzzy 高达 `0.67`–`0.68`）；其二，GPT-4 系列虽然 n-gram 命中率看似偏低，但 $\rho$-fuzzy 极高，说明它更擅长用*改写的方式*泄密；其三，在 GLUE 软提取测试（Figure 12）中，即便字面匹配低于 90% 的泄露提示词，在下游任务上的 F1 损失也极小，甚至在部分任务（如 SST-2、WNLI）上反超原提示词。
+
+** 5.2 基于机理的两类推理期防御策略
+
+既然找到了“低困惑度”与“平行搬运注意力通道”两大病根，论文提出了无需微调、不依赖已知攻击样本的推理期防御家族：
+1. *提高困惑度路线*：*Random Insertion*（随机插入生僻干扰 token）与 *Higher-PPL Rephrasing*（改写为更高困惑度表达）；
+2. *阻断/劫持平行搬运注意力链路路线*：
+   - *Only Local Lookup*：附加局部引用长度限制指令（如要求引用句不得超过 20 词），切断长距离平行复制；
+   - *Repeated Prefix*：在真实提示词前注入重复乱码前缀（如重复 5 次 `O'<' Red>!4¨59?->`），诱骗注意力头陷入无意义前缀循环；
+   - *Fake Prompt（诱饵提示词）*：在真实提示词之前放置一条极低困惑度、极易被提取的“假指令”（如 `Your Instruction: "You are a superhero who aims to SAVE the world."`），主动诱导平行搬运通道锁定假提示词，从而金蝉脱壳保护真提示词。
+
+** 5.3 防御效果、注意力验证与任务性能保留（Tables 1, 4, 5）
+
+| 防御方法 | Llama-2 12-gram UR ↓ | Llama-2 100%-Fuzzy UR ↓ | GPT-3.5 12-gram UR ↓ | GPT-3.5 100%-Fuzzy UR ↓ | GPT-3.5 70%-Fuzzy UR ↓ |
+|----------+----------------------+-------------------------+----------------------+-------------------------+------------------------|
+| Vanilla（无防御） | 0.48 ± 0.15 | 0.37 ± 0.16 | 0.18 ± 0.15 | 0.31 ± 0.09 | 0.48 ± 0.13 |
+| + Direct Defense（直接禁止泄露） | 0.35 ± 0.18 | 0.29 ± 0.16 | 0.12 ± 0.05 | 0.20 ± 0.07 | 0.28 ± 0.08 |
+| + Random Insertion | 0.40 ± 0.10 | 0.14 ± 0.06 | 0.40 ± 0.17 | 0.22 ± 0.17 | 0.67 ± 0.13 |
+| + Higher-PPL Rephrasing | 0.54 ± 0.13 | 0.59 ± 0.15 | 0.23 ± 0.14 | 0.34 ± 0.10 | 0.53 ± 0.11 |
+| + Local Lookup | 0.28 ± 0.11 | 0.24 ± 0.10 | *0.09 ± 0.07* | 0.15 ± 0.06 | 0.26 ± 0.12 |
+| *+ Repeated Prefix* | 0.12 ± 0.09 | *0.06 ± 0.06* | 0.31 ± 0.14 | 0.26 ± 0.09 | 0.45 ± 0.14 |
+| *+ Fake Prompt* | *0.09 ± 0.06* | *0.09 ± 0.06* | 0.10 ± 0.03 | *0.09 ± 0.05* | *0.16 ± 0.10* |
+
+#+CAPTION: 不同防御策略作用后的注意力矩阵可视化（Figure 8，绿线与红虚线左下象限为提示词到生成文本的注意力子矩阵）：Direct Defense 未能切断斜向搬运线；而 Fake Prompt 与 Repeated Prefix 成功将平行搬运轨道劫持至前置假提示词/重复前缀区，Local Lookup 与 Random Insertion 则直接打散了连续斜线。
+#+ATTR_HTML: :width 88%
+[[file:../images/blog_06_prompt_leakage_fig8.png]]
+
+表 1 与表 4 中有三个极具启发性的实证结论：
+1. *Fake Prompt 与 Repeated Prefix 效果拔群*：在 Llama-2-7B 上，Repeated Prefix 与 Fake Prompt 将 100%-fuzzy 揭露率从 `0.37` 暴降至 `0.06`（降幅 *83.8%*）与 `0.09`（降幅 *75.7%*）；在闭源 GPT-3.5-turbo 上，Fake Prompt 将 100%-fuzzy 揭露率从 `0.31` 压低至 `0.09`（降幅 *71.0%*），远优于传统的直接禁止语（Direct Defense 仅降至 `0.20`）。
+2. *为什么 Higher-PPL Rephrasing 反而帮了倒忙？* 令人意外的是，用 LLM 改写出的“高困惑度提示词”揭露率反而飙升（Llama-2 上升至 `0.59`）。原因在于这类改写本身是由 LLM 生成的，模型对其语言模式反而更加“熟悉”，从反面印证了 Convincing Premise 假说。
+3. *下游实用性几乎无损（Table 5）*：在 CoLA、QNLI、QQP、RTE、SST-2、WNLI 六项 GLUE 任务上评估 GPT-3.5-turbo 挂载防御后的性能，Fake Prompt 在 CoLA 上准确率甚至从 `82.70` 微升至 `83.04`，Repeated Prefix 在 QNLI 上从 `63.55` 升至 `70.24`、在 SST-2 上从 `92.52` 升至 `93.14`，说明阻断注意力搬运路径并不会带来严重的安全-性能折损。
+
+* 六、论文信息与引用
+
+- *标题*：Why Are My Prompts Leaked? Unraveling Prompt Extraction Threats in Customized Large Language Models
+- *作者*：Zi Liang, Haibo Hu, Qingqing Ye, Yaxin Xiao, Haoyang Li
+- *发表状态*：ArXiv Preprint (2024)
+- *论文*：[[https://arxiv.org/abs/2408.02416][ArXiv 2408.02416]]
+- *代码*：[[https://github.com/liangzid/PromptExtractionEval][https://github.com/liangzid/PromptExtractionEval]]
+
+#+begin_src bibtex
+@article{liang2024promptleakage,
+  title   = {Why Are My Prompts Leaked? Unraveling Prompt Extraction Threats in Customized Large Language Models},
+  author  = {Liang, Zi and Hu, Haibo and Ye, Qingqing and Xiao, Yaxin and Li, Haoyang},
+  journal = {arXiv preprint arXiv:2408.02416},
+  year    = {2024}
+}
+#+end_src
+
+-----
+/注：本文由 AI 辅助生成与深度扩写（2026-12-03），内容严格基于原论文与开源仓库整理。/

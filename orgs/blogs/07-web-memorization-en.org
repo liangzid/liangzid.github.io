@@ -1,29 +1,105 @@
-#+title: Web Memorization: What Did the LLM Absorb from the Internet?
-#+author: Zi Liang
-#+date: 2026-05-27
-#+options: toc:nil
+#+title: Web Memorization (ASMIA): Decoding LLM Web Memory via Semantic Perturbations and Multi-Layer Attention
+#+author: Zi Liang [AI-Generated Rewrite]
+#+date: 2026-12-03
+#+options: toc:t num:t ^:nil
 
-* Background: The Memorization Problem
+#+begin_quote
+*[AI-Generated Disclosure]* This article was written and expanded by AI based on the published abstract, metadata, and project summary of the WWW 2026 paper /Decoding Web Memorization: A Semantic Membership Inference Attack on LLMs/ (generated on 2026-12-03). Because the full ACM Digital Library PDF is currently behind a publisher paywall, no unverified benchmark numbers are estimated or fabricated here; for full quantitative tables, please refer to the [[https://dl.acm.org/doi/10.1145/3774904.3792151][official ACM publication]].
+#+end_quote
 
-LLMs "see" vast amounts of web content during training. Some of it gets memorized; some does not. Understanding what gets memorized matters—for privacy (did it memorize personal data?), copyright (did it memorize paywalled content?), and safety (did it memorize dangerous knowledge?).
+* TL;DR
 
-With Zhiyao Wu, we proposed a new membership inference method.
+| Field | Details |
+|-------+---------|
+| Paper Title | Decoding Web Memorization: A Semantic Membership Inference Attack on LLMs |
+| Method Name | *ASMIA* (Adversarial Semantic Membership Inference Attack) |
+| Authors | Zhiyao Wu*, Zi Liang*, Haibo Hu (The Hong Kong Polytechnic University) |
+| Venue | *WWW 2026* (The Web Conference 2026), pp. 3624–3632 |
+| Paper Link | [[https://dl.acm.org/doi/10.1145/3774904.3792151][ACM DL (DOI: 10.1145/3774904.3792151)]] (corrected from an erroneous arXiv link in the previous draft) |
+| Chinese Version | [[file:07-web-memorization-zh.org][中文版：Web Memorization (ASMIA) 深度导读]] |
+| Research Map | [[file:00-summary-en.org][My Research Journey: Overview]] |
 
-* From Text-Level to Semantic-Level
+* 1. Background & Motivation: Why Surface-Form MIAs Fail on Web Corpora
 
-Traditional membership inference asks: "Was this specific text in the training set?" We upgraded it to the semantic level—asking: "Has the model memorized this semantic concept?"
+As Large Language Models (LLMs) become integral to Web-scale search, dialogue, and recommendation systems, their dependence on massive crawled Web corpora introduces acute privacy and copyright risks: *which sensitive facts, personal records, or proprietary articles have been memorized inside the model's weights?*
 
-For example, instead of asking "Has the model seen this specific news article?", we ask "Has the model memorized the semantic fact that Company X suffered a data breach?"
+Traditionally, researchers audit training-data memorization through *Membership Inference Attacks (MIAs)*—determining whether a candidate text $x$ appeared in the target model's training set $\mathcal{D}_{train}$. However, existing MIA techniques (based on raw loss, perplexity, Min-K% token probabilities, or shallow lexical perturbations) share a major blind spot:
 
-* Why Semantic-Level Is Better
+- *Heavy Reliance on Surface Form*: Standard MIAs largely test for *verbatim lexical memorization*.
+- *Widespread False Negatives under Paraphrasing*: When a query sample preserves the original semantics while altering surface wording, punctuation, or syntax, token-level likelihood cues collapse. Traditional MIAs falsely classify such samples as non-members, systematically underestimating privacy leakage across large-scale Web corpora.
 
-Text-level signals are easy to evade—change a few words, rephrase, and the membership signal disappears. But semantic-level memorization is deeper. If the model "knows" something, it cannot hide it—no matter how you rephrase.
+This paper addresses that gap by asking: *how can we audit whether an LLM memorized the underlying semantics of Web content—even when the surface form has been altered?*
 
-This work appeared at WWW 2026. Applications include privacy auditing, copyright detection, and training data provenance.
+* 2. Methodology: The Three-Stage ASMIA Framework
 
-* Paper Info
+To overcome surface-form fragility, the paper proposes *ASMIA (Adversarial Semantic Membership Inference Attack)*. The core intuition is that genuine memorization leaves deeper representational signatures inside the Transformer that persist across semantically equivalent paraphrases—signatures that scalar surface loss alone cannot capture.
 
-- Title: Decoding Web Memorization: A Semantic Membership Inference Attack on LLMs
-- Authors: Zhiyao Wu, Zi Liang, Haibo Hu
-- Status: WWW 2026
-- Paper: https://www.arxiv.org/abs/2510.03271
+#+CAPTION: Architectural schematic of ASMIA (Note: AI-rendered conceptual diagram created from the published WWW 2026 abstract to illustrate the pipeline, not an original paper screenshot).
+#+ATTR_HTML: :width 88%
+[[file:../images/blog_07_web_memorization_arch.jpg]]
+
+ASMIA operates across three coordinated stages:
+
+** 2.1 Stage 1: Semantically Diverse Adversarial Sample Generation
+
+Rather than querying the target LLM with a single static string $x$, ASMIA generates a diverse set of *semantically preserved yet structurally/lexically altered adversarial variants* $\{x_1, x_2, \dots, x_k\}$. These semantic perturbations probe whether the model exhibits consistent memory responses across the semantic neighborhood of $x$, neutralizing reliance on exact $n$-gram overlap.
+
+** 2.2 Stage 2: Multi-Layer Attention Feature Extraction
+
+Instead of treating the target LLM purely as an opaque perplexity oracle, ASMIA probes the internal forward pass across the original query and its semantic adversarial variants, extracting:
+- *Multi-Layer Attention Features*: Capturing how attention patterns across multiple Transformer depths respond differently to memorized Web concepts versus genuinely unseen concepts;
+- *Token Log-Probabilities*: Preserving probabilistic confidence trajectories across the semantic neighborhood.
+
+** 2.3 Stage 3: Contrastive Membership Classifier
+
+Finally, ASMIA trains a *contrastive classifier* that fuses:
+1. *Semantic similarity metrics* comparing the original input and its perturbed variants;
+2. *Logarithmic probability features* across the query family;
+3. *Extracted multi-layer attention representations*.
+
+By contrasting how members versus non-members behave across semantic perturbations in both attention space and likelihood space, the classifier reliably separates true training-set members from non-members—sharply reducing false negatives on structurally altered texts.
+
+* 3. Comparison: Surface-Form MIA vs. Semantic ASMIA
+
+| Dimension | Conventional Surface-Form MIA | ASMIA (WWW 2026) |
+|-----------+-------------------------------+------------------|
+| Auditing Granularity | Verbatim surface string | Underlying semantic memorization |
+| Query Probing | Single raw text or local token edits | Semantically diverse adversarial variants |
+| Extracted Signals | Scalar output loss / perplexity | Multi-layer attention features + semantic similarity + log-probs |
+| Robustness to Paraphrasing | Low (prone to false negatives) | High (explicitly built for structurally altered samples) |
+| Primary Use Cases | Verbatim copy detection | Web privacy auditing, copyright compliance, leakage provenance |
+
+* 4. Evaluation & Research Significance
+
+In experiments on LLMs trained over *Wikipedia*—a canonical large-scale Web corpus—ASMIA is benchmarked against existing MIA baselines. As documented in the published WWW 2026 abstract, ASMIA *significantly outperforms existing methods*, demonstrating that combining semantic adversarial perturbations with internal multi-layer attention patterns unlocks far more reliable detection of Web training-data leakage.
+
+#+begin_quote
+*Transparency Note*: Because the full WWW 2026 camera-ready PDF on ACM Digital Library is paywalled, specific per-model AUROC or TPR@FPR table entries are intentionally omitted rather than approximated. Readers seeking exact benchmark figures should consult the official proceedings paper (DOI: `10.1145/3774904.3792151`).
+#+end_quote
+
+* 5. Broader Implications
+
+1. *Closing the "Paraphrase Loophole" in Privacy Auditing*: Surface-only privacy audits can create a false sense of compliance whenever sensitive records are rephrased. ASMIA shifts privacy evaluation toward semantic-level memorization.
+2. *Connecting to the Broader Research Agenda*: Alongside [[file:01-dps-en.org][DPS (LLM decision boundaries)]] and [[file:12-arxivroll-en.org][ArxivRollBench (evaluation contamination)]], ASMIA attacks another facet of the same central question: *how can we rigorously distinguish genuine generalization from memorization in modern LLMs?*
+
+* 6. Paper Info & BibTeX
+
+- *Title*: Decoding Web Memorization: A Semantic Membership Inference Attack on LLMs
+- *Authors*: Zhiyao Wu*, Zi Liang*, Haibo Hu
+- *Venue*: Proceedings of the ACM Web Conference 2026 (WWW '26), pp. 3624–3632
+- *DOI*: [[https://dl.acm.org/doi/10.1145/3774904.3792151][https://doi.org/10.1145/3774904.3792151]]
+- *Funding*: MOST China (2025YFE0200100), Hong Kong RGC (15210023, 15207725), ITF (ITS-140-23FP)
+
+#+begin_src bibtex
+@inproceedings{wu2026decoding,
+  title     = {Decoding Web Memorization: A Semantic Membership Inference Attack on LLMs},
+  author    = {Wu, Zhiyao and Liang, Zi and Hu, Haibo},
+  booktitle = {Proceedings of the ACM Web Conference 2026 (WWW '26)},
+  pages     = {3624--3632},
+  year      = {2026},
+  doi       = {10.1145/3774904.3792151}
+}
+#+end_src
+
+-----
+/Note: This walkthrough was generated and expanded by AI (2026-12-03); the pipeline schematic is an AI-rendered illustration derived from the published WWW 2026 abstract./
