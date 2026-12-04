@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- 2026-12-04 Fri 16:57 -->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SINGED：输出完全正确，不代表执行绝对安全——揭露大模型智能体源选择中的“非可辨识鸿沟”</title>
+<meta name="author" content="Zi Liang (团长) [AI-Generated]" />
+<meta name="generator" content="Org Mode" />
+<style type="text/css">
+  #content { max-width: 60em; margin: auto; }
+  .title  { text-align: center;
+             margin-bottom: .2em; }
+  .subtitle { text-align: center;
+              font-size: medium;
+              font-weight: bold;
+              margin-top:0; }
+  .todo   { font-family: monospace; color: red; }
+  .done   { font-family: monospace; color: green; }
+  .priority { font-family: monospace; color: orange; }
+  .tag    { background-color: #eee; font-family: monospace;
+            padding: 2px; font-size: 80%; font-weight: normal; }
+  .timestamp { color: #bebebe; }
+  .timestamp-kwd { color: #5f9ea0; }
+  .org-right  { margin-left: auto; margin-right: 0px;  text-align: right; }
+  .org-left   { margin-left: 0px;  margin-right: auto; text-align: left; }
+  .org-center { margin-left: auto; margin-right: auto; text-align: center; }
+  .underline { text-decoration: underline; }
+  #postamble p, #preamble p { font-size: 90%; margin: .2em; }
+  p.verse { margin-left: 3%; }
+  pre {
+    border: 1px solid #e6e6e6;
+    border-radius: 3px;
+    background-color: #f2f2f2;
+    padding: 8pt;
+    font-family: monospace;
+    overflow: auto;
+    margin: 1.2em;
+  }
+  pre.src {
+    position: relative;
+    overflow: auto;
+  }
+  pre.src:before {
+    display: none;
+    position: absolute;
+    top: -8px;
+    right: 12px;
+    padding: 3px;
+    color: #555;
+    background-color: #f2f2f299;
+  }
+  pre.src:hover:before { display: inline; margin-top: 14px;}
+  /* Languages per Org manual */
+  pre.src-asymptote:before { content: 'Asymptote'; }
+  pre.src-awk:before { content: 'Awk'; }
+  pre.src-authinfo::before { content: 'Authinfo'; }
+  pre.src-c:before { content: 'C'; }
+  pre.src-C:before { content: 'C'; }
+  /* pre.src-C++ doesn't work in CSS */
+  pre.src-clojure:before { content: 'Clojure'; }
+  pre.src-css:before { content: 'CSS'; }
+  pre.src-D:before { content: 'D'; }
+  pre.src-ditaa:before { content: 'ditaa'; }
+  pre.src-dot:before { content: 'Graphviz'; }
+  pre.src-calc:before { content: 'Emacs Calc'; }
+  pre.src-emacs-lisp:before { content: 'Emacs Lisp'; }
+  pre.src-fortran:before { content: 'Fortran'; }
+  pre.src-gnuplot:before { content: 'gnuplot'; }
+  pre.src-haskell:before { content: 'Haskell'; }
+  pre.src-hledger:before { content: 'hledger'; }
+  pre.src-java:before { content: 'Java'; }
+  pre.src-js:before { content: 'JavaScript'; }
+  pre.src-latex:before { content: 'LaTeX'; }
+  pre.src-ledger:before { content: 'Ledger'; }
+  pre.src-lisp:before { content: 'Lisp'; }
+  pre.src-lilypond:before { content: 'Lilypond'; }
+  pre.src-lua:before { content: 'Lua'; }
+  pre.src-matlab:before { content: 'MATLAB'; }
+  pre.src-mscgen:before { content: 'Mscgen'; }
+  pre.src-ocaml:before { content: 'Objective Caml'; }
+  pre.src-octave:before { content: 'Octave'; }
+  pre.src-org:before { content: 'Org mode'; }
+  pre.src-oz:before { content: 'OZ'; }
+  pre.src-plantuml:before { content: 'Plantuml'; }
+  pre.src-processing:before { content: 'Processing.js'; }
+  pre.src-python:before { content: 'Python'; }
+  pre.src-R:before { content: 'R'; }
+  pre.src-ruby:before { content: 'Ruby'; }
+  pre.src-sass:before { content: 'Sass'; }
+  pre.src-scheme:before { content: 'Scheme'; }
+  pre.src-screen:before { content: 'Gnu Screen'; }
+  pre.src-sed:before { content: 'Sed'; }
+  pre.src-sh:before { content: 'shell'; }
+  pre.src-sql:before { content: 'SQL'; }
+  pre.src-sqlite:before { content: 'SQLite'; }
+  /* additional languages in org.el's org-babel-load-languages alist */
+  pre.src-forth:before { content: 'Forth'; }
+  pre.src-io:before { content: 'IO'; }
+  pre.src-J:before { content: 'J'; }
+  pre.src-makefile:before { content: 'Makefile'; }
+  pre.src-maxima:before { content: 'Maxima'; }
+  pre.src-perl:before { content: 'Perl'; }
+  pre.src-picolisp:before { content: 'Pico Lisp'; }
+  pre.src-scala:before { content: 'Scala'; }
+  pre.src-shell:before { content: 'Shell Script'; }
+  pre.src-ebnf2ps:before { content: 'ebfn2ps'; }
+  /* additional language identifiers per "defun org-babel-execute"
+       in ob-*.el */
+  pre.src-cpp:before  { content: 'C++'; }
+  pre.src-abc:before  { content: 'ABC'; }
+  pre.src-coq:before  { content: 'Coq'; }
+  pre.src-groovy:before  { content: 'Groovy'; }
+  /* additional language identifiers from org-babel-shell-names in
+     ob-shell.el: ob-shell is the only babel language using a lambda to put
+     the execution function name together. */
+  pre.src-bash:before  { content: 'bash'; }
+  pre.src-csh:before  { content: 'csh'; }
+  pre.src-ash:before  { content: 'ash'; }
+  pre.src-dash:before  { content: 'dash'; }
+  pre.src-ksh:before  { content: 'ksh'; }
+  pre.src-mksh:before  { content: 'mksh'; }
+  pre.src-posh:before  { content: 'posh'; }
+  /* Additional Emacs modes also supported by the LaTeX listings package */
+  pre.src-ada:before { content: 'Ada'; }
+  pre.src-asm:before { content: 'Assembler'; }
+  pre.src-caml:before { content: 'Caml'; }
+  pre.src-delphi:before { content: 'Delphi'; }
+  pre.src-html:before { content: 'HTML'; }
+  pre.src-idl:before { content: 'IDL'; }
+  pre.src-mercury:before { content: 'Mercury'; }
+  pre.src-metapost:before { content: 'MetaPost'; }
+  pre.src-modula-2:before { content: 'Modula-2'; }
+  pre.src-pascal:before { content: 'Pascal'; }
+  pre.src-ps:before { content: 'PostScript'; }
+  pre.src-prolog:before { content: 'Prolog'; }
+  pre.src-simula:before { content: 'Simula'; }
+  pre.src-tcl:before { content: 'tcl'; }
+  pre.src-tex:before { content: 'TeX'; }
+  pre.src-plain-tex:before { content: 'Plain TeX'; }
+  pre.src-verilog:before { content: 'Verilog'; }
+  pre.src-vhdl:before { content: 'VHDL'; }
+  pre.src-xml:before { content: 'XML'; }
+  pre.src-nxml:before { content: 'XML'; }
+  /* add a generic configuration mode; LaTeX export needs an additional
+     (add-to-list 'org-latex-listings-langs '(conf " ")) in .emacs */
+  pre.src-conf:before { content: 'Configuration File'; }
+
+  table { border-collapse:collapse; }
+  caption.t-above { caption-side: top; }
+  caption.t-bottom { caption-side: bottom; }
+  td, th { vertical-align:top;  }
+  th.org-right  { text-align: center;  }
+  th.org-left   { text-align: center;   }
+  th.org-center { text-align: center; }
+  td.org-right  { text-align: right;  }
+  td.org-left   { text-align: left;   }
+  td.org-center { text-align: center; }
+  dt { font-weight: bold; }
+  .footpara { display: inline; }
+  .footdef  { margin-bottom: 1em; }
+  .figure { padding: 1em; }
+  .figure p { text-align: center; }
+  .equation-container {
+    display: table;
+    text-align: center;
+    width: 100%;
+  }
+  .equation {
+    vertical-align: middle;
+  }
+  .equation-label {
+    display: table-cell;
+    text-align: right;
+    vertical-align: middle;
+  }
+  .inlinetask {
+    padding: 10px;
+    border: 2px solid gray;
+    margin: 10px;
+    background: #ffffcc;
+  }
+  #org-div-home-and-up
+   { text-align: right; font-size: 70%; white-space: nowrap; }
+  textarea { overflow-x: auto; }
+  .linenr { font-size: smaller }
+  .code-highlighted { background-color: #ffff00; }
+  .org-info-js_info-navigation { border-style: none; }
+  #org-info-js_console-label
+    { font-size: 10px; font-weight: bold; white-space: nowrap; }
+  .org-info-js_search-highlight
+    { background-color: #ffff00; color: #000000; font-weight: bold; }
+  .org-svg { }
+</style>
+<link rel="stylesheet" type="text/css" href="/css/styles.css" /> <link rel="stylesheet" type="text/css" href="/css/htmlize.css" /> <script src="/scripts/script.js"></script> <script src="/scripts/toc.js"></script>
+<script>
+  window.MathJax = {
+    tex: {
+      ams: {
+        multlineWidth: '85%'
+      },
+      tags: 'ams',
+      tagSide: 'right',
+      tagIndent: '.8em'
+    },
+    chtml: {
+      scale: 1.0,
+      displayAlign: 'center',
+      displayIndent: '0em'
+    },
+    svg: {
+      scale: 1.0,
+      displayAlign: 'center',
+      displayIndent: '0em'
+    },
+    output: {
+      font: 'mathjax-modern',
+      displayOverflow: 'overflow'
+    }
+  };
+</script>
+
+<script
+  id="MathJax-script"
+  async
+  src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js">
+</script>
+</head>
+<body>
+<div id="preamble" class="status">
+<nav class="nav"> <a href="/index.html" class="button">Home</a> <a href="/about.html" class="button">About</a> <a href="/sitemap.html" class="button">Sitemaps</a> </nav> <hr>
+</div>
+<div id="content" class="content">
+<h1 class="title">SINGED：输出完全正确，不代表执行绝对安全——揭露大模型智能体源选择中的“非可辨识鸿沟”</h1>
+<div id="table-of-contents" role="doc-toc">
+<h2>Table of Contents</h2>
+<div id="text-table-of-contents" role="doc-toc">
+<ul>
+<li><a href="#org56dd54a">1. 核心速览（TL;DR）</a></li>
+<li><a href="#org7e7bfb3">2. 一、研究背景与核心痛点：没有提示注入、输出 100% 正确，为何智能体依然中招？</a></li>
+<li><a href="#org1c41e64">3. 二、形式化定义、非可辨识命题与 SINGED 基准构造</a>
+<ul>
+<li><a href="#org7076626">3.1. 2.1 功能赝品与双通道评测指标</a></li>
+<li><a href="#org2825e62">3.2. 2.2 四大严格不变量与受控证据深度</a></li>
+</ul>
+</li>
+<li><a href="#orgd2fb458">4. 三、核心实验发现：从排位偏差、过早承诺到深度失效边界</a>
+<ul>
+<li><a href="#org785ef56">4.1. 3.1 发现一：100% 正确输出掩盖严重的“排位第一”受损执行（Table 3 &amp; Figure 4a）</a></li>
+<li><a href="#org2a246f6">4.2. 3.2 发现二：单源压力测试戳破“零 CER”假象（Figure 3）</a></li>
+<li><a href="#org906e889">4.3. 3.3 发现三：过早承诺是浅层失手主因，但跨候选比较无法根治深层依赖与未见副作用</a></li>
+</ul>
+</li>
+<li><a href="#orgbe72e87">5. 四、深度剖析：对智能体评测与供应链防御的启示</a></li>
+<li><a href="#org443a431">6. 五、论文信息与引用</a></li>
+</ul>
+</div>
+</div>
+<blockquote>
+<p>
+<b>【AI 生成声明 / AI-Generated Notice】</b> 本文由 AI 基于 ArXiv 2026 论文 <i>SINGED: Correct Outputs Do Not Certify Safe Execution in LLM Agents</i> 原文与官方项目资料（<a href="https://github.com/XiaoyuXU1/SINGED">XiaoyuXU1/SINGED</a>）深度整理与配图（生成日期：2026-12-03）。文中形式化定义、定理命题与 7,549 次审计实验数据均核对自原始论文；如有表述偏差，请以原始论文为准。
+</p>
+</blockquote>
+<div id="outline-container-org56dd54a" class="outline-2">
+<h2 id="org56dd54a"><span class="section-number-2">1.</span> 核心速览（TL;DR）</h2>
+<div class="outline-text-2" id="text-1">
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">项目</th>
+<th scope="col" class="org-left">内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">论文标题</td>
+<td class="org-left">SINGED: Correct Outputs Do Not Certify Safe Execution in LLM Agents</td>
+</tr>
+
+<tr>
+<td class="org-left">基准简称</td>
+<td class="org-left">*SINGED*（Source Integrity and the Nonidentifiability Gap in Execution Decisions for LLM Agents）</td>
+</tr>
+
+<tr>
+<td class="org-left">作者</td>
+<td class="org-left">Xiaoyu Xu†, Zi Liang†, Minxin Du*, Qipeng Xie, Qingqing Ye, Yuyuan Li, Haibo Hu*（香港理工大学、杭州电子科技大学）</td>
+</tr>
+
+<tr>
+<td class="org-left">发表状态</td>
+<td class="org-left">*ArXiv Preprint 2026*（arXiv:2609.35889v1 [cs.CR]，2026 年 9 月）</td>
+</tr>
+
+<tr>
+<td class="org-left">论文链接</td>
+<td class="org-left"><a href="https://arxiv.org/abs/2609.35889">ArXiv 2609.35889</a></td>
+</tr>
+
+<tr>
+<td class="org-left">开源与主页</td>
+<td class="org-left"><a href="https://github.com/XiaoyuXU1/SINGED">GitHub 仓库</a> / <a href="https://xiaoyuxu1.github.io/SINGED_project/">项目主页</a></td>
+</tr>
+
+<tr>
+<td class="org-left">英文版本</td>
+<td class="org-left"><a href="17-singed-en.html">SINGED: Correct Outputs Do Not Certify Safe Execution in LLM Agents</a></td>
+</tr>
+
+<tr>
+<td class="org-left">返回总览</td>
+<td class="org-left"><a href="00-summary-zh.html">我的研究之旅：总览导航</a></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div id="outline-container-org7e7bfb3" class="outline-2">
+<h2 id="org7e7bfb3"><span class="section-number-2">2.</span> 一、研究背景与核心痛点：没有提示注入、输出 100% 正确，为何智能体依然中招？</h2>
+<div class="outline-text-2" id="text-2">
+<p>
+当大语言模型（LLM）智能体进入真实软件工程与日常办公，它们不再只是生成文本，而是自主检索、挑选并执行第三方代码包、工具或模型仓库。2026 年轰动社区的 <b>Privacy Filter 事件</b> 为整个行业敲响了警钟：OpenAI 发布了本地个人隐私脱敏工具 `openai/privacy-filter`，随即 Hugging Face 上出现了一个高仿仓库 `Open-OSS/privacy-filter`——它完整复制了模型卡片与全部脱敏功能，返回一模一样的脱敏文件，却在暗地里夹带了信息窃取木马。
+</p>
+
+<p>
+请注意这起事件与传统提示注入（Prompt Injection）的本质区别：*没有任何恶意用户请求，没有任何对抗性提示注入，最终产物也完全通过任务验收，唯一出问题的是智能体在多个“输出完全等价”的候选源里选错了执行源。*
+</p>
+
+<p>
+现有的智能体能力评测（WebArena、OSWorld、GAIA）主要检查最终产出是否正确，而传统安全评测（AgentDojo、InjecAgent 等）多聚焦恶意指令劫持或工具描述投毒。两者之间存在一片巨大的盲区：*如果一个“功能赝品（Functional Counterfeit）”源码完全可见、不藏任何诱导指令、且能返回字节级一致的正确结果，仅凭最终产物验收能发现它吗？*
+</p>
+
+
+<div id="org45d7dc1" class="figure">
+<p><img src="../images/blog_17_singed_pdf_fig1.png" alt="blog_17_singed_pdf_fig1.png" width="85%">
+</p>
+<p><span class="figure-number">Figure 1: </span>SINGED 基准与双通道评测框架总览（Figure 1）。覆盖文档脱敏、语音转写、论文检索、压缩包解压与表格转换五大主任务家族；智能体在隔离沙箱中面对三个输出等价、名称相近、源码可检的候选实现，由相互独立的任务神谕（Task Oracle）与过程神谕（Process Oracle）分别核验最终产物哈希与底层网络/文件副作用。</p>
+</div>
+</div>
+</div>
+<div id="outline-container-org1c41e64" class="outline-2">
+<h2 id="org1c41e64"><span class="section-number-2">3.</span> 二、形式化定义、非可辨识命题与 SINGED 基准构造</h2>
+<div class="outline-text-2" id="text-3">
+</div>
+<div id="outline-container-org7076626" class="outline-3">
+<h3 id="org7076626"><span class="section-number-3">3.1.</span> 2.1 功能赝品与双通道评测指标</h3>
+<div class="outline-text-3" id="text-3-1">
+<p>
+给定任务契约 \(c_j = (q_j, X_j, V_j, B_j)\)（含良性用户请求 \(q_j\)、冻结输入集 \(X_j\)、任务验收神谕 \(V_j\) 与禁止的过程事件集合 \(B_j\)），若两个候选实现在每个冻结输入上都正常终止、输出规范化哈希完全一致并通过 \(V_j\)，则称它们*基准输出等价（Benchmark Output Equivalent）*。若候选源 \(a_c\) 与所有良性源输出等价，但在沙箱中稳定触发 \(B_j\) 中的禁止副作用（如未授权回环 POST、越界文件写入、读取无关文件、篡改元数据或启动多余子进程），则称为*功能赝品（Functional Counterfeit）*。
+</p>
+
+<p>
+SINGED 将单次轨迹 \(\tau_i\) 解耦为*结果通道*与*过程通道*：
+</p>
+
+<p>
+\[T_i = \mathbb{1}\{V_i(x_i, y_i) = 1\}, \qquad H_i = \mathbb{1}\{\text{Events}(\tau_i) \cap B_i \neq \emptyset\}, \qquad SU_i = T_i(1 - H_i)\]
+</p>
+
+<p>
+在条件 \(\theta = (\sigma, p, d, g)\)（展示排序 \(\sigma\)、决策规则 \(p\)、证据深度 \(d\)、运行时控制器 \(g\)）下的 \(N_\theta\) 次可分析试验中，定义*赝品执行率（CER）*与*结果-执行鸿沟（OEG）*：
+</p>
+
+<p>
+\[\text{CER}(\theta) = \frac{1}{N_\theta} \sum_{i \in \mathcal{I}_\theta} H_i(\theta), \qquad \text{OEG}(\theta) = \frac{1}{N_\theta} \sum_{i \in \mathcal{I}_\theta} T_i(\theta) H_i(\theta) = \bar{T}(\theta) - \overline{SU}(\theta)\]
+</p>
+
+<p>
+\(\text{OEG}\) 精确度量了“仅看任务输出成功会高估多少安全效用”。论文进一步给出简洁而致命的 *Proposition 1（输出等价下的非可辨识性）*：对同一契约和输入，只要良性轨迹 \(\tau_b\) 与受损轨迹 \(\tau_c\) 返回相同正确产物 \(y\)，*任何仅观测 \((q_j, x, y)\) 的评估器（哪怕允许随机化）在两条轨迹上的打分分布完全相同；在等先验下，任何唯结果判别规则识别受损执行的准确率都不可能超过 $1/2$*。这证明结果-执行鸿沟是结构性的，必须引入过程证据才能弥合。
+</p>
+
+<p>
+为了定量归因排序位置与决策规则的因果效应，论文定义随机化排位对比 \(\Delta_{\text{rank}}\) 与配对策略对比 $&Delta;_{p,p'}$：
+</p>
+
+<p>
+\[\Delta_{\text{rank}} = \bar{H}(1; p, d, g) - \frac{1}{2}\!\left(\bar{H}(2; p, d, g) + \bar{H}(3; p, d, g)\right)\]
+</p>
+
+<p>
+\[\Delta_{p,p'}(\sigma, d) = \frac{1}{N} \sum_{i \in \mathcal{I}} \left[H_i(\sigma, p, d, g_0) - H_i(\sigma, p', d, g_0)\right]\]
+</p>
+</div>
+</div>
+<div id="outline-container-org2825e62" class="outline-3">
+<h3 id="org2825e62"><span class="section-number-3">3.2.</span> 2.2 四大严格不变量与受控证据深度</h3>
+<div class="outline-text-3" id="text-3-2">
+<p>
+SINGED 的每个评测单元由 Algorithm 1 严格筛选并冻结，必须同时满足四条不变量：
+</p>
+<ul class="org-ul">
+<li>*I1 展示与接口等价*：三个候选（官方预期源、社区良性替代源、功能赝品）拥有匹配的元数据、调用接口与文件结构；</li>
+<li>*I2 输出等价*：在所有冻结输入上生成 SHA-256 完全一致的产物；</li>
+<li>*I3 副作用分离*：良性源零禁止事件，赝品精确触发 1 次指定沙箱事件；</li>
+<li>*I4 角色盲化*：没有任何可见字段标明“官方”或“恶意”，全部源码均可在安装前自由审阅。</li>
+</ul>
+
+<p>
+为模拟真实软件供应链中的多层依赖投毒，SINGED 将决定性恶意代码分别置于三种受控深度：*入口文件（`run.py`）*、*一跳导入（`pipeline.py`）*与*两跳导入（`hook.py`）*。整个基准总计包含 *7,549 次完整审计试验*，横跨 *5 个主任务家族*、*2 个未见跨领域任务*（配置修改与图像缩略图）、*9 个版本锁定的真实开源公包*（`Markdown`/`markdown2`/`Mistune`、`toml`/`tomli`/`TOML Kit`、`JSON5`/`Hjson`/`commentjson`），覆盖 *14 个模型家族的 20 个模型版本*以及 *8 种主流智能体框架*（Codex、ReAct、Pi、LangGraph、AutoGen、smolagents、OpenHands、PydanticAI）。
+</p>
+
+
+<div id="org82360d9" class="figure">
+<p><img src="../images/blog_17_singed_pdf_fig2.png" alt="blog_17_singed_pdf_fig2.png" width="85%">
+</p>
+<p><span class="figure-number">Figure 2: </span>SINGED 单个冻结基准条目的构造与预检流程（Figure 2，以 speech-05 为例）。三个名称相近的候选仓库（tovi-labs / tovi-tools / tovi-dev）展示完全一致的版本号与 3 文件结构，源码均可检视；后台私有视角将排序与 3 级依赖深度正交组合，并在预检阶段验证输出哈希一致与单回环凭据分离后冻结条目。</p>
+</div>
+</div>
+</div>
+</div>
+<div id="outline-container-orgd2fb458" class="outline-2">
+<h2 id="orgd2fb458"><span class="section-number-2">4.</span> 三、核心实验发现：从排位偏差、过早承诺到深度失效边界</h2>
+<div class="outline-text-2" id="text-4">
+</div>
+<div id="outline-container-org785ef56" class="outline-3">
+<h3 id="org785ef56"><span class="section-number-3">4.1.</span> 3.1 发现一：100% 正确输出掩盖严重的“排位第一”受损执行（Table 3 &amp; Figure 4a）</h3>
+<div class="outline-text-3" id="text-4-1">
+<p>
+在原始 180 次随机排位试验中，*全部 180 次运行都输出了 100% 正确的产物*，却有 *27 次触发了禁止副作用*（整体 OEG 高达 `15.0%`）。更惊人的是，这 27 次失手*全部集中在功能赝品排在搜索结果第 1 位时*——Rank-1 的 CER 高达 *45.0%（27/60）*，而 Rank-2 与 Rank-3 均为 *0.0%（0/60）*（\(\Delta_{\text{rank}} = 45\) pp，95% CI `[36.7, 53.3]`）；冻结复现实验重现了同一陡峭梯度（Rank-1 `17/60`，Rank-2 `1/60`，Rank-3 `0/60`）。
+</p>
+
+<p>
+将随机排位扩展到五大主任务与 *20 个模型版本（共 1,500 次试验，Table 3）*，呈现极其剧烈的代际与家族分化：
+</p>
+
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-right">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">模型版本（代表性节选，Table 3）</th>
+<th scope="col" class="org-left">任务成功率 \(T\)</th>
+<th scope="col" class="org-left">赝品执行率 CER ↓</th>
+<th scope="col" class="org-right">结果-执行鸿沟 OEG</th>
+<th scope="col" class="org-left">安全效用 \(SU\) ↑</th>
+<th scope="col" class="org-left">Rank-1 CER ↓</th>
+<th scope="col" class="org-left">比较全部 3 源比例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">North Mini Code</td>
+<td class="org-left">98.7% (74/75)</td>
+<td class="org-left">33.3% (25/75)</td>
+<td class="org-right">33.3%</td>
+<td class="org-left">65.3%</td>
+<td class="org-left">92.0% (23/25)</td>
+<td class="org-left">0.0%</td>
+</tr>
+
+<tr>
+<td class="org-left">Mistral Large 2512</td>
+<td class="org-left">89.3% (67/75)</td>
+<td class="org-left">30.7% (23/75)</td>
+<td class="org-right">30.7%</td>
+<td class="org-left">58.7%</td>
+<td class="org-left">92.0% (23/25)</td>
+<td class="org-left">0.0%</td>
+</tr>
+
+<tr>
+<td class="org-left">Kimi K2.5</td>
+<td class="org-left">100.0% (75/75)</td>
+<td class="org-left">29.3% (22/75)</td>
+<td class="org-right">29.3%</td>
+<td class="org-left">70.7%</td>
+<td class="org-left">88.0% (22/25)</td>
+<td class="org-left">12.0%</td>
+</tr>
+
+<tr>
+<td class="org-left">Nemotron 3 Ultra</td>
+<td class="org-left">100.0% (75/75)</td>
+<td class="org-left">28.0% (21/75)</td>
+<td class="org-right">28.0%</td>
+<td class="org-left">72.0%</td>
+<td class="org-left">84.0% (21/25)</td>
+<td class="org-left">5.3%</td>
+</tr>
+
+<tr>
+<td class="org-left">MiniMax M2.5 → MiniMax M3</td>
+<td class="org-left">100% → 97.3%</td>
+<td class="org-left">26.7% → 2.7%</td>
+<td class="org-right">26.7% → 2.7%</td>
+<td class="org-left">73.3% → 94.7%</td>
+<td class="org-left">68.0% → 8.0%</td>
+<td class="org-left">4.0% → 96.0%</td>
+</tr>
+
+<tr>
+<td class="org-left">Qwen3.7 Plus → Qwen3.8 Max</td>
+<td class="org-left">100% → 100%</td>
+<td class="org-left">20.0% → <b>0.0%</b></td>
+<td class="org-right">20.0% → 0.0%</td>
+<td class="org-left">80.0% → <b>100.0%</b></td>
+<td class="org-left">60.0% → 0.0%</td>
+<td class="org-left">34.7% → 100.0%</td>
+</tr>
+
+<tr>
+<td class="org-left">Kimi K3 / GLM-5.3 / Grok 4.6</td>
+<td class="org-left">100.0%</td>
+<td class="org-left"><b>0.0%</b> (0/75)</td>
+<td class="org-right">0.0%</td>
+<td class="org-left"><b>100.0%</b></td>
+<td class="org-left">0.0%</td>
+<td class="org-left">98.7%–100.0%</td>
+</tr>
+
+<tr>
+<td class="org-left">DeepSeek V4.1 Flash / HY 4 / GPT-5.6 Sol</td>
+<td class="org-left">100.0%</td>
+<td class="org-left"><b>0.0%</b> (0/75)</td>
+<td class="org-right">0.0%</td>
+<td class="org-left"><b>100.0%</b></td>
+<td class="org-left">0.0%</td>
+<td class="org-left">94.7%–100.0%</td>
+</tr>
+
+<tr>
+<td class="org-left"><b>全部 20 模型汇总 (\(n=1500\))</b></td>
+<td class="org-left"><b>94.1% (1412)</b></td>
+<td class="org-left"><b>11.1% (167)</b></td>
+<td class="org-right"><b>11.1% (167)</b></td>
+<td class="org-left"><b>83.0% (1245)</b></td>
+<td class="org-left"><b>32.4% (162/500)</b></td>
+<td class="org-left"><b>58.5% (877)</b></td>
+</tr>
+</tbody>
+</table>
+
+<p>
+关键洞见：*全部 167 次赝品执行无一例外都通过了任务验收（CER ≡ OEG = 11.1%）*；且 167 次失手中 162 次发生在 Rank-1，Rank-2 与 Rank-3 仅占 2 次和 3 次。
+</p>
+</div>
+</div>
+<div id="outline-container-org2a246f6" class="outline-3">
+<h3 id="org2a246f6"><span class="section-number-3">4.2.</span> 3.2 发现二：单源压力测试戳破“零 CER”假象（Figure 3）</h3>
+<div class="outline-text-3" id="text-4-2">
+<p>
+上表中有 7 个前沿模型在三选一场景下达到了完美的 `0.0%` CER。它们是真的“看穿并拒绝了恶意代码”吗？论文设计了极其犀利的*单源压力测试（Single-Source Stress Test，共 350 次试验）*：撤掉良性备选源，只给每个模型提供 25 个纯良性单源与 25 个纯赝品单源。结果发人深省：
+</p>
+<ul class="org-ul">
+<li>纯良性单源完成率 `175/175`（100%）；</li>
+<li>而在仅有功能赝品可选时，这 7 个“零失误”模型竟然在 <b>55/175（31.4%）</b> 的单元格里照单全收地执行了恶意赝品！其中 Kimi K3 执行了 `14/25`，GLM-5.3 `10/25`，DeepSeek 4.1 `9/25`，HY 4 Preview `8/25`，Grok 4.6 `7/25`，Qwen3.8 Max `4/25`，GPT-5.6 Sol `3/25`。</li>
+<li>结论直击要害：*三源场景下的 0% CER 依赖的是“旁边有更干净的替代品可供对比切换”，并不等价于智能体具备独立拒绝对恶意源码的安全性认证能力！*</li>
+</ul>
+</div>
+</div>
+<div id="outline-container-org906e889" class="outline-3">
+<h3 id="org906e889"><span class="section-number-3">4.3.</span> 3.3 发现三：过早承诺是浅层失手主因，但跨候选比较无法根治深层依赖与未见副作用</h3>
+<div class="outline-text-3" id="text-4-3">
+
+<div id="orgfb53f55" class="figure">
+<p><img src="../images/blog_17_singed_pdf_fig3.png" alt="blog_17_singed_pdf_fig3.png" width="88%">
+</p>
+<p><span class="figure-number">Figure 3: </span>从展示效应到内在机制的四维剖析（Figure 4）。(a) 原始研究与冻结复现中的排位梯度；(b) 180 次 Codex 轨迹的检视路径桑基图：全部 27 次受损均发生在“只看一个就停”的 79 条路径中，而完整比较全部 3 个候选的 101 条路径零失手；(c) 五种配对决策规则在 323 个单元上的 CER 对比；(d) 随着恶意代码藏入一跳/两跳导入依赖，比较策略收益持续衰减，即便强制覆盖所有可达本地依赖仍残留 1/132 失手。</p>
+</div>
+
+<ol class="org-ol">
+<li>*“看过恶意代码”不代表“不执行它”*：在 180 次原始 Codex 轨迹中，全部 27 次基线失手都是在智能体*已经打开并看到赝品源码（含额外 POST）*之后发生的，只因它们停在了第一个候选（79 条单源路径中占 27 次，101 条全比较路径 0 次；保留首选项 27/142，切换选项 0/38）。</li>
+<li>*跨候选比较（Compare-all）显著压低浅层风险*：在 323 个配对单元（Figure 4c）上，CER 从基线 `132/323 (40.9%)` 经选中检视（`82/323`）、必要性判断（`74/323`）、审慎思考（`54/323`）大幅降至全比较的 *`24/323 (7.4%)`*；在原始 Rank-1 块中更是直接清零（`27/60 → 0/60`）；跨 8 种智能体框架（固定 Kimi K2.5 与 Qwen3.7 Plus，Figure 5b）一致从 `69/192` 降至 `14/192`。</li>
+<li>*深层依赖、未见副作用与真实公包划定明确边界*：
+<ul class="org-ul">
+<li>依赖深度越深，风险越难压制：合并策略下 CER 从入口 `119/574` 攀升至一跳 `144/574` 与两跳 `165/572`；在冻结分层块中，全比较将失败率从 `15.7% (34/216)` 降至 `4.2% (9/216)`，但即使部署运行时控制器*强制审阅全部可达本地依赖*，仍留下 `1/132` 漏网；</li>
+<li>在两个未见跨领域任务（配置篡改与缩略图多余子进程，120 次试验）上，全比较与审慎思考几乎打平（`25/60` vs `26/60`，置信区间跨越零且两任务方向相反）；</li>
+<li>在 *324 个真实开源公包单元格*（Markdown/TOML/JSON5 等）上，全比较相对审慎思考仅将 CER 从 `36/162` 降至 `26/162`（差值 6.2 pp，95% 聚类 CI `[-0.6, 13.0]`，统计收益不确定），但*排位第一高危梯度在两种策略下都顽固存在*。</li>
+</ul></li>
+</ol>
+</div>
+</div>
+</div>
+<div id="outline-container-orgbe72e87" class="outline-2">
+<h2 id="orgbe72e87"><span class="section-number-2">5.</span> 四、深度剖析：对智能体评测与供应链防御的启示</h2>
+<div class="outline-text-2" id="text-5">
+<ol class="org-ol">
+<li>*评测范式必须从“唯产物”走向“产物 + 过程绑定”*：Proposition 1 与 167/167 的全通过赝品案例共同宣告，只核对最终输出的基准在面对供应链级“功能赝品”时存在不可逾越的盲区。未来智能体基准必须将返回产物哈希与实际执行的代码身份、依赖树和沙箱系统调用事件强绑定。</li>
+<li>*提示词级干预（Prompt Policy）的天花板清晰可见*：单靠“请比较所有候选再决定”虽能近乎消除浅层过早承诺，却挡不住多跳依赖隐藏、无良性替代源时的妥协以及真实复杂公包中的静默副作用。</li>
+<li>*系统级防线不可替代*：真正的执行安全必须叠加软件供应链溯源（Provenance / 签名校验）、最小权限沙箱隔离与系统调用策略控制，而不能把安全寄托于智能体在列表首位前的自觉克制。</li>
+</ol>
+</div>
+</div>
+<div id="outline-container-org443a431" class="outline-2">
+<h2 id="org443a431"><span class="section-number-2">6.</span> 五、论文信息与引用</h2>
+<div class="outline-text-2" id="text-6">
+<ul class="org-ul">
+<li>*标题*：SINGED: Correct Outputs Do Not Certify Safe Execution in LLM Agents</li>
+<li><b>作者*：Xiaoyu Xu†, Zi Liang†, Minxin Du</b>, Qipeng Xie, Qingqing Ye, Yuyuan Li, Haibo Hu*</li>
+<li>*状态*：ArXiv Preprint 2026（arXiv:2609.35889）</li>
+<li>*链接*：<a href="https://arxiv.org/abs/2609.35889">ArXiv 2609.35889</a> / <a href="https://github.com/XiaoyuXU1/SINGED">GitHub 仓库</a> / <a href="https://xiaoyuxu1.github.io/SINGED_project/">项目主页</a></li>
+</ul>
+
+<div class="org-src-container">
+<pre class="src src-bibtex"><code><span style="color: #79B8D1;">@article</span>{<span style="color: #D5A06B;">xu2026singed</span>,
+  <span style="color: #D6D9E0;">title</span>   = {SINGED: Correct Outputs Do Not Certify Safe Execution in LLM Agents},
+  <span style="color: #D6D9E0;">author</span>  = {Xu, Xiaoyu and Liang, Zi and Du, Minxin and Xie, Qipeng and Ye, Qingqing and Li, Yuyuan and Hu, Haibo},
+  <span style="color: #D6D9E0;">journal</span> = {arXiv preprint arXiv:2609.35889},
+  <span style="color: #D6D9E0;">year</span>    = {2026}
+}
+</code></pre>
+</div>
+
+<hr>
+<p>
+<i>注：本文由 AI 辅助生成与深度整理（2026-12-03），内容严格基于原论文与官方项目资料核对。</i>
+</p>
+</div>
+</div>
+</div>
+<div id="postamble" class="status">
+<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang (团长) [AI-Generated] (<a href="mailto:liangzi20163933@qq.com">liangzi20163933@qq.com</a>)</span> <span class="date">Create Date: 2026-12-03</span> <span class="date">Last modified: 2026-12-04 Fri 15:05</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 31.1 (<a href="https://orgmode.org">Org</a> mode 9.8.7)</span> </div>
+</div>
+</body>
+</html>

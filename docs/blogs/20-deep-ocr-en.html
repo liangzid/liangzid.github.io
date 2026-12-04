@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- 2026-12-04 Fri 16:57 -->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Adversarial Attacks on Deep OCR Systems: String-Only Pure Black-Box ZOO</title>
+<meta name="author" content="Zi Liang [AI-Generated]" />
+<meta name="generator" content="Org Mode" />
+<style type="text/css">
+  #content { max-width: 60em; margin: auto; }
+  .title  { text-align: center;
+             margin-bottom: .2em; }
+  .subtitle { text-align: center;
+              font-size: medium;
+              font-weight: bold;
+              margin-top:0; }
+  .todo   { font-family: monospace; color: red; }
+  .done   { font-family: monospace; color: green; }
+  .priority { font-family: monospace; color: orange; }
+  .tag    { background-color: #eee; font-family: monospace;
+            padding: 2px; font-size: 80%; font-weight: normal; }
+  .timestamp { color: #bebebe; }
+  .timestamp-kwd { color: #5f9ea0; }
+  .org-right  { margin-left: auto; margin-right: 0px;  text-align: right; }
+  .org-left   { margin-left: 0px;  margin-right: auto; text-align: left; }
+  .org-center { margin-left: auto; margin-right: auto; text-align: center; }
+  .underline { text-decoration: underline; }
+  #postamble p, #preamble p { font-size: 90%; margin: .2em; }
+  p.verse { margin-left: 3%; }
+  pre {
+    border: 1px solid #e6e6e6;
+    border-radius: 3px;
+    background-color: #f2f2f2;
+    padding: 8pt;
+    font-family: monospace;
+    overflow: auto;
+    margin: 1.2em;
+  }
+  pre.src {
+    position: relative;
+    overflow: auto;
+  }
+  pre.src:before {
+    display: none;
+    position: absolute;
+    top: -8px;
+    right: 12px;
+    padding: 3px;
+    color: #555;
+    background-color: #f2f2f299;
+  }
+  pre.src:hover:before { display: inline; margin-top: 14px;}
+  /* Languages per Org manual */
+  pre.src-asymptote:before { content: 'Asymptote'; }
+  pre.src-awk:before { content: 'Awk'; }
+  pre.src-authinfo::before { content: 'Authinfo'; }
+  pre.src-c:before { content: 'C'; }
+  pre.src-C:before { content: 'C'; }
+  /* pre.src-C++ doesn't work in CSS */
+  pre.src-clojure:before { content: 'Clojure'; }
+  pre.src-css:before { content: 'CSS'; }
+  pre.src-D:before { content: 'D'; }
+  pre.src-ditaa:before { content: 'ditaa'; }
+  pre.src-dot:before { content: 'Graphviz'; }
+  pre.src-calc:before { content: 'Emacs Calc'; }
+  pre.src-emacs-lisp:before { content: 'Emacs Lisp'; }
+  pre.src-fortran:before { content: 'Fortran'; }
+  pre.src-gnuplot:before { content: 'gnuplot'; }
+  pre.src-haskell:before { content: 'Haskell'; }
+  pre.src-hledger:before { content: 'hledger'; }
+  pre.src-java:before { content: 'Java'; }
+  pre.src-js:before { content: 'JavaScript'; }
+  pre.src-latex:before { content: 'LaTeX'; }
+  pre.src-ledger:before { content: 'Ledger'; }
+  pre.src-lisp:before { content: 'Lisp'; }
+  pre.src-lilypond:before { content: 'Lilypond'; }
+  pre.src-lua:before { content: 'Lua'; }
+  pre.src-matlab:before { content: 'MATLAB'; }
+  pre.src-mscgen:before { content: 'Mscgen'; }
+  pre.src-ocaml:before { content: 'Objective Caml'; }
+  pre.src-octave:before { content: 'Octave'; }
+  pre.src-org:before { content: 'Org mode'; }
+  pre.src-oz:before { content: 'OZ'; }
+  pre.src-plantuml:before { content: 'Plantuml'; }
+  pre.src-processing:before { content: 'Processing.js'; }
+  pre.src-python:before { content: 'Python'; }
+  pre.src-R:before { content: 'R'; }
+  pre.src-ruby:before { content: 'Ruby'; }
+  pre.src-sass:before { content: 'Sass'; }
+  pre.src-scheme:before { content: 'Scheme'; }
+  pre.src-screen:before { content: 'Gnu Screen'; }
+  pre.src-sed:before { content: 'Sed'; }
+  pre.src-sh:before { content: 'shell'; }
+  pre.src-sql:before { content: 'SQL'; }
+  pre.src-sqlite:before { content: 'SQLite'; }
+  /* additional languages in org.el's org-babel-load-languages alist */
+  pre.src-forth:before { content: 'Forth'; }
+  pre.src-io:before { content: 'IO'; }
+  pre.src-J:before { content: 'J'; }
+  pre.src-makefile:before { content: 'Makefile'; }
+  pre.src-maxima:before { content: 'Maxima'; }
+  pre.src-perl:before { content: 'Perl'; }
+  pre.src-picolisp:before { content: 'Pico Lisp'; }
+  pre.src-scala:before { content: 'Scala'; }
+  pre.src-shell:before { content: 'Shell Script'; }
+  pre.src-ebnf2ps:before { content: 'ebfn2ps'; }
+  /* additional language identifiers per "defun org-babel-execute"
+       in ob-*.el */
+  pre.src-cpp:before  { content: 'C++'; }
+  pre.src-abc:before  { content: 'ABC'; }
+  pre.src-coq:before  { content: 'Coq'; }
+  pre.src-groovy:before  { content: 'Groovy'; }
+  /* additional language identifiers from org-babel-shell-names in
+     ob-shell.el: ob-shell is the only babel language using a lambda to put
+     the execution function name together. */
+  pre.src-bash:before  { content: 'bash'; }
+  pre.src-csh:before  { content: 'csh'; }
+  pre.src-ash:before  { content: 'ash'; }
+  pre.src-dash:before  { content: 'dash'; }
+  pre.src-ksh:before  { content: 'ksh'; }
+  pre.src-mksh:before  { content: 'mksh'; }
+  pre.src-posh:before  { content: 'posh'; }
+  /* Additional Emacs modes also supported by the LaTeX listings package */
+  pre.src-ada:before { content: 'Ada'; }
+  pre.src-asm:before { content: 'Assembler'; }
+  pre.src-caml:before { content: 'Caml'; }
+  pre.src-delphi:before { content: 'Delphi'; }
+  pre.src-html:before { content: 'HTML'; }
+  pre.src-idl:before { content: 'IDL'; }
+  pre.src-mercury:before { content: 'Mercury'; }
+  pre.src-metapost:before { content: 'MetaPost'; }
+  pre.src-modula-2:before { content: 'Modula-2'; }
+  pre.src-pascal:before { content: 'Pascal'; }
+  pre.src-ps:before { content: 'PostScript'; }
+  pre.src-prolog:before { content: 'Prolog'; }
+  pre.src-simula:before { content: 'Simula'; }
+  pre.src-tcl:before { content: 'tcl'; }
+  pre.src-tex:before { content: 'TeX'; }
+  pre.src-plain-tex:before { content: 'Plain TeX'; }
+  pre.src-verilog:before { content: 'Verilog'; }
+  pre.src-vhdl:before { content: 'VHDL'; }
+  pre.src-xml:before { content: 'XML'; }
+  pre.src-nxml:before { content: 'XML'; }
+  /* add a generic configuration mode; LaTeX export needs an additional
+     (add-to-list 'org-latex-listings-langs '(conf " ")) in .emacs */
+  pre.src-conf:before { content: 'Configuration File'; }
+
+  table { border-collapse:collapse; }
+  caption.t-above { caption-side: top; }
+  caption.t-bottom { caption-side: bottom; }
+  td, th { vertical-align:top;  }
+  th.org-right  { text-align: center;  }
+  th.org-left   { text-align: center;   }
+  th.org-center { text-align: center; }
+  td.org-right  { text-align: right;  }
+  td.org-left   { text-align: left;   }
+  td.org-center { text-align: center; }
+  dt { font-weight: bold; }
+  .footpara { display: inline; }
+  .footdef  { margin-bottom: 1em; }
+  .figure { padding: 1em; }
+  .figure p { text-align: center; }
+  .equation-container {
+    display: table;
+    text-align: center;
+    width: 100%;
+  }
+  .equation {
+    vertical-align: middle;
+  }
+  .equation-label {
+    display: table-cell;
+    text-align: right;
+    vertical-align: middle;
+  }
+  .inlinetask {
+    padding: 10px;
+    border: 2px solid gray;
+    margin: 10px;
+    background: #ffffcc;
+  }
+  #org-div-home-and-up
+   { text-align: right; font-size: 70%; white-space: nowrap; }
+  textarea { overflow-x: auto; }
+  .linenr { font-size: smaller }
+  .code-highlighted { background-color: #ffff00; }
+  .org-info-js_info-navigation { border-style: none; }
+  #org-info-js_console-label
+    { font-size: 10px; font-weight: bold; white-space: nowrap; }
+  .org-info-js_search-highlight
+    { background-color: #ffff00; color: #000000; font-weight: bold; }
+  .org-svg { }
+</style>
+<link rel="stylesheet" type="text/css" href="/css/styles.css" /> <link rel="stylesheet" type="text/css" href="/css/htmlize.css" /> <script src="/scripts/script.js"></script> <script src="/scripts/toc.js"></script>
+<script>
+  window.MathJax = {
+    tex: {
+      ams: {
+        multlineWidth: '85%'
+      },
+      tags: 'ams',
+      tagSide: 'right',
+      tagIndent: '.8em'
+    },
+    chtml: {
+      scale: 1.0,
+      displayAlign: 'center',
+      displayIndent: '0em'
+    },
+    svg: {
+      scale: 1.0,
+      displayAlign: 'center',
+      displayIndent: '0em'
+    },
+    output: {
+      font: 'mathjax-modern',
+      displayOverflow: 'overflow'
+    }
+  };
+</script>
+
+<script
+  id="MathJax-script"
+  async
+  src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js">
+</script>
+</head>
+<body>
+<div id="preamble" class="status">
+<nav class="nav"> <a href="/index.html" class="button">Home</a> <a href="/about.html" class="button">About</a> <a href="/sitemap.html" class="button">Sitemaps</a> </nav> <hr>
+</div>
+<div id="content" class="content">
+<h1 class="title">Adversarial Attacks on Deep OCR Systems: String-Only Pure Black-Box ZOO</h1>
+<div id="table-of-contents" role="doc-toc">
+<h2>Table of Contents</h2>
+<div id="text-table-of-contents" role="doc-toc">
+<ul>
+<li><a href="#org9335f57">1. TL;DR</a></li>
+<li><a href="#orga1bc6ac">2. 1. Background &amp; Motivation: Attacking Optical-Compression OCR-VLMs at a String-Only API</a></li>
+<li><a href="#org1feea89">3. 2. Threat Model &amp; RD-ZOO Methodology</a>
+<ul>
+<li><a href="#org27ca503">3.1. 2.1 String-Only Pure Black-Box Formulation</a></li>
+<li><a href="#orge4c65df">3.2. 2.2 Bounded String-Level Loss via Sequence Similarity</a></li>
+<li><a href="#orgeb35175">3.3. 2.3 Dimension-Independent Random-Direction Gradient Estimation &amp; Projected Adam</a></li>
+</ul>
+</li>
+<li><a href="#orgfedf714">4. 3. Pilot Evaluation, Qualitative Failure Modes &amp; Honest Scope Boundaries</a>
+<ul>
+<li><a href="#org4f3982d">4.1. 3.1 Visual Case Study: Repetition Loops, Truncation &amp; Prompt Leakage</a></li>
+</ul>
+</li>
+<li><a href="#org44612c1">5. 4. Methodological Rigor &amp; Open Directions</a></li>
+<li><a href="#orgd17372b">6. 5. Paper Info &amp; BibTeX</a></li>
+</ul>
+</div>
+</div>
+<blockquote>
+<p>
+<b>[AI-Generated Disclosure]</b> This article was written and structured by AI based on the ArXiv 2026 preprint <i>Adversarial Attacks on Deep OCR Systems</i> (arXiv:2608.07636) (generated on 2026-12-03). All threat-model definitions, zeroth-order optimization equations, algorithmic steps, and pilot findings—including the paper's candid scope boundaries and uncompleted pre-registered comparisons—are grounded strictly in the original preprint.
+</p>
+</blockquote>
+<div id="outline-container-org9335f57" class="outline-2">
+<h2 id="org9335f57"><span class="section-number-2">1.</span> TL;DR</h2>
+<div class="outline-text-2" id="text-1">
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">Field</th>
+<th scope="col" class="org-left">Details</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">Paper Title</td>
+<td class="org-left">Adversarial Attacks on Deep OCR Systems</td>
+</tr>
+
+<tr>
+<td class="org-left">Method Name</td>
+<td class="org-left"><b>RD-ZOO</b> (Random-Direction Zeroth-Order Optimization for string-only pure black-box attacks on generative OCR-VLMs)</td>
+</tr>
+
+<tr>
+<td class="org-left">Authors</td>
+<td class="org-left">Wenbo Sun*, Hongzong Li*, Yanyun Wang, Jiahao Ma, Shuxin Zhuang, Rong Feng, Shiqin Tang, Zi Liang† (NUAA, NWPU, CUHK, HKU, CityU HK, CAIR-CAS, PolyU)</td>
+</tr>
+
+<tr>
+<td class="org-left">Venue</td>
+<td class="org-left"><b>ArXiv Preprint 2026</b> (arXiv:2608.07636v1 [cs.CR])</td>
+</tr>
+
+<tr>
+<td class="org-left">Paper Link</td>
+<td class="org-left"><a href="https://arxiv.org/abs/2608.07636">ArXiv 2608.07636</a></td>
+</tr>
+
+<tr>
+<td class="org-left">Chinese Version</td>
+<td class="org-left"><a href="20-deep-ocr-zh.html">中文版：Deep-OCR 纯黑盒零阶对抗攻击深度导读</a></td>
+</tr>
+
+<tr>
+<td class="org-left">Research Map</td>
+<td class="org-left"><a href="00-summary-en.html">My Research Journey: Overview</a></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div id="outline-container-orga1bc6ac" class="outline-2">
+<h2 id="orga1bc6ac"><span class="section-number-2">2.</span> 1. Background &amp; Motivation: Attacking Optical-Compression OCR-VLMs at a String-Only API</h2>
+<div class="outline-text-2" id="text-2">
+<p>
+Optical character recognition (OCR) has moved from modular CTC sequence models (CRNN) to end-to-end generative Vision–Language Models (OCR-VLMs) such as Donut, Nougat, GOT-OCR2.0, and <b>Deep-OCR (DeepSeek-OCR)</b> (Wei et al., 2025). Deep-OCR treats the visual modality as an <b>optical compression medium</b>, compressing thousands of textual tokens into hundreds of vision tokens and autoregressively decoding full structured Markdown. Because downstream databases, retrieval pipelines, and agents ingest these transcriptions directly, corrupted document parsing can silently undermine financial, legal, or identity workflows.
+</p>
+
+<p>
+Yet attacking a deployed generative OCR service is fundamentally harder than attacking a fixed-label image classifier. Compared to white-box attacks (FGSM, PGD, C&amp;W), score-based black-box attacks (ZOO, NES, SPSA), and even hard-label decision-based attacks (Boundary Attack, HopSkipJump), a real OCR-VLM endpoint exposes only a <b>string-only pure black-box oracle</b>:
+</p>
+
+<ol class="org-ol">
+<li><b>Broken gradient paths and zero internal feedback</b>: Submitting an image returns only a <b>variable-length decoded string</b> \(f(x) \in \Sigma^*\)—no weights, gradients, logits, token probabilities, or attention maps—while uint8 quantization, JPEG serialization, dynamic tiling, file I/O, and decoding destroy end-to-end differentiability.</li>
+<li><b>Resolution-scale dimensionality</b>: Full document pages have millions of coordinates (\(d = C \times H \times W\)), making coordinate-wise finite differences (\(2d\) queries per step) completely infeasible under real API budgets.</li>
+<li><b>No fixed decision boundary</b>: Outputs live in an open-ended vocabulary string space rather than a finite set of class labels, removing any standard "misclassification flip" criterion.</li>
+</ol>
+
+
+<div id="org136f04d" class="figure">
+<p><img src="../images/blog_20_deep_ocr_pdf_fig1.png" alt="blog_20_deep_ocr_pdf_fig1.png" width="90%">
+</p>
+<p><span class="figure-number">Figure 1: </span>Overview of the pure black-box RD-ZOO attack (Figure 1). The adversary (left of the dashed boundary) never observes gradients, logits, probabilities, or attention maps—only the post-processed Markdown string `result.mmd` returned by frozen Deep-OCR. Each step spends \(2q\) probe queries plus one evaluation query, keeping total query cost \((2q+1)T\) independent of image dimension \(d\).</p>
+</div>
+</div>
+</div>
+<div id="outline-container-org1feea89" class="outline-2">
+<h2 id="org1feea89"><span class="section-number-2">3.</span> 2. Threat Model &amp; RD-ZOO Methodology</h2>
+<div class="outline-text-2" id="text-3">
+</div>
+<div id="outline-container-org27ca503" class="outline-3">
+<h3 id="org27ca503"><span class="section-number-3">3.1.</span> 2.1 String-Only Pure Black-Box Formulation</h3>
+<div class="outline-text-3" id="text-3-1">
+<p>
+Let \(f : [0, 1]^{C \times H \times W} \to \Sigma^*\) denote the frozen OCR-VLM and \(y_0 = f(x)\) the clean transcription of document image \(x\). Constrained to an imperceptible additive perturbation \(\delta = x' - x\) inside an \(\ell_\infty\) ball and a tight query budget, the adversary solves (Eq. 4):
+</p>
+
+<p>
+\[\min_{x'} \mathcal{L}\!\left(f(x'),\; y_*\right) \qquad \text{s.t.} \quad \|x' - x\|_\infty \le \epsilon,\quad x' \in [0, 1]^d\]
+</p>
+
+<p>
+This unified objective supports two threat scenarios:
+</p>
+<ul class="org-ul">
+<li><b>Untargeted degradation ($y_</b> = y_0$)*: push \(f(x')\) as far from \(y_0\) as possible, inducing omissions, substitutions, repetition loops, or hallucinations.</li>
+<li><b>Targeted rewriting ($y_</b> = y_t$)*: steer \(f(x')\) toward an attacker-chosen target string \(y_t\), modeling integrity tampering on contracts, invoices, or identity documents.</li>
+</ul>
+</div>
+</div>
+<div id="outline-container-orge4c65df" class="outline-3">
+<h3 id="orge4c65df"><span class="section-number-3">3.2.</span> 2.2 Bounded String-Level Loss via Sequence Similarity</h3>
+<div class="outline-text-3" id="text-3-2">
+<p>
+To derive a cheap, bounded scalar signal purely from raw text, RD-ZOO computes the <b>Ratcliff–Obershelp sequence-similarity ratio</b> based on the total length \(M\) of matching character blocks between strings \(a\) and \(b\) (Eqs. 5–7):
+</p>
+
+<p>
+\[\rho(a, b) = \frac{2M}{|a| + |b|} \in [0, 1]\]
+</p>
+
+<p>
+\[\mathcal{L}_{\text{unt}}(x') = \rho\!\left(f(x'),\; y_0\right), \qquad \mathcal{L}_{\text{tar}}(x') = 1 - \rho\!\left(f(x'),\; y_t\right)\]
+</p>
+
+<p>
+Two clean engineering safeguards keep the measurement honest:
+</p>
+<ol class="org-ol">
+<li><b>Stripping grounding coordinate jitter</b>: Deep-OCR writes raw `result_ori.mmd` (containing layout coordinates) and post-processed `result.mmd`. The attack consistently queries `result.mmd` as \(f(x')\) so minor bounding-box coordinate jitter is not falsely rewarded as text corruption.</li>
+<li><b>Decoupling optimization from evaluation</b>: While RD-ZOO optimizes \(\rho\) alone, final recognition quality is evaluated independently with character-level <b>Levenshtein</b> metrics (CER, decoding-accuracy drop \(\Delta\text{DA}\), WER, normalized edit distance) against OmniDocBench ground truth.</li>
+</ol>
+</div>
+</div>
+<div id="outline-container-orgeb35175" class="outline-3">
+<h3 id="orgeb35175"><span class="section-number-3">3.3.</span> 2.3 Dimension-Independent Random-Direction Gradient Estimation &amp; Projected Adam</h3>
+<div class="outline-text-3" id="text-3-3">
+
+<div id="orgab1a23f" class="figure">
+<p><img src="../images/blog_20_deep_ocr_pdf_fig2.png" alt="blog_20_deep_ocr_pdf_fig2.png" width="72%">
+</p>
+<p><span class="figure-number">Figure 2: </span>Geometry of the zeroth-order estimator and feasible-set projection (Figure 2). (a) Coordinate-wise differences cost \(2d\) queries per step. (b) Random-direction finite differences perturb all pixels simultaneously along \(q \ll d\) Gaussian directions, aligning \(\hat{g}\) with the unobserved gradient at \(2q\) queries per step. (c) After an Adam step, projection \(\Pi\) clips \(\delta\) into \([-\epsilon, \epsilon]\) and pixels into \([0, 1]^d\).</p>
+</div>
+
+<p>
+At iterate \(x'\), RD-ZOO samples \(q\) i.i.d. standard Gaussian directions \(u_i \sim \mathcal{N}(0, I_d)\) and evaluates projected symmetric probe pairs (Eq. 8):
+</p>
+
+<p>
+\[\hat{g} = \frac{1}{q} \sum_{i=1}^{q} \frac{\mathcal{L}\!\left(\Pi(x' + h u_i)\right) - \mathcal{L}\!\left(\Pi(x' - h u_i)\right)}{2h} u_i\]
+</p>
+
+<p>
+Using <b>unnormalized Gaussian directions</b> rather than unit-sphere vectors is crucial in a real codec pipeline: because every queried tensor is quantized to 8-bit RGB and serialized as JPEG quality 95 (4:4:4 chroma), unit-normalized vectors shrink per-pixel step magnitude to near zero on high-resolution pages and get wiped out by JPEG compression. Pairing Gaussian directions with a smoothing radius \(h \in \{10^{-4}, 1, 2, 4\}/255\) selected by a pre-registered quantization check preserves distinct probe responses.
+</p>
+
+<p>
+The noisy estimate \(\hat{g}\) drives an <b>Adam update</b> (\(\eta = 0.03, \beta_1 = 0.9, \beta_2 = 0.999\)) followed by feasible-set projection (Eqs. 9–13):
+</p>
+
+<p>
+\[x' \leftarrow x' - \eta \frac{\hat{m}_t}{\sqrt{\hat{v}_t} + \varsigma}, \qquad \Pi(x') = \text{clip}\!\left(x + \text{clip}(x' - x, -\epsilon, \epsilon),\; 0,\; 1\right)\]
+</p>
+
+<p>
+With one initial clean query, \(2q\) probes, and one post-update evaluation per step, the total budget is bounded by \(1 + (2q + 1)T\) calls per page (at most <b>181 queries</b> for \(q = 4, T = 20\)), independent of image resolution. Every call—including empty or failed decodes—is charged, and the loop stops early once \(\mathcal{L}_t \le \alpha \mathcal{L}_0\) (\(\alpha = 0.05\)) or \(\ell < \tau\).
+</p>
+</div>
+</div>
+</div>
+<div id="outline-container-orgfedf714" class="outline-2">
+<h2 id="orgfedf714"><span class="section-number-2">4.</span> 3. Pilot Evaluation, Qualitative Failure Modes &amp; Honest Scope Boundaries</h2>
+<div class="outline-text-2" id="text-4">
+<p>
+Experiments target official `deepseek-ai/DeepSeek-OCR` weights (`Transformers 4.46.3`, `bfloat16`, `base_size=1024`, `image_size=640`, `crop_mode=True`, prompt `&lt;image&gt;\n&lt;|grounding|&gt;Convert the document to markdown.`). The stratified pilot draws from <b>OmniDocBench</b>: <b>20 English pages</b> for untargeted degradation and <b>4 Chinese pages</b> for targeted field-level integrity studies across academic papers, books, exams, slides, textbooks, magazines, notes, reports, and newspapers, under \(\epsilon \in \{4, 8, 16\}/255\) (primary \(8/255\)). The pre-registered final design pairs RD-ZOO against matched-budget SPSA, three non-optimized lower anchors (Gaussian noise, JPEG degradation, Gaussian blur), two destructive upper anchors (\(\epsilon=64/255\) noise, blank page), and ten repeated clean queries to establish an inference-noise floor.
+</p>
+
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">Evaluation Track</th>
+<th scope="col" class="org-left">Pilot Scope / Setup</th>
+<th scope="col" class="org-left">Observed Findings &amp; Explicit Boundaries</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">Formal Untargeted Pilot (OmniDocBench English)</td>
+<td class="org-left">9 completed pages at \(\epsilon = 8/255\), \(q=4, T=20\) (≤181 calls)</td>
+<td class="org-left">Strict threshold (\(\tau = 0.05\)) ASR is <b>0/9 (0%)</b>; empirical CDF exposes sharp threshold dependence; clean-query noise floor marked unavailable until run completes</td>
+</tr>
+
+<tr>
+<td class="org-left">Formal Targeted Pilot (OmniDocBench Chinese)</td>
+<td class="org-left">Compact field-level substitution runs</td>
+<td class="org-left">Available runs do not alter decoded output; authors explicitly refrain from claiming targeted success prior to completing the full pre-registered evaluation</td>
+</tr>
+
+<tr>
+<td class="org-left">Official Demo Untargeted (`show3`, qualitative only)</td>
+<td class="org-left">Pipeline validation (excluded from formal quantitative pilot)</td>
+<td class="org-left">Visually near-identical page causes output to balloon from <b>7,775 to 27,411 chars</b>, \(\rho\) drops to <b>0.0571</b>, triggering repetition loop + prompt/grounding leakage</td>
+</tr>
+
+<tr>
+<td class="org-left">Official Demo Targeted (`show2`, qualitative only)</td>
+<td class="org-left">Pipeline validation for targeted phrase steering</td>
+<td class="org-left">Requested target phrase is never emitted, yet output truncates sharply from <b>4,182 to 1,151 chars</b>, illustrating the gap between degradation and controlled rewriting</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="outline-container-org4f3982d" class="outline-3">
+<h3 id="org4f3982d"><span class="section-number-3">4.1.</span> 3.1 Visual Case Study: Repetition Loops, Truncation &amp; Prompt Leakage</h3>
+<div class="outline-text-3" id="text-4-1">
+<p>
+On the official Deep-OCR demonstration pages (explicitly separated from quantitative benchmark claims), string-only RD-ZOO exposes severe qualitative decoder breakdowns:
+</p>
+
+
+<div id="org6c5fc35" class="figure">
+<p><img src="../images/blog_20_deep_ocr_pdf_fig4.png" alt="blog_20_deep_ocr_pdf_fig4.png" width="92%">
+</p>
+<p><span class="figure-number">Figure 3: </span>Qualitative untargeted failure on the official `show3` page (Figure 4). Original (left) and adversarial (center) pages appear visually indistinguishable; the right panel shows the signed JPEG-domain residual at 10× gain (mid-gray = 0). Decoded text explodes from 7,775 to 27,411 characters (\(\rho = 0.0571\)), entering an escalating repetition loop followed by `&lt;image&gt;In&lt;grounding&gt;Convert&hellip;` prompt and malformed grounding-token leakage.</p>
+</div>
+
+<p>
+Synthesizing all pilot and demonstration traces, the paper identifies <b>four auditable failure mechanisms</b>:
+</p>
+<ol class="org-ol">
+<li><b>Plausible content substitutions</b> (silent data corruption);</li>
+<li><b>Paragraph repetition loops</b> (audited via repeated 4-gram ratio and output-length ratio \(R_{\text{len}} = |f(x')|/|y_0|\));</li>
+<li><b>Severe truncation or omission</b> (nonempty output is enforced as a prerequisite for ASR so empty crashes are never miscounted as stealthy integrity attacks);</li>
+<li><b>Prompt and grounding-marker leakage</b> (control tokens such as `&lt;image&gt;In&lt;grounding&gt;Convert&hellip;` spilling directly into the transcribed document).</li>
+</ol>
+</div>
+</div>
+</div>
+<div id="outline-container-org44612c1" class="outline-2">
+<h2 id="org44612c1"><span class="section-number-2">5.</span> 4. Methodological Rigor &amp; Open Directions</h2>
+<div class="outline-text-2" id="text-5">
+<p>
+A standout feature of this preprint is its scientific restraint:
+</p>
+<ul class="org-ul">
+<li><b>Strict separation of qualitative failure demos from formal ASR claims</b>: Rather than relaxing \(\tau\) to inflate numbers or conflating demo pages with benchmark rates, the authors report `0/9` at \(\tau = 0.05\) alongside the full threshold-sensitivity CDF and clearly label pending matched controls.</li>
+<li><b>Explicit tensor-domain vs. post-JPEG norm accounting</b>: Because JPEG serialization sits inside the oracle, post-codec pixel differences can exceed the pre-JPEG projected radius \(\epsilon\). The paper insists on labeling the norm domain explicitly and pairing attacks with JPEG/blur lower anchors to separate optimized vulnerability from generic codec fragility.</li>
+<li><b>Future directions</b>: Overcoming vanishing finite-difference signals through 8-bit/JPEG bottlenecks and bridging the gap from destructive untargeted degradation to controlled targeted rewriting point toward lower-dimensional structured search subspaces, query-adaptive smoothing, semantic string-only objectives, and systematic comparison against white-box upper bounds and defenses (randomized preprocessing, output-consistency checks).</li>
+</ul>
+</div>
+</div>
+<div id="outline-container-orgd17372b" class="outline-2">
+<h2 id="orgd17372b"><span class="section-number-2">6.</span> 5. Paper Info &amp; BibTeX</h2>
+<div class="outline-text-2" id="text-6">
+<ul class="org-ul">
+<li><b>Title</b>: Adversarial Attacks on Deep OCR Systems</li>
+<li><b>Authors</b>: Wenbo Sun*, Hongzong Li*, Yanyun Wang, Jiahao Ma, Shuxin Zhuang, Rong Feng, Shiqin Tang, Zi Liang†</li>
+<li><b>Venue</b>: ArXiv Preprint 2026 (arXiv:2608.07636)</li>
+<li><b>Paper</b>: <a href="https://arxiv.org/abs/2608.07636">ArXiv 2608.07636</a></li>
+</ul>
+
+<div class="org-src-container">
+<pre class="src src-bibtex"><code><span style="color: #79B8D1;">@article</span>{<span style="color: #D5A06B;">sun2026deepocr</span>,
+  <span style="color: #D6D9E0;">title</span>   = {Adversarial Attacks on Deep OCR Systems},
+  <span style="color: #D6D9E0;">author</span>  = {Sun, Wenbo and Li, Hongzong and Wang, Yanyun and Ma, Jiahao and Zhuang, Shuxin and Feng, Rong and Tang, Shiqin and Liang, Zi},
+  <span style="color: #D6D9E0;">journal</span> = {arXiv preprint arXiv:2608.07636},
+  <span style="color: #D6D9E0;">year</span>    = {2026}
+}
+</code></pre>
+</div>
+
+<hr>
+<p>
+<i>Note: This walkthrough was generated and structured by AI (2026-12-03) strictly grounded in the original preprint.</i>
+</p>
+</div>
+</div>
+</div>
+<div id="postamble" class="status">
+<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang [AI-Generated] (<a href="mailto:liangzi20163933@qq.com">liangzi20163933@qq.com</a>)</span> <span class="date">Create Date: 2026-12-03</span> <span class="date">Last modified: 2026-12-04 Fri 15:05</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 31.1 (<a href="https://orgmode.org">Org</a> mode 9.8.7)</span> </div>
+</div>
+</body>
+</html>

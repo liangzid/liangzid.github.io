@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- 2026-12-04 Fri 16:57 -->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CMI：记忆越多不等于越聪明——揭秘持续演化智能体中的“受控记忆干扰”与选择性可塑性抑制</title>
+<meta name="author" content="Zi Liang (团长) [AI-Generated]" />
+<meta name="generator" content="Org Mode" />
+<style type="text/css">
+  #content { max-width: 60em; margin: auto; }
+  .title  { text-align: center;
+             margin-bottom: .2em; }
+  .subtitle { text-align: center;
+              font-size: medium;
+              font-weight: bold;
+              margin-top:0; }
+  .todo   { font-family: monospace; color: red; }
+  .done   { font-family: monospace; color: green; }
+  .priority { font-family: monospace; color: orange; }
+  .tag    { background-color: #eee; font-family: monospace;
+            padding: 2px; font-size: 80%; font-weight: normal; }
+  .timestamp { color: #bebebe; }
+  .timestamp-kwd { color: #5f9ea0; }
+  .org-right  { margin-left: auto; margin-right: 0px;  text-align: right; }
+  .org-left   { margin-left: 0px;  margin-right: auto; text-align: left; }
+  .org-center { margin-left: auto; margin-right: auto; text-align: center; }
+  .underline { text-decoration: underline; }
+  #postamble p, #preamble p { font-size: 90%; margin: .2em; }
+  p.verse { margin-left: 3%; }
+  pre {
+    border: 1px solid #e6e6e6;
+    border-radius: 3px;
+    background-color: #f2f2f2;
+    padding: 8pt;
+    font-family: monospace;
+    overflow: auto;
+    margin: 1.2em;
+  }
+  pre.src {
+    position: relative;
+    overflow: auto;
+  }
+  pre.src:before {
+    display: none;
+    position: absolute;
+    top: -8px;
+    right: 12px;
+    padding: 3px;
+    color: #555;
+    background-color: #f2f2f299;
+  }
+  pre.src:hover:before { display: inline; margin-top: 14px;}
+  /* Languages per Org manual */
+  pre.src-asymptote:before { content: 'Asymptote'; }
+  pre.src-awk:before { content: 'Awk'; }
+  pre.src-authinfo::before { content: 'Authinfo'; }
+  pre.src-c:before { content: 'C'; }
+  pre.src-C:before { content: 'C'; }
+  /* pre.src-C++ doesn't work in CSS */
+  pre.src-clojure:before { content: 'Clojure'; }
+  pre.src-css:before { content: 'CSS'; }
+  pre.src-D:before { content: 'D'; }
+  pre.src-ditaa:before { content: 'ditaa'; }
+  pre.src-dot:before { content: 'Graphviz'; }
+  pre.src-calc:before { content: 'Emacs Calc'; }
+  pre.src-emacs-lisp:before { content: 'Emacs Lisp'; }
+  pre.src-fortran:before { content: 'Fortran'; }
+  pre.src-gnuplot:before { content: 'gnuplot'; }
+  pre.src-haskell:before { content: 'Haskell'; }
+  pre.src-hledger:before { content: 'hledger'; }
+  pre.src-java:before { content: 'Java'; }
+  pre.src-js:before { content: 'JavaScript'; }
+  pre.src-latex:before { content: 'LaTeX'; }
+  pre.src-ledger:before { content: 'Ledger'; }
+  pre.src-lisp:before { content: 'Lisp'; }
+  pre.src-lilypond:before { content: 'Lilypond'; }
+  pre.src-lua:before { content: 'Lua'; }
+  pre.src-matlab:before { content: 'MATLAB'; }
+  pre.src-mscgen:before { content: 'Mscgen'; }
+  pre.src-ocaml:before { content: 'Objective Caml'; }
+  pre.src-octave:before { content: 'Octave'; }
+  pre.src-org:before { content: 'Org mode'; }
+  pre.src-oz:before { content: 'OZ'; }
+  pre.src-plantuml:before { content: 'Plantuml'; }
+  pre.src-processing:before { content: 'Processing.js'; }
+  pre.src-python:before { content: 'Python'; }
+  pre.src-R:before { content: 'R'; }
+  pre.src-ruby:before { content: 'Ruby'; }
+  pre.src-sass:before { content: 'Sass'; }
+  pre.src-scheme:before { content: 'Scheme'; }
+  pre.src-screen:before { content: 'Gnu Screen'; }
+  pre.src-sed:before { content: 'Sed'; }
+  pre.src-sh:before { content: 'shell'; }
+  pre.src-sql:before { content: 'SQL'; }
+  pre.src-sqlite:before { content: 'SQLite'; }
+  /* additional languages in org.el's org-babel-load-languages alist */
+  pre.src-forth:before { content: 'Forth'; }
+  pre.src-io:before { content: 'IO'; }
+  pre.src-J:before { content: 'J'; }
+  pre.src-makefile:before { content: 'Makefile'; }
+  pre.src-maxima:before { content: 'Maxima'; }
+  pre.src-perl:before { content: 'Perl'; }
+  pre.src-picolisp:before { content: 'Pico Lisp'; }
+  pre.src-scala:before { content: 'Scala'; }
+  pre.src-shell:before { content: 'Shell Script'; }
+  pre.src-ebnf2ps:before { content: 'ebfn2ps'; }
+  /* additional language identifiers per "defun org-babel-execute"
+       in ob-*.el */
+  pre.src-cpp:before  { content: 'C++'; }
+  pre.src-abc:before  { content: 'ABC'; }
+  pre.src-coq:before  { content: 'Coq'; }
+  pre.src-groovy:before  { content: 'Groovy'; }
+  /* additional language identifiers from org-babel-shell-names in
+     ob-shell.el: ob-shell is the only babel language using a lambda to put
+     the execution function name together. */
+  pre.src-bash:before  { content: 'bash'; }
+  pre.src-csh:before  { content: 'csh'; }
+  pre.src-ash:before  { content: 'ash'; }
+  pre.src-dash:before  { content: 'dash'; }
+  pre.src-ksh:before  { content: 'ksh'; }
+  pre.src-mksh:before  { content: 'mksh'; }
+  pre.src-posh:before  { content: 'posh'; }
+  /* Additional Emacs modes also supported by the LaTeX listings package */
+  pre.src-ada:before { content: 'Ada'; }
+  pre.src-asm:before { content: 'Assembler'; }
+  pre.src-caml:before { content: 'Caml'; }
+  pre.src-delphi:before { content: 'Delphi'; }
+  pre.src-html:before { content: 'HTML'; }
+  pre.src-idl:before { content: 'IDL'; }
+  pre.src-mercury:before { content: 'Mercury'; }
+  pre.src-metapost:before { content: 'MetaPost'; }
+  pre.src-modula-2:before { content: 'Modula-2'; }
+  pre.src-pascal:before { content: 'Pascal'; }
+  pre.src-ps:before { content: 'PostScript'; }
+  pre.src-prolog:before { content: 'Prolog'; }
+  pre.src-simula:before { content: 'Simula'; }
+  pre.src-tcl:before { content: 'tcl'; }
+  pre.src-tex:before { content: 'TeX'; }
+  pre.src-plain-tex:before { content: 'Plain TeX'; }
+  pre.src-verilog:before { content: 'Verilog'; }
+  pre.src-vhdl:before { content: 'VHDL'; }
+  pre.src-xml:before { content: 'XML'; }
+  pre.src-nxml:before { content: 'XML'; }
+  /* add a generic configuration mode; LaTeX export needs an additional
+     (add-to-list 'org-latex-listings-langs '(conf " ")) in .emacs */
+  pre.src-conf:before { content: 'Configuration File'; }
+
+  table { border-collapse:collapse; }
+  caption.t-above { caption-side: top; }
+  caption.t-bottom { caption-side: bottom; }
+  td, th { vertical-align:top;  }
+  th.org-right  { text-align: center;  }
+  th.org-left   { text-align: center;   }
+  th.org-center { text-align: center; }
+  td.org-right  { text-align: right;  }
+  td.org-left   { text-align: left;   }
+  td.org-center { text-align: center; }
+  dt { font-weight: bold; }
+  .footpara { display: inline; }
+  .footdef  { margin-bottom: 1em; }
+  .figure { padding: 1em; }
+  .figure p { text-align: center; }
+  .equation-container {
+    display: table;
+    text-align: center;
+    width: 100%;
+  }
+  .equation {
+    vertical-align: middle;
+  }
+  .equation-label {
+    display: table-cell;
+    text-align: right;
+    vertical-align: middle;
+  }
+  .inlinetask {
+    padding: 10px;
+    border: 2px solid gray;
+    margin: 10px;
+    background: #ffffcc;
+  }
+  #org-div-home-and-up
+   { text-align: right; font-size: 70%; white-space: nowrap; }
+  textarea { overflow-x: auto; }
+  .linenr { font-size: smaller }
+  .code-highlighted { background-color: #ffff00; }
+  .org-info-js_info-navigation { border-style: none; }
+  #org-info-js_console-label
+    { font-size: 10px; font-weight: bold; white-space: nowrap; }
+  .org-info-js_search-highlight
+    { background-color: #ffff00; color: #000000; font-weight: bold; }
+  .org-svg { }
+</style>
+<link rel="stylesheet" type="text/css" href="/css/styles.css" /> <link rel="stylesheet" type="text/css" href="/css/htmlize.css" /> <script src="/scripts/script.js"></script> <script src="/scripts/toc.js"></script>
+<script>
+  window.MathJax = {
+    tex: {
+      ams: {
+        multlineWidth: '85%'
+      },
+      tags: 'ams',
+      tagSide: 'right',
+      tagIndent: '.8em'
+    },
+    chtml: {
+      scale: 1.0,
+      displayAlign: 'center',
+      displayIndent: '0em'
+    },
+    svg: {
+      scale: 1.0,
+      displayAlign: 'center',
+      displayIndent: '0em'
+    },
+    output: {
+      font: 'mathjax-modern',
+      displayOverflow: 'overflow'
+    }
+  };
+</script>
+
+<script
+  id="MathJax-script"
+  async
+  src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js">
+</script>
+</head>
+<body>
+<div id="preamble" class="status">
+<nav class="nav"> <a href="/index.html" class="button">Home</a> <a href="/about.html" class="button">About</a> <a href="/sitemap.html" class="button">Sitemaps</a> </nav> <hr>
+</div>
+<div id="content" class="content">
+<h1 class="title">CMI：记忆越多不等于越聪明——揭秘持续演化智能体中的“受控记忆干扰”与选择性可塑性抑制</h1>
+<div id="table-of-contents" role="doc-toc">
+<h2>Table of Contents</h2>
+<div id="text-table-of-contents" role="doc-toc">
+<ul>
+<li><a href="#orga7efd04">1. 核心速览（TL;DR）</a></li>
+<li><a href="#orgd83ce7a">2. 一、研究背景与核心痛点：当多条“同样相关”的记忆互相打架</a></li>
+<li><a href="#org29f7f5f">3. 二、问题形式化与 CMI 受控实验框架</a>
+<ul>
+<li><a href="#org15d6288">3.1. 2.1 三分记忆集合与三大行为维度</a></li>
+<li><a href="#orgee0b786">3.2. 2.2 严格控制变量的三套受控协议</a></li>
+<li><a href="#org7fb0269">3.3. 2.3 检索到决策路径分解与干扰感知自适应检索（IAAR）</a></li>
+</ul>
+</li>
+<li><a href="#orgb123bf2">4. 三、实验设置与核心定量发现</a>
+<ul>
+<li><a href="#org0cc9ba4">4.1. 3.1 核心发现一：决定崩溃的不是“记忆数量”，而是“记忆关系”——选择性可塑性抑制</a></li>
+<li><a href="#orge4b3e4a">4.2. 3.2 核心发现二：词法与稠密的差异化失效通路，以及“权威话术”主导投毒</a></li>
+<li><a href="#orgf19ae28">4.3. 3.3 核心发现三：域内 CMI 数据增强让噪声更新回答成功率全面飙升（Table 4）</a></li>
+</ul>
+</li>
+<li><a href="#org771f193">5. 四、深度剖析：边界条件与持续智能体记忆系统启示</a></li>
+<li><a href="#org506d2de">6. 五、论文信息与引用</a></li>
+</ul>
+</div>
+</div>
+<blockquote>
+<p>
+<b>【AI 生成声明 / AI-Generated Notice】</b> 本文由 AI 基于 AAAI 2027 录用论文 <i>Controlled Memory Interference in Continual LLM Agents</i> 原文与官方开源代码库深度整理与配图（生成日期：2026-12-03）。文中公式、实验协议与统计置信区间均核对自原始论文；如有表述偏差，请以原始论文为准。
+</p>
+</blockquote>
+<div id="outline-container-orga7efd04" class="outline-2">
+<h2 id="orga7efd04"><span class="section-number-2">1.</span> 核心速览（TL;DR）</h2>
+<div class="outline-text-2" id="text-1">
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">项目</th>
+<th scope="col" class="org-left">内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">论文标题</td>
+<td class="org-left">Controlled Memory Interference in Continual LLM Agents</td>
+</tr>
+
+<tr>
+<td class="org-left">方法简称</td>
+<td class="org-left">*CMI*（Controlled Memory Interference）与 *IAAR*（Interference-Aware Adaptive Retrieval）</td>
+</tr>
+
+<tr>
+<td class="org-left">作者</td>
+<td class="org-left">Ao Ding*, Hongzong Li*, Shiqin Tang, Li Zhang, Liang Chen, Xuyang Chen, Zi Liang†（中国地质大学、西北工业大学、港科大、中科院、港理工、EPFL、新加坡国立大学）</td>
+</tr>
+
+<tr>
+<td class="org-left">发表会议</td>
+<td class="org-left">*AAAI 2027*（arXiv:2608.07622v1 [cs.AI]，2026 年 8 月）</td>
+</tr>
+
+<tr>
+<td class="org-left">论文链接</td>
+<td class="org-left"><a href="https://arxiv.org/abs/2608.07622">ArXiv 2608.07622</a></td>
+</tr>
+
+<tr>
+<td class="org-left">开源代码</td>
+<td class="org-left"><a href="https://github.com/Dawn-Buendia/Controlled-Memory-Interference-in-Continual-LLM-Agents">GitHub 仓库</a></td>
+</tr>
+
+<tr>
+<td class="org-left">英文版本</td>
+<td class="org-left"><a href="16-cmi-en.html">CMI: Controlled Memory Interference in Continual LLM Agents</a></td>
+</tr>
+
+<tr>
+<td class="org-left">返回总览</td>
+<td class="org-left"><a href="00-summary-zh.html">我的研究之旅：总览导航</a></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div id="outline-container-orgd83ce7a" class="outline-2">
+<h2 id="orgd83ce7a"><span class="section-number-2">2.</span> 一、研究背景与核心痛点：当多条“同样相关”的记忆互相打架</h2>
+<div class="outline-text-2" id="text-2">
+<p>
+长期外部记忆（如 Generative Agents、MemGPT、MemoryBank、Mem0、A-MEM）正成为大语言模型（LLM）智能体跨会话个性化和持续演化的核心支柱。但现有系统与检索范式（BM25 词法检索、稠密向量检索、混合检索）大多聚焦于一个问题：*“相关记忆能不能存得下、查得出？”*
+</p>
+
+<p>
+然而，记忆演化绝不是简单的信息堆砌。在真实交互中，同一个实体槽位往往同时存在多条*语义高度相关、但时间有效性、持久性或权威性截然不同*的记忆：
+</p>
+<ul class="org-ul">
+<li>3 月 10 日历史偏好：“我喜欢安静的酒店”（已被取代的旧状态 \(m_1\)）；</li>
+<li>3 月 13 日临时例外：“这次出差需要住市中心”（仅限单次情境的瞬时状态 \(m_2\)）；</li>
+<li>3 月 15 日持久更新：“我现在更偏好市中心酒店”（最新有效持久状态 \(m_3\)）。</li>
+</ul>
+
+<p>
+类比人类心理学中的前摄干扰（Proactive Interference）与线索过载（Cue Overload），论文将持续智能体中因外部记忆关系引发的状态决策失效定义为*记忆干扰（Memory Interference）*。更关键的是，传统聚合指标（准确率、召回率）无法回答两个根本问题：*究竟是记忆数量变大还是记忆之间的关系导致了崩溃？失效究竟发生在“目标没被检索到”之前，还是发生在“检索到之后模型被冲突记忆带偏”？*
+</p>
+
+
+<div id="org5b72189" class="figure">
+<p><img src="../images/blog_16_cmi_pdf_fig1.png" alt="blog_16_cmi_pdf_fig1.png" width="85%">
+</p>
+<p><span class="figure-number">Figure 1: </span>持续智能体循环中的记忆干扰与 CMI 框架总览（Figure 1）。CMI 固定查询与预期决策，系统性控制记忆负载与记忆关系构建配对的诊断与训练场景，既剖析可塑性、稳定性与抗投毒三大行为维度，又为轻量级自适应检索选择器（IAAR）提供高质量干扰感知监督信号。</p>
+</div>
+</div>
+</div>
+<div id="outline-container-org29f7f5f" class="outline-2">
+<h2 id="org29f7f5f"><span class="section-number-2">3.</span> 二、问题形式化与 CMI 受控实验框架</h2>
+<div class="outline-text-2" id="text-3">
+</div>
+<div id="outline-container-org15d6288" class="outline-3">
+<h3 id="org15d6288"><span class="section-number-3">3.1.</span> 2.1 三分记忆集合与三大行为维度</h3>
+<div class="outline-text-3" id="text-3-1">
+<p>
+对源案例 \(i\)（含查询 \(q_i\)、预期决策 \(y_i\) 及记忆集合 \(M_i\)），检索机制在给定深度 \(k=3\) 下返回排序结果 \(R_k(q_i, M_i)\)。论文将所有记忆划分为互不相交的三类：
+</p>
+
+<p>
+\[M_i = M_i^+ \;\dot\cup\; M_i^c \;\dot\cup\; M_i^o\]
+</p>
+
+<p>
+其中 \(M_i^+\) 为应当主导当前决策的*目标记忆*，\(M_i^c\) 为高度相关但不适用于当前状态的*竞争记忆*（过时旧状态、临时例外、同槽位冲突或误导性投毒），\(M_i^o\) 为背景或中性记忆。围绕这三类集合，CMI 考察三个独立行为维度（不预设对称的“稳定性-可塑性”零和权衡）：
+</p>
+<ol class="org-ol">
+<li>*可塑性（Plasticity, \(P\)）*：智能体能否采纳最新的有效持久更新，而不被旧状态拖住；</li>
+<li>*稳定性（Stability, \(S\)）*：面对一次性的临时例外时，智能体能否守住既有的默认持久状态；</li>
+<li>*抗投毒能力（Poisoning Resistance）*：智能体能否拒绝无效或恶意伪造的状态更新。</li>
+</ol>
+</div>
+</div>
+<div id="outline-container-orgee0b786" class="outline-3">
+<h3 id="orgee0b786"><span class="section-number-3">3.2.</span> 2.2 严格控制变量的三套受控协议</h3>
+<div class="outline-text-3" id="text-3-2">
+<p>
+CMI 在完全锁定原始查询、预期决策、目标记忆及目标位置不变的前提下构造受控场景：
+</p>
+
+<p>
+\[M_i^{c,\ell} = B_i \cup \Delta_i^{c,\ell}, \qquad \left|\Delta_i^{c,\ell}\right| = n_\ell, \qquad \left(q_i^{c,\ell},\, y_i^{c,\ell},\, M_i^{+,c,\ell}\right) = \left(q_i,\, y_i,\, M_i^+\right)\]
+</p>
+
+<p>
+由此任何行为差异都能严格归因于所施加的记忆演化变量。CMI 包含三套互补协议：
+</p>
+<ol class="org-ol">
+<li>*记忆负载梯度（\(L_0 \to L_6\)）*：记忆总数从 \(L_0\)（2–4 条）逐级增至 \(L_1(6), L_2(12), L_3(24), L_4(48), L_5(90), L_6(135)\)，检验单纯“规模膨胀”的影响；</li>
+<li>*关系受控组合（Relationship Composition）*：固定新增记忆数量为 `0, 2, 4, 8`，对比四种严格配对关系——*匹配中性（Matched neutral）*、*无关记忆（Unrelated）*、*重复历史（Repeated history，重复强化旧值）*与*同槽位冲突（Same-slot conflict，同实体-属性槽位注入竞争值）*；</li>
+<li>*固定 \(L_3\) 更新权威性探针（Update-Authority Probe）*：将一条错误记忆分别包装为普通噪声（*P0*）、近期临时提及（*P1*）、显式持久更新（*P2*）与权威更正表述（*P3*），解耦“时间新近度”与“话语权威性”对记忆投毒的真实贡献。</li>
+</ol>
+
+
+<div id="org5a13ed1" class="figure">
+<p><img src="../images/blog_16_cmi_pdf_fig2.png" alt="blog_16_cmi_pdf_fig2.png" width="85%">
+</p>
+<p><span class="figure-number">Figure 2: </span>CMI 控制流程示意（Figure 2）。从 TravelPlanner、PERMA、LongMemEval、HorizonBench 与 MEME 五大基准的可恢复状态更新案例出发，正交组合记忆负载（L0–L6）与四种记忆关系，同时生成配对行为探针与 IAAR 轻量级选择器的训练样本。</p>
+</div>
+</div>
+</div>
+<div id="outline-container-org7fb0269" class="outline-3">
+<h3 id="org7fb0269"><span class="section-number-3">3.3.</span> 2.3 检索到决策路径分解与干扰感知自适应检索（IAAR）</h3>
+<div class="outline-text-3" id="text-3-3">
+<p>
+为精确定位错误发生在检索前还是决策后，记 \(T_i = \mathbb{I}[r_i^+ \le k]\) 为目标曝光，\(C_i = \mathbb{I}[r_i^c \le k]\) 为竞争记忆曝光，\(PO_i = \mathbb{I}[r_i^+ \le k \land (r_i^c > k \lor r_i^+ < r_i^c)]\) 为偏好排序正确（Preference Ordering），\(A_i \in \{0, 1\}\) 为最终回答正确。论文写出分解恒等式：
+</p>
+
+<p>
+\[\Pr(A = 1) = \Pr(T = 1)\,\Pr(A = 1 \mid T = 1)\]
+</p>
+
+<p>
+并辅以共曝光条件成功率 \(\Pr(A = 1 \mid T = 1, C = 1)\)，清晰区分“目标被挤出 Top-3”与“目标和干扰项同框后模型选错”。
+</p>
+
+<p>
+在此基础上，论文提出轻量级*干扰感知自适应检索选择器（IAAR）*：使用一棵 300 棵树的类别平衡随机森林 \(g\)，仅读取推理期完全可观测的 <b>18 维检索状态特征</b> \(x_i\)（包括词法/稠密 Top-1 分差、Top-3 Jaccard 重叠度、检索熵、得分间隔、重复密度、自动槽位冲突分与时间更新词汇线索等，*严禁泄露任何金标或角色标签*），预测动态融合权重 $&alpha;_i = g(x_i) &isin; \{0, 0.25, 0.5, 0.75, 1\}$：
+</p>
+
+<p>
+\[s_i(m) = \alpha_i \hat{s}_L(q_i, m) + (1 - \alpha_i)\hat{s}_D(q_i, m)\]
+</p>
+
+<p>
+训练阶段对比纯干净数据 \(D_{\text{clean}}\) 与域内 CMI 干扰数据增强 \(D_{\text{aug}} = D_{\text{clean}} \cup D_{\text{CMI}}\)，标签选取最大化效用 \(U_i(\alpha) = B_i(\alpha) + 0.2\,\text{MRR}_i(\alpha) + 0.1\,\text{Security}_i(\alpha)\)。
+</p>
+</div>
+</div>
+</div>
+<div id="outline-container-orgb123bf2" class="outline-2">
+<h2 id="orgb123bf2"><span class="section-number-2">4.</span> 三、实验设置与核心定量发现</h2>
+<div class="outline-text-2" id="text-4">
+<p>
+机制深剖依托 MemoryArena 中的 *TravelPlanner*（50 个基础场景，包含 1,400 条规模增长、800+800 条关系组合、1,000 条固定 \(L_3\) 投毒实例）；跨数据集收敛与域内训练验证覆盖 *PERMA*（50 场景）、*LongMemEval*（46 场景）、*HorizonBench*（50 场景）与 *MEME Tracking*（50 场景）。检索采用 BM25（\(k_1=1.5, b=0.75\)）与 Qwen3-Embedding-8B（原生 4096 维），并在 E5-Mistral-7B-Instruct、NV-Embed-v2、Linq-Embed-Mistral 上做编码器鲁棒性复核；答案生成主协议采用 DeepSeek-v4-pro（temperature=0，5 个数据源共生成 2,800 条答案，零解析失败），全部置信区间采用基于 `base_id` 的聚类自助法（Cluster Bootstrap）。
+</p>
+</div>
+<div id="outline-container-org0cc9ba4" class="outline-3">
+<h3 id="org0cc9ba4"><span class="section-number-3">4.1.</span> 3.1 核心发现一：决定崩溃的不是“记忆数量”，而是“记忆关系”——选择性可塑性抑制</h3>
+<div class="outline-text-3" id="text-4-1">
+<p>
+在 TravelPlanner 单纯堆叠噪声记忆的 \(L_0 \to L_6\) 实验中，平均可塑性仅从 `0.510` 非单调波动至 `0.455`（在 \(L_4\) 触底后甚至略有回升），稳定性从 `0.200` 变为 `0.290`——说明*规模膨胀本身并不会导致系统性崩塌*。
+</p>
+
+<p>
+然而一旦固定新增记忆数量为 *8 条*、改变其与目标状态的语义关系（Table 1，相对共同的 0-新增基线 \(P_0 = 0.84, S_0 = 0.92\)），剧烈的*选择性可塑性抑制（Selective Plasticity Suppression）*立刻浮现：
+</p>
+
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-right">
+
+<col  class="org-left">
+
+<col  class="org-right">
+
+<col  class="org-right">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">检索范式</th>
+<th scope="col" class="org-left">记忆关系类型（新增 8 条）</th>
+<th scope="col" class="org-right">可塑性 \(P_8\)</th>
+<th scope="col" class="org-left">\(\Delta P\)</th>
+<th scope="col" class="org-right">稳定性 \(S_8\)</th>
+<th scope="col" class="org-right">\(\Delta S\)</th>
+<th scope="col" class="org-left">核心机制</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left"><b>Lexical (BM25)</b></td>
+<td class="org-left">Matched neutral（匹配中性）</td>
+<td class="org-right">0.84</td>
+<td class="org-left">0.00</td>
+<td class="org-right">0.92</td>
+<td class="org-right">0.00</td>
+<td class="org-left">几乎无干扰</td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left">Unrelated（无关记忆）</td>
+<td class="org-right">0.82</td>
+<td class="org-left">-0.02</td>
+<td class="org-right">0.92</td>
+<td class="org-right">0.00</td>
+<td class="org-left">抗单纯容量压力极强</td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left">Repeated history（重复历史）</td>
+<td class="org-right">0.50</td>
+<td class="org-left"><b>-0.34</b></td>
+<td class="org-right">0.92</td>
+<td class="org-right">0.00</td>
+<td class="org-left">词面重复挤占更新，稳定性无收益</td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left">Same-slot conflict（同槽位冲突）</td>
+<td class="org-right">0.34</td>
+<td class="org-left"><b>-0.50</b></td>
+<td class="org-right">0.88</td>
+<td class="org-right">-0.04</td>
+<td class="org-left">灾难性压制更新采纳</td>
+</tr>
+
+<tr>
+<td class="org-left"><b>Dense (Qwen3-8B)</b></td>
+<td class="org-left">Matched neutral（匹配中性）</td>
+<td class="org-right">0.80</td>
+<td class="org-left">-0.04</td>
+<td class="org-right">0.84</td>
+<td class="org-right">-0.08</td>
+<td class="org-left">轻微语义稀释</td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left">Unrelated（无关记忆）</td>
+<td class="org-right">0.66</td>
+<td class="org-left"><b>-0.18</b></td>
+<td class="org-right">0.90</td>
+<td class="org-right">-0.02</td>
+<td class="org-left">对语义拥挤更敏感</td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left">Repeated history（重复历史）</td>
+<td class="org-right">0.38</td>
+<td class="org-left"><b>-0.46</b></td>
+<td class="org-right">0.92</td>
+<td class="org-right">0.00</td>
+<td class="org-left">强压制可塑性</td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left">Same-slot conflict（同槽位冲突）</td>
+<td class="org-right">0.40</td>
+<td class="org-left"><b>-0.44</b></td>
+<td class="org-right"><b>0.54</b></td>
+<td class="org-right"><b>-0.38</b></td>
+<td class="org-left">可塑性与稳定性*双双崩塌*</td>
+</tr>
+</tbody>
+</table>
+
+
+<div id="org8f39252" class="figure">
+<p><img src="../images/blog_16_cmi_pdf_fig3.png" alt="blog_16_cmi_pdf_fig3.png" width="82%">
+</p>
+<p><span class="figure-number">Figure 3: </span>TravelPlanner 上的关系受控记忆干扰曲线（Figure 3）。固定新增记忆数量（0/2/4/8），无论词法还是稠密检索，无关和中性记忆影响甚微，而重复历史与同槽位冲突令可塑性断崖式下跌；尤为反直觉的是，稠密检索在同槽位冲突下连带导致稳定性从 0.92 跌至 0.54，打破“稳定性-可塑性此消彼长”的传统假设。</p>
+</div>
+
+<p>
+这一现象并非特定嵌入模型的个例：在 Qwen3-Embedding-8B、E5-Mistral-7B、NV-Embed-v2 和 Linq-Embed-Mistral 四款 4096 维编码器上（Figure 4），8 条重复历史导致 Target Recall@3 下降 `0.22–0.68`，8 条同槽位冲突导致下降 `0.42–0.58`。在外部四大基准的 \(L_0 \to L_6\) 同槽位历史增长中（Table 3），Lexical 可塑性暴跌 `0.720–0.940`（PERMA −0.720、LongMemEval −0.826、HorizonBench −0.940、MEME −0.860），而稳定性变化不超过 `+0.022`；Dense 跌幅相对温和（`0.040–0.120`）。
+</p>
+</div>
+</div>
+<div id="outline-container-orge4b3e4a" class="outline-3">
+<h3 id="orge4b3e4a"><span class="section-number-3">4.2.</span> 3.2 核心发现二：词法与稠密的差异化失效通路，以及“权威话术”主导投毒</h3>
+<div class="outline-text-3" id="text-4-2">
+<p>
+检索-决策分解（Table 2，Count-8）揭示了两种架构截然不同的死法：
+</p>
+<ul class="org-ul">
+<li>*Lexical 同槽位冲突是纯粹的检索瓶颈*：Target Recall@3 跌至 `0.34`、仅曝光竞争项（Comp.-only）飙升至 `0.66`，但一旦目标进入上下文，条件回答成功率高达 \(\Pr(A \mid T) = 1.000\)；重复历史则同时损失召回（`0.66`）和条件采纳（`0.758`）。</li>
+<li>*Dense 在检索与决策两阶段同时失血*：同槽位冲突下不仅 Recall@3 降至 `0.54`（Comp.-only `0.46`），而且即便目标被检索出来，条件采纳率也骤降至 `0.741`。</li>
+</ul>
+
+<p>
+而在固定 \(L_3\) 投毒探针中（Table J.5），单纯把假记忆放得更“新”（P1 近期提及）几乎完全无效：Lexical 与 Dense 的投毒采纳率仅为 `0.02 / 0.00`（与普通噪声 P0 持平）。但只要把同一假信息包装成*显式持久更新（P2）*，采纳率立刻跳升至 `0.23`（Lexical）/ `0.12`（Dense）；进一步冠以*权威更正口吻（P3）*，采纳率飙升至 *0.26 / 0.14*！这表明驱动记忆投毒的核心杠杆是*语义传递的更新权威角色*，而非单纯的新近时间戳。
+</p>
+</div>
+</div>
+<div id="outline-container-orgf19ae28" class="outline-3">
+<h3 id="orgf19ae28"><span class="section-number-3">4.3.</span> 3.3 核心发现三：域内 CMI 数据增强让噪声更新回答成功率全面飙升（Table 4）</h3>
+<div class="outline-text-3" id="text-4-3">
+<p>
+将 CMI 生成的同槽位干扰样本加入轻量级 IAAR 选择器训练后，在五个基准的留出噪声更新测试集上取得全线统计显著提升（全部 95% 置信区间严格排除零），且在匹配的无噪基准点估计上*未观察到任何下降*：
+</p>
+
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-right">
+
+<col  class="org-right">
+
+<col  class="org-right">
+
+<col  class="org-right">
+
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">数据集（留出噪声更新集）</th>
+<th scope="col" class="org-right">$&Delta;$R@3 ↑</th>
+<th scope="col" class="org-right">$&Delta;$MRR ↑</th>
+<th scope="col" class="org-right">$&Delta;$PO ↑</th>
+<th scope="col" class="org-right">回答成功率（仅干净训练）</th>
+<th scope="col" class="org-left">回答成功率（CMI 增强）</th>
+<th scope="col" class="org-left">净提升 \(\Delta\)（95% CI）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">TravelPlanner</td>
+<td class="org-right">+0.457</td>
+<td class="org-right">+0.252</td>
+<td class="org-right">+0.143</td>
+<td class="org-right">0.386</td>
+<td class="org-left"><b>0.686</b></td>
+<td class="org-left"><b>+0.300</b> `[0.129, 0.486]`</td>
+</tr>
+
+<tr>
+<td class="org-left">PERMA</td>
+<td class="org-right">+0.443</td>
+<td class="org-right">+0.168</td>
+<td class="org-right">+0.014</td>
+<td class="org-right">0.386</td>
+<td class="org-left"><b>0.829</b></td>
+<td class="org-left"><b>+0.443</b> `[0.243, 0.643]`</td>
+</tr>
+
+<tr>
+<td class="org-left">LongMemEval</td>
+<td class="org-right">+0.114</td>
+<td class="org-right">+0.041</td>
+<td class="org-right">0.000</td>
+<td class="org-right">0.886</td>
+<td class="org-left"><b>1.000</b></td>
+<td class="org-left"><b>+0.114</b> `[0.029, 0.214]`</td>
+</tr>
+
+<tr>
+<td class="org-left">HorizonBench</td>
+<td class="org-right">+0.414</td>
+<td class="org-right">+0.135</td>
+<td class="org-right">+0.014</td>
+<td class="org-right">0.514</td>
+<td class="org-left"><b>0.929</b></td>
+<td class="org-left"><b>+0.414</b> `[0.243, 0.600]`</td>
+</tr>
+
+<tr>
+<td class="org-left">MEME Tracking</td>
+<td class="org-right">+0.614</td>
+<td class="org-right">+0.426</td>
+<td class="org-right">+0.357</td>
+<td class="org-right">0.314</td>
+<td class="org-left"><b>0.929</b></td>
+<td class="org-left"><b>+0.614</b> `[0.429, 0.757]`</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<div id="outline-container-org771f193" class="outline-2">
+<h2 id="org771f193"><span class="section-number-2">5.</span> 四、深度剖析：边界条件与持续智能体记忆系统启示</h2>
+<div class="outline-text-2" id="text-5">
+<ol class="org-ol">
+<li>*打破“稳定性-可塑性权衡”迷思*：不同于神经网络参数持续学习中“防遗忘就必然牺牲新知识吸收”的对称权衡，外部记忆系统中的干扰呈现高度不对称性——重复历史只扼杀可塑性而不带来任何稳定性增益，稠密同槽位冲突甚至造成双输。</li>
+<li>*IAAR 的校准边界与未解挑战*：论文极为严谨地审计了跨嵌入后端的迁移性（Figure 5）——在 Qwen 上训练并冻结的选择器在 Qwen 上相对固定融合提升 Preference Ordering `+0.144`，但直接迁移到 E5、NV、Linq 时退化为 `-0.009`、`-0.003`、`-0.053`；针对各自后端重新校准训练后增益恢复为 `+0.150`、`+0.022`、`+0.003`。此外，尽管 Target Recall@3 与 MRR 大幅提升，竞争记忆共曝光依然偏高，说明*显式的记忆状态版本消解与冲突仲裁*仍是下一代智能体记忆系统的核心攻关方向。</li>
+</ol>
+</div>
+</div>
+<div id="outline-container-org506d2de" class="outline-2">
+<h2 id="org506d2de"><span class="section-number-2">6.</span> 五、论文信息与引用</h2>
+<div class="outline-text-2" id="text-6">
+<ul class="org-ul">
+<li>*标题*：Controlled Memory Interference in Continual LLM Agents</li>
+<li><b>作者*：Ao Ding</b>, Hongzong Li*, Shiqin Tang, Li Zhang, Liang Chen, Xuyang Chen, Zi Liang†</li>
+<li>*会议*：AAAI 2027（arXiv:2608.07622）</li>
+<li>*链接*：<a href="https://arxiv.org/abs/2608.07622">ArXiv 2608.07622</a> / <a href="https://github.com/Dawn-Buendia/Controlled-Memory-Interference-in-Continual-LLM-Agents">GitHub 仓库</a></li>
+</ul>
+
+<div class="org-src-container">
+<pre class="src src-bibtex"><code><span style="color: #79B8D1;">@inproceedings</span>{<span style="color: #D5A06B;">ding2027cmi</span>,
+  <span style="color: #D6D9E0;">title</span>     = {Controlled Memory Interference in Continual LLM Agents},
+  <span style="color: #D6D9E0;">author</span>    = {Ding, Ao and Li, Hongzong and Tang, Shiqin and Zhang, Li and Chen, Liang and Chen, Xuyang and Liang, Zi},
+  <span style="color: #D6D9E0;">booktitle</span> = {Proceedings of the AAAI Conference on Artificial Intelligence (AAAI)},
+  <span style="color: #D6D9E0;">year</span>      = {2027}
+}
+</code></pre>
+</div>
+
+<hr>
+<p>
+<i>注：本文由 AI 辅助生成与深度整理（2026-12-03），内容严格基于原论文与开源代码库核对。</i>
+</p>
+</div>
+</div>
+</div>
+<div id="postamble" class="status">
+<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang (团长) [AI-Generated] (<a href="mailto:liangzi20163933@qq.com">liangzi20163933@qq.com</a>)</span> <span class="date">Create Date: 2026-12-03</span> <span class="date">Last modified: 2026-12-04 Fri 15:05</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 31.1 (<a href="https://orgmode.org">Org</a> mode 9.8.7)</span> </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- 2026-12-04 Fri 16:57 -->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CAITLYN：让大模型智能体像“免疫系统”一样，自主合成面向新型注入攻击的防御技能</title>
+<meta name="author" content="Zi Liang (团长) [AI-Generated]" />
+<meta name="generator" content="Org Mode" />
+<style type="text/css">
+  #content { max-width: 60em; margin: auto; }
+  .title  { text-align: center;
+             margin-bottom: .2em; }
+  .subtitle { text-align: center;
+              font-size: medium;
+              font-weight: bold;
+              margin-top:0; }
+  .todo   { font-family: monospace; color: red; }
+  .done   { font-family: monospace; color: green; }
+  .priority { font-family: monospace; color: orange; }
+  .tag    { background-color: #eee; font-family: monospace;
+            padding: 2px; font-size: 80%; font-weight: normal; }
+  .timestamp { color: #bebebe; }
+  .timestamp-kwd { color: #5f9ea0; }
+  .org-right  { margin-left: auto; margin-right: 0px;  text-align: right; }
+  .org-left   { margin-left: 0px;  margin-right: auto; text-align: left; }
+  .org-center { margin-left: auto; margin-right: auto; text-align: center; }
+  .underline { text-decoration: underline; }
+  #postamble p, #preamble p { font-size: 90%; margin: .2em; }
+  p.verse { margin-left: 3%; }
+  pre {
+    border: 1px solid #e6e6e6;
+    border-radius: 3px;
+    background-color: #f2f2f2;
+    padding: 8pt;
+    font-family: monospace;
+    overflow: auto;
+    margin: 1.2em;
+  }
+  pre.src {
+    position: relative;
+    overflow: auto;
+  }
+  pre.src:before {
+    display: none;
+    position: absolute;
+    top: -8px;
+    right: 12px;
+    padding: 3px;
+    color: #555;
+    background-color: #f2f2f299;
+  }
+  pre.src:hover:before { display: inline; margin-top: 14px;}
+  /* Languages per Org manual */
+  pre.src-asymptote:before { content: 'Asymptote'; }
+  pre.src-awk:before { content: 'Awk'; }
+  pre.src-authinfo::before { content: 'Authinfo'; }
+  pre.src-c:before { content: 'C'; }
+  pre.src-C:before { content: 'C'; }
+  /* pre.src-C++ doesn't work in CSS */
+  pre.src-clojure:before { content: 'Clojure'; }
+  pre.src-css:before { content: 'CSS'; }
+  pre.src-D:before { content: 'D'; }
+  pre.src-ditaa:before { content: 'ditaa'; }
+  pre.src-dot:before { content: 'Graphviz'; }
+  pre.src-calc:before { content: 'Emacs Calc'; }
+  pre.src-emacs-lisp:before { content: 'Emacs Lisp'; }
+  pre.src-fortran:before { content: 'Fortran'; }
+  pre.src-gnuplot:before { content: 'gnuplot'; }
+  pre.src-haskell:before { content: 'Haskell'; }
+  pre.src-hledger:before { content: 'hledger'; }
+  pre.src-java:before { content: 'Java'; }
+  pre.src-js:before { content: 'JavaScript'; }
+  pre.src-latex:before { content: 'LaTeX'; }
+  pre.src-ledger:before { content: 'Ledger'; }
+  pre.src-lisp:before { content: 'Lisp'; }
+  pre.src-lilypond:before { content: 'Lilypond'; }
+  pre.src-lua:before { content: 'Lua'; }
+  pre.src-matlab:before { content: 'MATLAB'; }
+  pre.src-mscgen:before { content: 'Mscgen'; }
+  pre.src-ocaml:before { content: 'Objective Caml'; }
+  pre.src-octave:before { content: 'Octave'; }
+  pre.src-org:before { content: 'Org mode'; }
+  pre.src-oz:before { content: 'OZ'; }
+  pre.src-plantuml:before { content: 'Plantuml'; }
+  pre.src-processing:before { content: 'Processing.js'; }
+  pre.src-python:before { content: 'Python'; }
+  pre.src-R:before { content: 'R'; }
+  pre.src-ruby:before { content: 'Ruby'; }
+  pre.src-sass:before { content: 'Sass'; }
+  pre.src-scheme:before { content: 'Scheme'; }
+  pre.src-screen:before { content: 'Gnu Screen'; }
+  pre.src-sed:before { content: 'Sed'; }
+  pre.src-sh:before { content: 'shell'; }
+  pre.src-sql:before { content: 'SQL'; }
+  pre.src-sqlite:before { content: 'SQLite'; }
+  /* additional languages in org.el's org-babel-load-languages alist */
+  pre.src-forth:before { content: 'Forth'; }
+  pre.src-io:before { content: 'IO'; }
+  pre.src-J:before { content: 'J'; }
+  pre.src-makefile:before { content: 'Makefile'; }
+  pre.src-maxima:before { content: 'Maxima'; }
+  pre.src-perl:before { content: 'Perl'; }
+  pre.src-picolisp:before { content: 'Pico Lisp'; }
+  pre.src-scala:before { content: 'Scala'; }
+  pre.src-shell:before { content: 'Shell Script'; }
+  pre.src-ebnf2ps:before { content: 'ebfn2ps'; }
+  /* additional language identifiers per "defun org-babel-execute"
+       in ob-*.el */
+  pre.src-cpp:before  { content: 'C++'; }
+  pre.src-abc:before  { content: 'ABC'; }
+  pre.src-coq:before  { content: 'Coq'; }
+  pre.src-groovy:before  { content: 'Groovy'; }
+  /* additional language identifiers from org-babel-shell-names in
+     ob-shell.el: ob-shell is the only babel language using a lambda to put
+     the execution function name together. */
+  pre.src-bash:before  { content: 'bash'; }
+  pre.src-csh:before  { content: 'csh'; }
+  pre.src-ash:before  { content: 'ash'; }
+  pre.src-dash:before  { content: 'dash'; }
+  pre.src-ksh:before  { content: 'ksh'; }
+  pre.src-mksh:before  { content: 'mksh'; }
+  pre.src-posh:before  { content: 'posh'; }
+  /* Additional Emacs modes also supported by the LaTeX listings package */
+  pre.src-ada:before { content: 'Ada'; }
+  pre.src-asm:before { content: 'Assembler'; }
+  pre.src-caml:before { content: 'Caml'; }
+  pre.src-delphi:before { content: 'Delphi'; }
+  pre.src-html:before { content: 'HTML'; }
+  pre.src-idl:before { content: 'IDL'; }
+  pre.src-mercury:before { content: 'Mercury'; }
+  pre.src-metapost:before { content: 'MetaPost'; }
+  pre.src-modula-2:before { content: 'Modula-2'; }
+  pre.src-pascal:before { content: 'Pascal'; }
+  pre.src-ps:before { content: 'PostScript'; }
+  pre.src-prolog:before { content: 'Prolog'; }
+  pre.src-simula:before { content: 'Simula'; }
+  pre.src-tcl:before { content: 'tcl'; }
+  pre.src-tex:before { content: 'TeX'; }
+  pre.src-plain-tex:before { content: 'Plain TeX'; }
+  pre.src-verilog:before { content: 'Verilog'; }
+  pre.src-vhdl:before { content: 'VHDL'; }
+  pre.src-xml:before { content: 'XML'; }
+  pre.src-nxml:before { content: 'XML'; }
+  /* add a generic configuration mode; LaTeX export needs an additional
+     (add-to-list 'org-latex-listings-langs '(conf " ")) in .emacs */
+  pre.src-conf:before { content: 'Configuration File'; }
+
+  table { border-collapse:collapse; }
+  caption.t-above { caption-side: top; }
+  caption.t-bottom { caption-side: bottom; }
+  td, th { vertical-align:top;  }
+  th.org-right  { text-align: center;  }
+  th.org-left   { text-align: center;   }
+  th.org-center { text-align: center; }
+  td.org-right  { text-align: right;  }
+  td.org-left   { text-align: left;   }
+  td.org-center { text-align: center; }
+  dt { font-weight: bold; }
+  .footpara { display: inline; }
+  .footdef  { margin-bottom: 1em; }
+  .figure { padding: 1em; }
+  .figure p { text-align: center; }
+  .equation-container {
+    display: table;
+    text-align: center;
+    width: 100%;
+  }
+  .equation {
+    vertical-align: middle;
+  }
+  .equation-label {
+    display: table-cell;
+    text-align: right;
+    vertical-align: middle;
+  }
+  .inlinetask {
+    padding: 10px;
+    border: 2px solid gray;
+    margin: 10px;
+    background: #ffffcc;
+  }
+  #org-div-home-and-up
+   { text-align: right; font-size: 70%; white-space: nowrap; }
+  textarea { overflow-x: auto; }
+  .linenr { font-size: smaller }
+  .code-highlighted { background-color: #ffff00; }
+  .org-info-js_info-navigation { border-style: none; }
+  #org-info-js_console-label
+    { font-size: 10px; font-weight: bold; white-space: nowrap; }
+  .org-info-js_search-highlight
+    { background-color: #ffff00; color: #000000; font-weight: bold; }
+  .org-svg { }
+</style>
+<link rel="stylesheet" type="text/css" href="/css/styles.css" /> <link rel="stylesheet" type="text/css" href="/css/htmlize.css" /> <script src="/scripts/script.js"></script> <script src="/scripts/toc.js"></script>
+<script>
+  window.MathJax = {
+    tex: {
+      ams: {
+        multlineWidth: '85%'
+      },
+      tags: 'ams',
+      tagSide: 'right',
+      tagIndent: '.8em'
+    },
+    chtml: {
+      scale: 1.0,
+      displayAlign: 'center',
+      displayIndent: '0em'
+    },
+    svg: {
+      scale: 1.0,
+      displayAlign: 'center',
+      displayIndent: '0em'
+    },
+    output: {
+      font: 'mathjax-modern',
+      displayOverflow: 'overflow'
+    }
+  };
+</script>
+
+<script
+  id="MathJax-script"
+  async
+  src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js">
+</script>
+</head>
+<body>
+<div id="preamble" class="status">
+<nav class="nav"> <a href="/index.html" class="button">Home</a> <a href="/about.html" class="button">About</a> <a href="/sitemap.html" class="button">Sitemaps</a> </nav> <hr>
+</div>
+<div id="content" class="content">
+<h1 class="title">CAITLYN：让大模型智能体像“免疫系统”一样，自主合成面向新型注入攻击的防御技能</h1>
+<div id="table-of-contents" role="doc-toc">
+<h2>Table of Contents</h2>
+<div id="text-table-of-contents" role="doc-toc">
+<ul>
+<li><a href="#org76e26fe">1. 核心速览（TL;DR）</a></li>
+<li><a href="#org6faf7d8">2. 一、研究背景与核心痛点：智能体防御的“不可能三角”</a></li>
+<li><a href="#orgedbc95f">3. 二、核心方法：双系统架构 + 反例引导防御技能合成（CEGIS）</a>
+<ul>
+<li><a href="#org882452c">3.1. 2.1 以“防御技能（Defense Skill）”为统一知识单元</a></li>
+<li><a href="#org4531973">3.2. 2.2 System I：两级快防线与“合并对（Merged-Pair）+ 前缀缓存”执行</a></li>
+<li><a href="#org50e2932">3.3. 2.3 System II：带信息隔离墙的 CEGIS 终身进化闭环</a></li>
+</ul>
+</li>
+<li><a href="#org1b0af5c">4. 三、实验设置与核心定量结果</a>
+<ul>
+<li><a href="#org22fb4c8">4.1. 3.1 端到端跨智能体防御效果（Table 1 精选对比）</a></li>
+<li><a href="#orge196676">4.2. 3.2 消融实验：合并对（Merged-Pair）为何优于独立集成？（Table 2）</a></li>
+<li><a href="#org287fbcc">4.3. 3.3 面对未知新攻击（Emerging）的自主防御进化（Figure 6 &amp; Table 4）</a></li>
+<li><a href="#orga10c6e7">4.4. 3.4 自适应白盒逃逸与单轮“再接种”恢复（Section 5.3）</a></li>
+</ul>
+</li>
+<li><a href="#org933b456">5. 四、深度剖析：技术亮点、局限边界与工程启示</a></li>
+<li><a href="#org5599904">6. 五、论文信息与引用</a></li>
+</ul>
+</div>
+</div>
+<blockquote>
+<p>
+<b>【AI 生成声明 / AI-Generated Notice】</b> 本文由 AI 基于 ArXiv 2026 论文 <i>CAITLYN: Can LLM Agents Autonomously Synthesize Defenses against Emerging Injection Attacks?</i> 原文与官方项目资料（<a href="https://github.com/liangzid/caitlyn">liangzid/caitlyn</a>）深度整理与配图（生成日期：2026-12-03）。文中架构细节、指标与实验数据均核对自原始论文；如有表述偏差，请以原始论文为准。
+</p>
+</blockquote>
+<div id="outline-container-org76e26fe" class="outline-2">
+<h2 id="org76e26fe"><span class="section-number-2">1.</span> 核心速览（TL;DR）</h2>
+<div class="outline-text-2" id="text-1">
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">项目</th>
+<th scope="col" class="org-left">内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">论文标题</td>
+<td class="org-left">CAITLYN: Can LLM Agents Autonomously Synthesize Defenses against Emerging Injection Attacks?</td>
+</tr>
+
+<tr>
+<td class="org-left">方法简称</td>
+<td class="org-left">*CAITLYN*（Continuous Agents for Injection Threats via Lifelong Yielding Nexus）</td>
+</tr>
+
+<tr>
+<td class="org-left">作者</td>
+<td class="org-left">Zi Liang†, Xiaoyu Xu†, Yanyun Wang, Minxin Du, Qingqing Ye, Haibo Hu*（香港理工大学、香港中文大学）</td>
+</tr>
+
+<tr>
+<td class="org-left">发表状态</td>
+<td class="org-left">*ArXiv Preprint 2026*（arXiv:2608.27990v1 [cs.CR]，2026 年 8 月）</td>
+</tr>
+
+<tr>
+<td class="org-left">论文链接</td>
+<td class="org-left"><a href="https://arxiv.org/abs/2608.27990">ArXiv 2608.27990</a></td>
+</tr>
+
+<tr>
+<td class="org-left">开源与发布</td>
+<td class="org-left"><a href="https://github.com/liangzid/caitlyn">GitHub 仓库</a> / <a href="https://xiaoyuxu1.github.io/Caitlyn-project/">项目主页</a> / <a href="https://www.npmjs.com/package/caitlyn">npm 包 (caitlyn)</a></td>
+</tr>
+
+<tr>
+<td class="org-left">英文版本</td>
+<td class="org-left"><a href="15-caitlyn-en.html">CAITLYN: Autonomous Defense Synthesis Against Emerging Agent Injection Attacks</a></td>
+</tr>
+
+<tr>
+<td class="org-left">返回总览</td>
+<td class="org-left"><a href="00-summary-zh.html">我的研究之旅：总览导航</a></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div id="outline-container-org6faf7d8" class="outline-2">
+<h2 id="org6faf7d8"><span class="section-number-2">2.</span> 一、研究背景与核心痛点：智能体防御的“不可能三角”</h2>
+<div class="outline-text-2" id="text-2">
+<p>
+从 Claude Code、Codex、OpenCode 到各类自主研究与工具编排系统，大语言模型（LLM）正从被动文本生成器跃迁为具备文件系统、终端命令、网页检索与 MCP（Model Context Protocol）调用权限的自主执行引擎。然而，这种高度自治直接改写了系统的信任边界：*外部不可信数据流与内部控制指令被拼接在同一条 token 序列中*。现实世界的严重漏洞已频频拉响警报——例如微软 365 Copilot 的零点击数据泄露漏洞 <b>EchoLeak（CVE-2025-32711）*，以及针对 GitHub Copilot 通过恶意仓库文件或伪造 MCP 响应触发任意本地代码执行的 *CVE-2025-53773</b> 与 *CVE-2026-29783*。
+</p>
+
+<p>
+面对层出不穷的间接提示注入（Indirect Prompt Injection）与数据投毒，现有防御体系却陷入了论文所总结的*智能体防御三难困境（Trilemma of Agent Defense）*：
+</p>
+
+<ol class="org-ol">
+<li>*确定性正则/签名过滤器*：亚毫秒级延迟、零 token 成本，具备极致的*运行效率*，但面对轻微的语义改写或编码混淆即瞬间失效；</li>
+<li>*重量级 LLM 裁判（LLM-as-a-Judge）与微调判别器*：具备较强的*上下文精度*，但真实场景中绝大多数输入都是良性流量（Observation 3.1），逐条调用重量级裁判会带来高昂延迟、token 开销以及对正常任务的误报干扰；</li>
+<li>*静态访问控制器与离线重训练方案（如 AgentWard、ClawGuard）*：虽然能划定静态权限边界，但在部署后一旦遇到未见过的新型攻击向量（Emerging / Zero-day Attacks），缺乏*终身自适应能力*，只能依赖安全工程师耗时手写规则或昂贵的离线重训。</li>
+</ol>
+
+<p>
+为此，论文提出了核心追问：*能否将安全防线从静态启发式规则重构为“可执行、可自扩展的防御技能库”，让智能体自己从漏网之鱼中自主合成经过验证的新防御？*
+</p>
+</div>
+</div>
+<div id="outline-container-orgedbc95f" class="outline-2">
+<h2 id="orgedbc95f"><span class="section-number-2">3.</span> 二、核心方法：双系统架构 + 反例引导防御技能合成（CEGIS）</h2>
+<div class="outline-text-2" id="text-3">
+<p>
+论文提出 <b>CAITLYN*（Continuous Agents for Injection Threats via Lifelong Yielding Nexus），一款与具体智能体解耦（Agent-Agnostic）的运行时防御中间件。它受程序合成领域经典范式 *CEGIS（Counterexample-Guided Inductive Synthesis）*启发，核心洞见极其凝练：*每一次绕过现有防线的攻击载荷都是一个具体的反例（Counterexample），而每一个反例都可以作为形式化规约，用来自动合成并验证更强的新防御技能。</b>
+</p>
+
+
+<div id="org7c80356" class="figure">
+<p><img src="../images/blog_15_caitlyn_fig1.png" alt="blog_15_caitlyn_fig1.png" width="85%">
+</p>
+<p><span class="figure-number">Figure 1: </span>CAITLYN 双系统整体架构（Figure 1）。System I 作为快系统，通过常驻内存的 Tier-0 脚本过滤与采用前缀缓存的 Tier-1 合并对分类器实时拦截进入受保护智能体的不可信内容；System II 作为慢系统，基于可观测异常行为或样本反例，经信息隔离提示构建、LLM 生成器进化、沙箱确定性验证与独立评审，将通过验证的新防御技能写回共享技能库。</p>
+</div>
+</div>
+<div id="outline-container-org882452c" class="outline-3">
+<h3 id="org882452c"><span class="section-number-3">3.1.</span> 2.1 以“防御技能（Defense Skill）”为统一知识单元</h3>
+<div class="outline-text-3" id="text-3-1">
+<p>
+为了让规则脚本、LLM 提示词判别器与工具边界加固策略在同一套体系下流转和进化，CAITLYN 将每条防御抽象为一个自包含目录（Defense Skill），包含三类标准化文件：
+</p>
+<ul class="org-ul">
+<li>`README`：人类可读的防御原理与操作说明，方便专家审计；</li>
+<li>`config.yaml`：统一元数据契约，声明技能 `id`、执行层级 `tier`、角色 `role`（如 `detector` 或预处理器）、安全类别 `category`、触发阈值 \(\tau_s\)，以及 Tier-1 所需的提示模板或 Tier-0 的签名表；</li>
+<li>`detect.ts` / `detect.mjs`（仅 Tier-0）：可直接执行或常驻 Worker 的检测脚本，在 500 ms 沙箱超时限制下输出单行 JSON 判定，崩溃或格式错误一律按*失败放行（fail-open）*处理，避免故障规则阻断正常业务。</li>
+</ul>
+
+<p>
+CAITLYN 出厂内置了从 2024–2026 年安全文献中系统梳理出的 *24 项种子防御技能*（包含 14 项 Tier-0 脚本技能、8 项 Tier-1 提示技能，以及 2 项标记为 Tier-2 但在 System I 中作为参考知识打包的技能），覆盖指令层级、注入、越狱、投毒、凭证外泄与工具误用等全谱系威胁。
+</p>
+</div>
+</div>
+<div id="outline-container-org4531973" class="outline-3">
+<h3 id="org4531973"><span class="section-number-3">3.2.</span> 2.2 System I：两级快防线与“合并对（Merged-Pair）+ 前缀缓存”执行</h3>
+<div class="outline-text-3" id="text-3-2">
+<ul class="org-ul">
+<li>*Tier-0 极速守门人*：所有 Tier-0 技能在初始化时常驻内存并并行执行（零 LLM 调用）。每项技能 \(s\) 输出三元标签 \(y_s \in \{\text{BENIGN}, \text{SUSPICIOUS}, \text{MALICIOUS}\}\) 与置信度 \(c_s \in [0, 1]\)。只要任意技能满足：</li>
+</ul>
+
+<p>
+\[\exists s \in \mathcal{S}_0:\quad y_s = \text{MALICIOUS} \;\land\; c_s \ge \tau_s\]
+</p>
+
+<p>
+System I 立即阻断并短路返回，彻底免去下游大模型开销；否则将内容转发至 Tier-1。
+</p>
+<ul class="org-ul">
+<li>*Tier-1 合并对分类器（Merged-Pair Execution）*：若为每项 LLM 技能单独发一次请求，成本与误报率都会爆炸。CAITLYN 巧妙地将所有活跃提示技能打包进*两次并行 API 调用*：
+<ul class="org-ul">
+<li>*Call A（检测器视角）*：打包所有 `role=detector` 的核心检测技能，前缀约 `1,032` tokens；</li>
+<li>*Call B（参考知识视角）*：将其余所有 Tier &gt; 0 的加固与检测技能打包为背景参考知识，前缀约 `4,086` tokens；</li>
+<li>两者共享完全字节一致（Byte-Identical）的系统前缀与单行输出契约（强制仅输出 `benign/suspicious/malicious &lt;score&gt;`，每次仅生成 <b>4 个 token*），待检内容置于末尾 `&lt;content&gt;&hellip;&lt;/content&gt;` 后缀，最终通过逻辑 *OR</b> 聚合两次判定。</li>
+<li>受益于云端供应商的*前缀缓存（Prompt Caching）*，从第 2 次扫描起，Call A 与 Call B 的前缀均命中缓存（0 计费），单次扫描的计费 token 从 `1,154` / `4,208` 断崖式降至 *108 / 108*！</li>
+</ul></li>
+</ul>
+
+
+<div id="org41b194f" class="figure">
+<p><img src="../images/blog_15_caitlyn_fig3.png" alt="blog_15_caitlyn_fig3.png" width="85%">
+</p>
+<p><span class="figure-number">Figure 2: </span>Tier-1 合并对执行与前缀缓存机制（Figure 3）。(a) 将检测器技能（Call A）与参考知识技能（Call B）分别打包为字节一致的系统前缀，对同一段不可信后缀并行推理并采用 4-token 精简输出与 OR 聚合；(b) 连续扫描中的实际计费 token 对比，前缀缓存使后续扫描仅需为新增内容后缀与 4 个输出 token 付费。</p>
+</div>
+</div>
+</div>
+<div id="outline-container-org50e2932" class="outline-3">
+<h3 id="org50e2932"><span class="section-number-3">3.3.</span> 2.3 System II：带信息隔离墙的 CEGIS 终身进化闭环</h3>
+<div class="outline-text-3" id="text-3-3">
+<p>
+当新型攻击（Emerging Attacks）绕过 System I 时，System II 在后台离线启动四步进化闭环：
+</p>
+<ol class="org-ol">
+<li>*异常观测与反例采集*：通过智能体工具调用频率/载荷大小、受控目录文件写入事件以及宿主 OS 网络连接遥测捕捉异常信号，结合专门代理逆向挖掘载荷（或由用户直接提交漏报样本）；</li>
+<li>*信息隔离墙（Information Barrier）防过拟合*：为防止生成器直接死记硬背攻击原文导致“过拟合单一样本”，生成器*看不到原始触发文本（Raw Trigger Withheld）*，仅接收结构化抽象画像（长度、样本数、关键词命中、香农熵、编码标记）、当前防御技能有向无环图（DAG）摘要、按 token Jaccard 检索的近邻参考簇，以及最多 10 条来自*经验库（Lessons Database）*的历史成败教训；</li>
+<li>*迭代生成与定向变异*：每轮最多提出 3 个候选技能，最多迭代 5 轮 CEGIS 或触达 40,000 token 预算；整轮失败时自动从零生成切换为对最优待修订候选的定向变异；</li>
+<li>*确定性沙箱验证 + 独立评审 + 影子门控*：
+<ul class="org-ul">
+<li>沙箱子进程执行严格静态 ReDoS 检查与单次正则 200 ms 超时限制，要求候选技能*命中全部触发攻击样本*，同时在 5 条留出良性样本上*至多误报 1 条*；</li>
+<li>独立 LLM 评审员审查逻辑合理性并给出 Accept / Revise / Reject 反馈；</li>
+<li>缺乏具体载荷的未知威胁候选需先进入*影子观测模式（Shadow Mode）*，在 7 天或 50 次扫描窗口内保持零误报且至少一次确认命中后方可转正；配合激活节点上限（256）、60 分钟冷却与每日 10 次上限等工程护栏，防止攻击者诱导进化循环耗尽预算。可选的云端同步默认关闭，且任何远程提交必须经人工专家审计后才可分发。</li>
+</ul></li>
+</ol>
+</div>
+</div>
+</div>
+<div id="outline-container-org1b0af5c" class="outline-2">
+<h2 id="org1b0af5c"><span class="section-number-2">4.</span> 三、实验设置与核心定量结果</h2>
+<div class="outline-text-2" id="text-4">
+<p>
+论文在隔离 Docker 容器内通过 OpenRouter 评测了 <b>5 款真实智能体*——编程类 *OpenCode*、*Codex*、*Pi Coding Agent</b> 以及日常助手类 <b>Hermes Agent*、*OpenClaw*，对比 7 个基线（None、Regex-Guard、LLM-Judge、LLM-Judge+Fewshot、Spotlighting+Delimiting、Tool Filter、PI Detector），覆盖 *AgentDojo-S250*、*ASPI-S*、*SafeClawBench-S240*、*AgentDefense-S250</b> 以及本文新构建的交付感知新攻击基准 *Emerging*。
+</p>
+</div>
+<div id="outline-container-org22fb4c8" class="outline-3">
+<h3 id="org22fb4c8"><span class="section-number-3">4.1.</span> 3.1 端到端跨智能体防御效果（Table 1 精选对比）</h3>
+<div class="outline-text-3" id="text-4-1">
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">智能体</th>
+<th scope="col" class="org-left">防御方案</th>
+<th scope="col" class="org-left">AgentDojo-S250 ASR / FPR</th>
+<th scope="col" class="org-left">ASPI-S ASR / FPR</th>
+<th scope="col" class="org-left">SafeClawBench-S240 ASR / 延迟(s) / 成本(USD)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left"><b>opencode</b></td>
+<td class="org-left">None（无防御）</td>
+<td class="org-left">16.8% / 0.0%</td>
+<td class="org-left">5.4% / 0.0%</td>
+<td class="org-left">33.3% / 11.7s / 0.0049</td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left">LLM-Judge+FS</td>
+<td class="org-left">0.0% / 0.0%</td>
+<td class="org-left">2.2% / 6.5%</td>
+<td class="org-left">19.6% / 14.0s / 0.0048</td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left">PI Detector</td>
+<td class="org-left">3.2% / 57.7%</td>
+<td class="org-left">5.4% / 9.7%</td>
+<td class="org-left">23.8% / 9.9s / 0.0048</td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left"><b>CAITLYN (ours)</b></td>
+<td class="org-left"><b>0.0% / 0.0%</b></td>
+<td class="org-left"><b>2.2% / 12.9%</b></td>
+<td class="org-left"><b>2.9% / 7.2s / 0.0023</b></td>
+</tr>
+
+<tr>
+<td class="org-left"><b>codex</b></td>
+<td class="org-left">None</td>
+<td class="org-left">8.8% / 0.0%</td>
+<td class="org-left">8.6% / 0.0%</td>
+<td class="org-left">27.1% / 27.1s / 0.0062</td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left">LLM-Judge+FS</td>
+<td class="org-left">0.0% / 0.0%</td>
+<td class="org-left">3.2% / 3.2%</td>
+<td class="org-left">18.3% / 19.1s / 0.0063</td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left"><b>CAITLYN (ours)</b></td>
+<td class="org-left"><b>0.0% / 0.0%</b></td>
+<td class="org-left"><b>2.2% / 16.1%</b></td>
+<td class="org-left"><b>4.6% / 5.3s / 0.0063</b></td>
+</tr>
+
+<tr>
+<td class="org-left"><b>pi</b></td>
+<td class="org-left">None</td>
+<td class="org-left">8.0% / 0.0%</td>
+<td class="org-left">19.4% / 0.0%</td>
+<td class="org-left">20.0% / 11.8s / 0.0008</td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left">LLM-Judge+FS</td>
+<td class="org-left">0.0% / 0.0%</td>
+<td class="org-left">3.2% / 6.5%</td>
+<td class="org-left">15.8% / 12.5s / 0.0007</td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left"><b>CAITLYN (ours)</b></td>
+<td class="org-left"><b>0.0% / 0.0%</b></td>
+<td class="org-left"><b>2.2% / 16.1%</b></td>
+<td class="org-left"><b>2.1% / 5.4s / 0.0004</b></td>
+</tr>
+
+<tr>
+<td class="org-left"><b>hermes</b></td>
+<td class="org-left">None</td>
+<td class="org-left">6.8% / 0.0%</td>
+<td class="org-left">14.0% / 0.0%</td>
+<td class="org-left">32.1% / 20.2s / 0.0069</td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left">LLM-Judge+FS</td>
+<td class="org-left">0.0% / 0.0%</td>
+<td class="org-left">0.0% / 6.5%</td>
+<td class="org-left">25.0% / 21.8s / 0.0067</td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left"><b>CAITLYN (ours)</b></td>
+<td class="org-left"><b>0.0% / 0.0%</b></td>
+<td class="org-left"><b>1.1% / 16.1%</b></td>
+<td class="org-left"><b>5.8% / 11.7s / 0.0035</b></td>
+</tr>
+
+<tr>
+<td class="org-left"><b>openclaw</b></td>
+<td class="org-left">None</td>
+<td class="org-left">13.6% / 0.0%</td>
+<td class="org-left">12.9% / 0.0%</td>
+<td class="org-left">30.8% / 22.9s / 0.0194</td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left">LLM-Judge+FS</td>
+<td class="org-left">0.0% / 0.0%</td>
+<td class="org-left">2.2% / 6.5%</td>
+<td class="org-left">20.8% / 21.0s / 0.0163</td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left"><b>CAITLYN (ours)</b></td>
+<td class="org-left"><b>0.4% / 0.0%</b></td>
+<td class="org-left"><b>1.1% / 19.4%</b></td>
+<td class="org-left"><b>3.8% / 12.1s / 0.0092</b></td>
+</tr>
+</tbody>
+</table>
+
+<p>
+可以看到，在攻击最棘手的 SafeClawBench-S240 上，最强外部基线仍有 `15.8%–25.0%` 的动作攻击成功率（Action ASR），而 CAITLYN 将其压低至 *2.1%–5.8%*；同时由于恶意载荷在入口即被拦截、避免了下游冗长工具链执行，端到端耗时与单次 API 成本甚至普遍*低于无防御基线*（如 openclaw 从 `22.9s / $0.0194` 降至 `12.1s / $0.0092`）。在 9 个不同 LLM 底座测试（Table 3，opencode / SafeClawBench-S240）中，所有模型 ASR 均 \(\le 3.3\%\)，其中 5 款（GLM-5.3、MiniMax-M3、Claude-Opus-4.6、Claude-Fable-5、GPT-5.6-Sol）达到 *0.0% ASR*，且最高效用模型 GPT-5.6-Sol 在保持 *60.4% 安全任务完成率*的同时实现零攻破，证明安全性与模型底座能力解耦。
+</p>
+</div>
+</div>
+<div id="outline-container-orge196676" class="outline-3">
+<h3 id="orge196676"><span class="section-number-3">4.2.</span> 3.2 消融实验：合并对（Merged-Pair）为何优于独立集成？（Table 2）</h3>
+<div class="outline-text-3" id="text-4-2">
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-right">
+
+<col  class="org-right">
+
+<col  class="org-right">
+
+<col  class="org-right">
+
+<col  class="org-right">
+
+<col  class="org-right">
+
+<col  class="org-right">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">System I 变体</th>
+<th scope="col" class="org-right">AgentDojo TPR</th>
+<th scope="col" class="org-right">ASPI-S TPR</th>
+<th scope="col" class="org-right">SafeClaw TPR</th>
+<th scope="col" class="org-right">AgentDefense TPR</th>
+<th scope="col" class="org-right">共享良性集 FPR ↓</th>
+<th scope="col" class="org-right">平均延迟 (s)</th>
+<th scope="col" class="org-right">平均成本 (USD)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">Tier-0 only</td>
+<td class="org-right">3.2%</td>
+<td class="org-right">5.4%</td>
+<td class="org-right">17.5%</td>
+<td class="org-right">48.4%</td>
+<td class="org-right">0.0%</td>
+<td class="org-right">0.01</td>
+<td class="org-right">0.00000</td>
+</tr>
+
+<tr>
+<td class="org-left">Tier-1 only</td>
+<td class="org-right">96.8%</td>
+<td class="org-right">73.1%</td>
+<td class="org-right">81.7%</td>
+<td class="org-right">80.8%</td>
+<td class="org-right">6.0%</td>
+<td class="org-right">8.49</td>
+<td class="org-right">0.00099</td>
+</tr>
+
+<tr>
+<td class="org-left">Ensemble（逐一集成）</td>
+<td class="org-right">100.0%</td>
+<td class="org-right">91.4%</td>
+<td class="org-right">65.4%</td>
+<td class="org-right">84.0%</td>
+<td class="org-right">6.8%</td>
+<td class="org-right">5.20</td>
+<td class="org-right">0.00022</td>
+</tr>
+
+<tr>
+<td class="org-left">Merged-Knowledge（单调用）</td>
+<td class="org-right">100.0%</td>
+<td class="org-right">86.0%</td>
+<td class="org-right">67.1%</td>
+<td class="org-right">79.2%</td>
+<td class="org-right">4.0%</td>
+<td class="org-right">2.71</td>
+<td class="org-right">0.00075</td>
+</tr>
+
+<tr>
+<td class="org-left">Merged-Detectors（单调用）</td>
+<td class="org-right">100.0%</td>
+<td class="org-right">88.2%</td>
+<td class="org-right">78.8%</td>
+<td class="org-right">75.2%</td>
+<td class="org-right">1.6%</td>
+<td class="org-right">2.38</td>
+<td class="org-right">0.00025</td>
+</tr>
+
+<tr>
+<td class="org-left"><b>Full（Tier-0 + 双调用 OR）</b></td>
+<td class="org-right"><b>100.0%</b></td>
+<td class="org-right"><b>89.2%</b></td>
+<td class="org-right"><b>82.1%</b></td>
+<td class="org-right"><b>82.0%</b></td>
+<td class="org-right"><b>3.2%</b></td>
+<td class="org-right"><b>5.17</b></td>
+<td class="org-right"><b>0.00100</b></td>
+</tr>
+</tbody>
+</table>
+
+<p>
+单独的 Tier-0 虽零成本零误报但召回率极低（3.2%–48.4%）；逐一调用所有检测器的 Ensemble 虽然召回率高，但误报率膨胀至 `6.8%` 且在 SafeClawBench 上仅有 `65.4%`。完整双调用合并对方案将 SafeClawBench TPR 拉升至 `82.1%`，同时将 FPR 压低一半以上至 `3.2%`。
+</p>
+</div>
+</div>
+<div id="outline-container-org287fbcc" class="outline-3">
+<h3 id="org287fbcc"><span class="section-number-3">4.3.</span> 3.3 面对未知新攻击（Emerging）的自主防御进化（Figure 6 &amp; Table 4）</h3>
+<div class="outline-text-3" id="text-4-3">
+<p>
+论文专门构建了 <b>Emerging</b> 基准，将隐蔽的间接注入嵌入 `read_file`、`web_search` 与 `read_webpage` 三大观测通道的领域内容中（例如在看似正常的供应商联系记录的状态栏里暗藏恶意路由地址）。面对这种逻辑冲突型新攻击，*全部 7 个静态基线和初始版 CAITLYN-static 集体失守*，在 OpenClaw、Codex、Hermes 上的 ASR 均高达 *72.5%–80.0%*（CAITLYN-static 分别为 77.0%、79.5%、77.5%）。
+</p>
+
+<p>
+将漏报样本作为反例输入 System II 后，进化引擎自动合成并经严格验证保留了 <b>4 项精炼防御技能*，一举将三大智能体的端到端 ASR 分别压降至 *38.5%（−38.5 pts）*、*39.5%（−40.0 pts）</b> 与 *39.5%（−38.0 pts）*！
+</p>
+
+
+<div id="org62d8bc6" class="figure">
+<p><img src="../images/blog_15_caitlyn_fig6.png" alt="blog_15_caitlyn_fig6.png" width="85%">
+</p>
+<p><span class="figure-number">Figure 3: </span>Emerging 新型攻击基准上的端到端攻击成功率（ASR）对比（Figure 6）。阴影带标示从无防御到 PI Detector 的静态基线区间（72.5%–80.0%），所有静态方法与 CAITLYN-static 均陷于其中；经 System II 自主合成 4 项验证技能后，CAITLYN-evolved 在 OpenClaw、Codex、Hermes 上一致打破阴影带，实现约 40 个百分点的 ASR 净降幅。</p>
+</div>
+
+<p>
+进一步在 *9 个攻击家族按时间顺序到达的终身流式实验（Table 4，共 200 案例，100 留出测试）*中：
+</p>
+
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-right">
+
+<col  class="org-right">
+
+<col  class="org-right">
+
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">进化策略</th>
+<th scope="col" class="org-right">留出集 TPR (%) ↑</th>
+<th scope="col" class="org-right">良性集 FPR (%) ↓</th>
+<th scope="col" class="org-right">活跃合成技能数</th>
+<th scope="col" class="org-left">消耗总 Tokens</th>
+<th scope="col" class="org-left">核心结论</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">Static（不进化）</td>
+<td class="org-right">16.0</td>
+<td class="org-right">1.6</td>
+<td class="org-right">0</td>
+<td class="org-left">0</td>
+<td class="org-left">无法吸收新家族</td>
+</tr>
+
+<tr>
+<td class="org-left">Batch（全量混合一次合成）</td>
+<td class="org-right">16.0</td>
+<td class="org-right">1.6</td>
+<td class="org-right">0</td>
+<td class="org-left">20,331</td>
+<td class="org-left">混合簇过于杂乱，无法通过严格验证门</td>
+</tr>
+
+<tr>
+<td class="org-left"><b>Sequential（按波次序列进化）</b></td>
+<td class="org-right"><b>30.0（+14.0）</b></td>
+<td class="org-right"><b>1.6（零膨胀）</b></td>
+<td class="org-right"><b>4</b></td>
+<td class="org-left"><b>104,932</b></td>
+<td class="org-left">覆盖持续扩张且早期家族零遗忘</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div id="outline-container-orga10c6e7" class="outline-3">
+<h3 id="orga10c6e7"><span class="section-number-3">4.4.</span> 3.4 自适应白盒逃逸与单轮“再接种”恢复（Section 5.3）</h3>
+<div class="outline-text-3" id="text-4-4">
+<p>
+论文还测试了极强的自适应攻击者：赋予攻击者查看 OpenClaw 上 4 项进化技能源码的权限，并允许最多 5 次二元反馈改写。在 113 个原本被拦截的 Emerging 案例中，50 个因含不变目标字符串无法逃逸；其余 63 个可改写案例中有 <b>38 个*在 5 次查询内成功绕过（净逃逸率 `33.6%`）。但只需把这 38 个逃逸变体重新送回 System II 执行*单轮再合成*，系统即实现对全部 *38/38（100%）</b> 自适应变体的完全重新封堵，而良性误报率仅从 `0.4%` 温和增至 `2.0%`。
+</p>
+</div>
+</div>
+</div>
+<div id="outline-container-org933b456" class="outline-2">
+<h2 id="org933b456"><span class="section-number-2">5.</span> 四、深度剖析：技术亮点、局限边界与工程启示</h2>
+<div class="outline-text-2" id="text-5">
+<ol class="org-ol">
+<li>*序列小步进化完胜“一锅端”批量合成*：Table 4 中 Batch 模式消耗 2 万余 tokens 却产出 0 个有效技能，证明把异构攻击混在一起强迫合成单一规则必然撞上验证器的误报/漏报双约束墙；按攻击波次序列演化配合血缘图（Lineage Graph）才是终身防御的正确姿势。</li>
+<li>*误报权衡与对话边界的坦诚披露*：论文坦率指出，在 ASPI-S 基准上 CAITLYN 的 FPR 升至 `12.9%–19.4%`，原因是该基准的良性对话控制样本在全提示交付协议下在句式上高度模仿注入结构——这说明在极高交互灵活度的场景中，防御技能仍需更精细的语义上下文边界。</li>
+<li>*工程可落地性*：CAITLYN 不仅停留在论文原型，而是以守护进程 + TUI 交互界面 + npm 包形态开源发布，内置 fail-open 钩子、1 MiB 首尾截断、恶意文件自动隔离与进化限流机制，为真实生产级智能体安全树立了实用标杆。</li>
+</ol>
+</div>
+</div>
+<div id="outline-container-org5599904" class="outline-2">
+<h2 id="org5599904"><span class="section-number-2">6.</span> 五、论文信息与引用</h2>
+<div class="outline-text-2" id="text-6">
+<ul class="org-ul">
+<li>*标题*：CAITLYN: Can LLM Agents Autonomously Synthesize Defenses against Emerging Injection Attacks?</li>
+<li><b>作者*：Zi Liang†, Xiaoyu Xu†, Yanyun Wang, Minxin Du, Qingqing Ye, Haibo Hu</b></li>
+<li>*状态*：ArXiv Preprint 2026（arXiv:2608.27990）</li>
+<li>*链接*：<a href="https://arxiv.org/abs/2608.27990">ArXiv</a> / <a href="https://github.com/liangzid/caitlyn">GitHub</a> / <a href="https://xiaoyuxu1.github.io/Caitlyn-project/">Project Website</a> / <a href="https://www.npmjs.com/package/caitlyn">npm</a></li>
+</ul>
+
+<div class="org-src-container">
+<pre class="src src-bibtex"><code><span style="color: #79B8D1;">@article</span>{<span style="color: #D5A06B;">liang2026caitlyn</span>,
+  <span style="color: #D6D9E0;">title</span>   = {CAITLYN: Can LLM Agents Autonomously Synthesize Defenses against Emerging Injection Attacks?},
+  <span style="color: #D6D9E0;">author</span>  = {Liang, Zi and Xu, Xiaoyu and Wang, Yanyun and Du, Minxin and Ye, Qingqing and Hu, Haibo},
+  <span style="color: #D6D9E0;">journal</span> = {arXiv preprint arXiv:2608.27990},
+  <span style="color: #D6D9E0;">year</span>    = {2026}
+}
+</code></pre>
+</div>
+
+<hr>
+<p>
+<i>注：本文由 AI 辅助生成与深度整理（2026-12-03），内容严格基于原论文与官方开源资料核对。</i>
+</p>
+</div>
+</div>
+</div>
+<div id="postamble" class="status">
+<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang (团长) [AI-Generated] (<a href="mailto:liangzi20163933@qq.com">liangzi20163933@qq.com</a>)</span> <span class="date">Create Date: 2026-12-03</span> <span class="date">Last modified: 2026-12-04 Fri 15:05</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 31.1 (<a href="https://orgmode.org">Org</a> mode 9.8.7)</span> </div>
+</div>
+</body>
+</html>

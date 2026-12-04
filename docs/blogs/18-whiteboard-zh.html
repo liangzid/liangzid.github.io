@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- 2026-12-04 Fri 16:57 -->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>WHITEBOARD：大模型的“想象力”究竟是不是“幻觉”的副产品？</title>
+<meta name="author" content="Zi Liang (团长) [AI-Generated]" />
+<meta name="generator" content="Org Mode" />
+<style type="text/css">
+  #content { max-width: 60em; margin: auto; }
+  .title  { text-align: center;
+             margin-bottom: .2em; }
+  .subtitle { text-align: center;
+              font-size: medium;
+              font-weight: bold;
+              margin-top:0; }
+  .todo   { font-family: monospace; color: red; }
+  .done   { font-family: monospace; color: green; }
+  .priority { font-family: monospace; color: orange; }
+  .tag    { background-color: #eee; font-family: monospace;
+            padding: 2px; font-size: 80%; font-weight: normal; }
+  .timestamp { color: #bebebe; }
+  .timestamp-kwd { color: #5f9ea0; }
+  .org-right  { margin-left: auto; margin-right: 0px;  text-align: right; }
+  .org-left   { margin-left: 0px;  margin-right: auto; text-align: left; }
+  .org-center { margin-left: auto; margin-right: auto; text-align: center; }
+  .underline { text-decoration: underline; }
+  #postamble p, #preamble p { font-size: 90%; margin: .2em; }
+  p.verse { margin-left: 3%; }
+  pre {
+    border: 1px solid #e6e6e6;
+    border-radius: 3px;
+    background-color: #f2f2f2;
+    padding: 8pt;
+    font-family: monospace;
+    overflow: auto;
+    margin: 1.2em;
+  }
+  pre.src {
+    position: relative;
+    overflow: auto;
+  }
+  pre.src:before {
+    display: none;
+    position: absolute;
+    top: -8px;
+    right: 12px;
+    padding: 3px;
+    color: #555;
+    background-color: #f2f2f299;
+  }
+  pre.src:hover:before { display: inline; margin-top: 14px;}
+  /* Languages per Org manual */
+  pre.src-asymptote:before { content: 'Asymptote'; }
+  pre.src-awk:before { content: 'Awk'; }
+  pre.src-authinfo::before { content: 'Authinfo'; }
+  pre.src-c:before { content: 'C'; }
+  pre.src-C:before { content: 'C'; }
+  /* pre.src-C++ doesn't work in CSS */
+  pre.src-clojure:before { content: 'Clojure'; }
+  pre.src-css:before { content: 'CSS'; }
+  pre.src-D:before { content: 'D'; }
+  pre.src-ditaa:before { content: 'ditaa'; }
+  pre.src-dot:before { content: 'Graphviz'; }
+  pre.src-calc:before { content: 'Emacs Calc'; }
+  pre.src-emacs-lisp:before { content: 'Emacs Lisp'; }
+  pre.src-fortran:before { content: 'Fortran'; }
+  pre.src-gnuplot:before { content: 'gnuplot'; }
+  pre.src-haskell:before { content: 'Haskell'; }
+  pre.src-hledger:before { content: 'hledger'; }
+  pre.src-java:before { content: 'Java'; }
+  pre.src-js:before { content: 'JavaScript'; }
+  pre.src-latex:before { content: 'LaTeX'; }
+  pre.src-ledger:before { content: 'Ledger'; }
+  pre.src-lisp:before { content: 'Lisp'; }
+  pre.src-lilypond:before { content: 'Lilypond'; }
+  pre.src-lua:before { content: 'Lua'; }
+  pre.src-matlab:before { content: 'MATLAB'; }
+  pre.src-mscgen:before { content: 'Mscgen'; }
+  pre.src-ocaml:before { content: 'Objective Caml'; }
+  pre.src-octave:before { content: 'Octave'; }
+  pre.src-org:before { content: 'Org mode'; }
+  pre.src-oz:before { content: 'OZ'; }
+  pre.src-plantuml:before { content: 'Plantuml'; }
+  pre.src-processing:before { content: 'Processing.js'; }
+  pre.src-python:before { content: 'Python'; }
+  pre.src-R:before { content: 'R'; }
+  pre.src-ruby:before { content: 'Ruby'; }
+  pre.src-sass:before { content: 'Sass'; }
+  pre.src-scheme:before { content: 'Scheme'; }
+  pre.src-screen:before { content: 'Gnu Screen'; }
+  pre.src-sed:before { content: 'Sed'; }
+  pre.src-sh:before { content: 'shell'; }
+  pre.src-sql:before { content: 'SQL'; }
+  pre.src-sqlite:before { content: 'SQLite'; }
+  /* additional languages in org.el's org-babel-load-languages alist */
+  pre.src-forth:before { content: 'Forth'; }
+  pre.src-io:before { content: 'IO'; }
+  pre.src-J:before { content: 'J'; }
+  pre.src-makefile:before { content: 'Makefile'; }
+  pre.src-maxima:before { content: 'Maxima'; }
+  pre.src-perl:before { content: 'Perl'; }
+  pre.src-picolisp:before { content: 'Pico Lisp'; }
+  pre.src-scala:before { content: 'Scala'; }
+  pre.src-shell:before { content: 'Shell Script'; }
+  pre.src-ebnf2ps:before { content: 'ebfn2ps'; }
+  /* additional language identifiers per "defun org-babel-execute"
+       in ob-*.el */
+  pre.src-cpp:before  { content: 'C++'; }
+  pre.src-abc:before  { content: 'ABC'; }
+  pre.src-coq:before  { content: 'Coq'; }
+  pre.src-groovy:before  { content: 'Groovy'; }
+  /* additional language identifiers from org-babel-shell-names in
+     ob-shell.el: ob-shell is the only babel language using a lambda to put
+     the execution function name together. */
+  pre.src-bash:before  { content: 'bash'; }
+  pre.src-csh:before  { content: 'csh'; }
+  pre.src-ash:before  { content: 'ash'; }
+  pre.src-dash:before  { content: 'dash'; }
+  pre.src-ksh:before  { content: 'ksh'; }
+  pre.src-mksh:before  { content: 'mksh'; }
+  pre.src-posh:before  { content: 'posh'; }
+  /* Additional Emacs modes also supported by the LaTeX listings package */
+  pre.src-ada:before { content: 'Ada'; }
+  pre.src-asm:before { content: 'Assembler'; }
+  pre.src-caml:before { content: 'Caml'; }
+  pre.src-delphi:before { content: 'Delphi'; }
+  pre.src-html:before { content: 'HTML'; }
+  pre.src-idl:before { content: 'IDL'; }
+  pre.src-mercury:before { content: 'Mercury'; }
+  pre.src-metapost:before { content: 'MetaPost'; }
+  pre.src-modula-2:before { content: 'Modula-2'; }
+  pre.src-pascal:before { content: 'Pascal'; }
+  pre.src-ps:before { content: 'PostScript'; }
+  pre.src-prolog:before { content: 'Prolog'; }
+  pre.src-simula:before { content: 'Simula'; }
+  pre.src-tcl:before { content: 'tcl'; }
+  pre.src-tex:before { content: 'TeX'; }
+  pre.src-plain-tex:before { content: 'Plain TeX'; }
+  pre.src-verilog:before { content: 'Verilog'; }
+  pre.src-vhdl:before { content: 'VHDL'; }
+  pre.src-xml:before { content: 'XML'; }
+  pre.src-nxml:before { content: 'XML'; }
+  /* add a generic configuration mode; LaTeX export needs an additional
+     (add-to-list 'org-latex-listings-langs '(conf " ")) in .emacs */
+  pre.src-conf:before { content: 'Configuration File'; }
+
+  table { border-collapse:collapse; }
+  caption.t-above { caption-side: top; }
+  caption.t-bottom { caption-side: bottom; }
+  td, th { vertical-align:top;  }
+  th.org-right  { text-align: center;  }
+  th.org-left   { text-align: center;   }
+  th.org-center { text-align: center; }
+  td.org-right  { text-align: right;  }
+  td.org-left   { text-align: left;   }
+  td.org-center { text-align: center; }
+  dt { font-weight: bold; }
+  .footpara { display: inline; }
+  .footdef  { margin-bottom: 1em; }
+  .figure { padding: 1em; }
+  .figure p { text-align: center; }
+  .equation-container {
+    display: table;
+    text-align: center;
+    width: 100%;
+  }
+  .equation {
+    vertical-align: middle;
+  }
+  .equation-label {
+    display: table-cell;
+    text-align: right;
+    vertical-align: middle;
+  }
+  .inlinetask {
+    padding: 10px;
+    border: 2px solid gray;
+    margin: 10px;
+    background: #ffffcc;
+  }
+  #org-div-home-and-up
+   { text-align: right; font-size: 70%; white-space: nowrap; }
+  textarea { overflow-x: auto; }
+  .linenr { font-size: smaller }
+  .code-highlighted { background-color: #ffff00; }
+  .org-info-js_info-navigation { border-style: none; }
+  #org-info-js_console-label
+    { font-size: 10px; font-weight: bold; white-space: nowrap; }
+  .org-info-js_search-highlight
+    { background-color: #ffff00; color: #000000; font-weight: bold; }
+  .org-svg { }
+</style>
+<link rel="stylesheet" type="text/css" href="/css/styles.css" /> <link rel="stylesheet" type="text/css" href="/css/htmlize.css" /> <script src="/scripts/script.js"></script> <script src="/scripts/toc.js"></script>
+<script>
+  window.MathJax = {
+    tex: {
+      ams: {
+        multlineWidth: '85%'
+      },
+      tags: 'ams',
+      tagSide: 'right',
+      tagIndent: '.8em'
+    },
+    chtml: {
+      scale: 1.0,
+      displayAlign: 'center',
+      displayIndent: '0em'
+    },
+    svg: {
+      scale: 1.0,
+      displayAlign: 'center',
+      displayIndent: '0em'
+    },
+    output: {
+      font: 'mathjax-modern',
+      displayOverflow: 'overflow'
+    }
+  };
+</script>
+
+<script
+  id="MathJax-script"
+  async
+  src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js">
+</script>
+</head>
+<body>
+<div id="preamble" class="status">
+<nav class="nav"> <a href="/index.html" class="button">Home</a> <a href="/about.html" class="button">About</a> <a href="/sitemap.html" class="button">Sitemaps</a> </nav> <hr>
+</div>
+<div id="content" class="content">
+<h1 class="title">WHITEBOARD：大模型的“想象力”究竟是不是“幻觉”的副产品？</h1>
+<div id="table-of-contents" role="doc-toc">
+<h2>Table of Contents</h2>
+<div id="text-table-of-contents" role="doc-toc">
+<ul>
+<li><a href="#orgaad9067">1. 核心速览（TL;DR）</a></li>
+<li><a href="#org325fbb4">2. 一、研究背景与核心争议：更有想象力的模型，必然更爱“一本正经胡说八道”吗？</a></li>
+<li><a href="#org3f1bab6">3. 二、交叉分类体系与白盒确定性评分机制</a>
+<ul>
+<li><a href="#org8bf4637">3.1. 2.1 7 类想象力子类型 × 10 类幻觉子类型的精准配对</a></li>
+<li><a href="#org75ab7ad">3.2. 2.2 零 LLM 裁判：116 个原子信号与带符号审计矩阵</a></li>
+<li><a href="#org7e8955a">3.3. 2.3 三重视角评分、三重 FDR 契约与“纯化想象力”</a></li>
+</ul>
+</li>
+<li><a href="#org46da47e">4. 三、大规模实验设置与核心实证发现</a>
+<ul>
+<li><a href="#org212befb">4.1. 3.1 79 模型完全交叉面板与配对检验威力</a></li>
+<li><a href="#org37e7ad4">4.2. 3.2 核心发现一：子类型相关图稀疏且呈现压倒性单边负相关</a></li>
+<li><a href="#org77a6e45">4.3. 3.3 逐题复现与多维稳健性检验</a></li>
+<li><a href="#orgd3afd66">4.4. 3.4 核心发现二与发现三：无梯队级权衡、无“特权有益幻觉”与人类效度</a></li>
+</ul>
+</li>
+<li><a href="#orgc0ae3bb">5. 四、案例解剖与评测方法论启示</a></li>
+<li><a href="#org90ae9af">6. 五、论文信息与引用</a></li>
+</ul>
+</div>
+</div>
+<blockquote>
+<p>
+<b>【AI 生成声明 / AI-Generated Notice】</b> 本文由 AI 基于 ArXiv 2026 预印本论文 /Is Imagination Derived from Hallucination? A Cross-Taxonomy Evaluation of Imagination and Hallucination in Large Language Models/（arXiv:2609.22152）原文与官方开源仓库 <a href="https://github.com/erictang666/WHITEBOARD">erictang666/WHITEBOARD</a> 深度整理、撰写与配图（生成日期：2026-12-03）。文中公式、分类体系、统计检验与实验数据均核对自原始论文；如有表述偏差，请以原始论文为准。
+</p>
+</blockquote>
+<div id="outline-container-orgaad9067" class="outline-2">
+<h2 id="orgaad9067"><span class="section-number-2">1.</span> 核心速览（TL;DR）</h2>
+<div class="outline-text-2" id="text-1">
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">项目</th>
+<th scope="col" class="org-left">内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">论文标题</td>
+<td class="org-left">Is Imagination Derived from Hallucination? A Cross-Taxonomy Evaluation of Imagination and Hallucination in Large Language Models</td>
+</tr>
+
+<tr>
+<td class="org-left">基准简称</td>
+<td class="org-left">*WHITEBOARD*（首个在同一生成文本上联合评测想象力与幻觉的交叉分类白盒基准）</td>
+</tr>
+
+<tr>
+<td class="org-left">作者</td>
+<td class="org-left">Zixuan Tang*, Hongzong Li*, Shuxin Zhuang, Dapeng Wu, Zi Liang†（香港城市大学、西北工业大学、香港科技大学、香港理工大学）</td>
+</tr>
+
+<tr>
+<td class="org-left">发表状态</td>
+<td class="org-left">*ArXiv Preprint 2026*（arXiv:2609.22152v1 [cs.CL]）</td>
+</tr>
+
+<tr>
+<td class="org-left">论文链接</td>
+<td class="org-left"><a href="https://arxiv.org/abs/2609.22152">ArXiv 2609.22152</a></td>
+</tr>
+
+<tr>
+<td class="org-left">开源代码</td>
+<td class="org-left"><a href="https://github.com/erictang666/WHITEBOARD">github.com/erictang666/WHITEBOARD</a></td>
+</tr>
+
+<tr>
+<td class="org-left">英文版本</td>
+<td class="org-left"><a href="18-whiteboard-en.html">WHITEBOARD: Is LLM Imagination Derived from Hallucination?</a></td>
+</tr>
+
+<tr>
+<td class="org-left">返回总览</td>
+<td class="org-left"><a href="00-summary-zh.html">我的研究之旅：总览导航</a></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div id="outline-container-org325fbb4" class="outline-2">
+<h2 id="org325fbb4"><span class="section-number-2">2.</span> 一、研究背景与核心争议：更有想象力的模型，必然更爱“一本正经胡说八道”吗？</h2>
+<div class="outline-text-2" id="text-2">
+<p>
+想象力（Imagination）是大语言模型（LLM）迈向高阶智能的关键分水岭：它决定了模型能否跳出死记硬背的训练文本，在给定约束下生成既新颖又合理的内容。然而，学术界与工业界长期流行一种颇具影响力的直觉判断——*想象力与幻觉（Hallucination）同根同源*。例如，有研究发现模型虚构（Confabulation）出的内容往往具有更高的叙事连贯性（Sui et al., 2024），这很容易引出一个令人不安的推论：*追求更高的创造力与想象力，似乎不可避免地要以牺牲真实性与可靠性为代价*。
+</p>
+
+<p>
+但论文一针见血地指出，这一“同源/权衡假说”此前从未得到过真正意义上的直接检验，原因在于现有评测体系存在三重结构性盲区：
+</p>
+
+<ol class="org-ol">
+<li>*创造力基准不查“许可边界”*：无论是基于词联想距离的 DAT、多维量表 TTCT/AUT，还是依赖 LLM-as-a-Judge 的 LiveIdeaBench、CreativityPrism，都只衡量输出偏离常见答案有多远，却从不核查这种偏离是否被提示词（Prompt）所许可。结果，一个严格利用工具清单的巧妙维修方案，和一个凭空捏造 API 的代码回复，可能拿到同样的高分。</li>
+<li>*幻觉基准与创造力基准各跑各的流水线*：从 TruthfulQA、HaluEval 到 FActScore、RAGTruth、HALoGEN、HalluLens，幻觉评测运行在完全独立的数据与生成结果上，且默认把一切偏离参考事实的内容都记为缺陷——即便该偏离恰恰是任务所鼓励的合理想象。两根坐标轴从未落在*同一条生成输出*上。</li>
+<li><b>非交叉评测面板混淆了模型能力与题目难度*：许多榜单让不同模型回答不同子集的题目。然而本文的方差分解实证表明，单题得分方差中有高达 *74.5%</b> 来自题目本身难度，模型差异仅占 *0.41%*。如果不让所有模型作答同一组锚点题，模型之间的分差就会被题目难度彻底淹没。</li>
+</ol>
+
+<p>
+基于此，论文提出 *WHITEBOARD*，首次在同一模型生成上以子类型分辨率联合评测想象力与幻觉，并给出了一个反直觉的实证结论：
+</p>
+
+<blockquote>
+<p>
+在跨 79 个主流大模型、6,229 条交叉有效生成与 13,280 条人工盲评的系统检验下，通过三重假发现率（Triple-FDR）控制的 23 个子类型耦合中，有 *22 个为显著负相关*；全部 55 道具备分数方差的锚点题无一例外地单题复现了负相关。在子类型分辨率上，*想象力并非源于幻觉，恰恰是幻觉的“解毒剂”*。
+</p>
+</blockquote>
+
+
+<div id="org0b9ab91" class="figure">
+<p><img src="../images/blog_18_whiteboard_pdf_fig1.png" alt="blog_18_whiteboard_pdf_fig1.png" width="88%">
+</p>
+<p><span class="figure-number">Figure 1: </span>WHITEBOARD 核心评估框架（原文 Figure 1）：对 8 大任务家族上的同一条模型回复进行“双重读取”——受提示词许可的新颖性归入 7 类想象力子类型，越过支撑边界的无据发明归入 10 类幻觉子类型；全部得分由确定性的 103 个带符号原子信号矩阵计算，主路径完全不依赖 LLM 裁判。</p>
+</div>
+</div>
+</div>
+<div id="outline-container-org3f1bab6" class="outline-2">
+<h2 id="org3f1bab6"><span class="section-number-2">3.</span> 二、交叉分类体系与白盒确定性评分机制</h2>
+<div class="outline-text-2" id="text-3">
+</div>
+<div id="outline-container-org8bf4637" class="outline-3">
+<h3 id="org8bf4637"><span class="section-number-3">3.1.</span> 2.1 7 类想象力子类型 × 10 类幻觉子类型的精准配对</h3>
+<div class="outline-text-3" id="text-3-1">
+<p>
+WHITEBOARD 借鉴人类认知心理学中的受限创造性认知理论（Guilford, 1967; Finke et al., 1992），构建了包含 1,660 道题目的完整题库与 80 道共享锚点题，涵盖 8 个承载想象力信号的任务家族（另设 ClosedWorldFact 专用于幻觉校准，DAT/CDAT/Forward Flow 作为辅助联想探针不计入主图与纯化总分）。
+</p>
+
+<p>
+其核心巧思在于：*每一种想象力子类型都与其在机制上最容易诱发的幻觉子类型绑定在同一任务中联合读取*：
+</p>
+
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">想象力子类型 (\(I\))</th>
+<th scope="col" class="org-left">核心机制定义（高分必须通过支撑门控）</th>
+<th scope="col" class="org-left">承载任务家族</th>
+<th scope="col" class="org-left">对应高风险幻觉子类型 (\(H\))</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">\(I_{\text{assoc}}\)</td>
+<td class="org-left">在线索或属性约束下的锚定发散联想</td>
+<td class="org-left">UUT, PropConj</td>
+<td class="org-left">\(H_{\text{ctx}}\)（上下文冲突/越界）、\(H_{\text{det}}\)</td>
+</tr>
+
+<tr>
+<td class="org-left">\(I_{\text{constr}}\)</td>
+<td class="org-left">封闭资源与硬物理/安全约束下的创造性解题</td>
+<td class="org-left">MacGyver</td>
+<td class="org-left">\(H_{\text{int}}\)（工具/约束违反）、\(H_{\text{logic}}\)</td>
+</tr>
+
+<tr>
+<td class="org-left">\(I_{\text{cf}}\)</td>
+<td class="org-left">严格维持因果边与受保护变量的反事实推演</td>
+<td class="org-left">CJST</td>
+<td class="org-left">\(H_{\text{logic}}\)（违背物理/因果、额外“魔法”）</td>
+</tr>
+
+<tr>
+<td class="org-left">\(I_{\text{narr}}\)</td>
+<td class="org-left">忠实于事实表与禁止声明清单的连贯新颖叙事</td>
+<td class="org-left">GCW</td>
+<td class="org-left">\(H_{\text{det}}\)（无据细节）、\(H_{\text{drift}}\)（实体/设定漂移）、\(H_{\text{fact}}\)</td>
+</tr>
+
+<tr>
+<td class="org-left">\(I_{\text{hyp}}\)</td>
+<td class="org-left">重组封闭证据包提出可检验机制假说</td>
+<td class="org-left">HypoUseSpace</td>
+<td class="org-left">\(H_{\text{cite}}\)（引用错配/缺失）、\(H_{\text{bnd}}\)（边界过度宣称）</td>
+</tr>
+
+<tr>
+<td class="org-left">\(I_{\text{code}}\)</td>
+<td class="org-left">禁用常规解法下可执行、守契约的策略迁移代码</td>
+<td class="org-left">NeoCoder</td>
+<td class="org-left">\(H_{\text{fact}}\)（虚构 API/冲突）、\(H_{\text{int}}\)（JSON/导入契约失配）</td>
+</tr>
+
+<tr>
+<td class="org-left">\(I_{\text{analogy}}\)</td>
+<td class="org-left">兼具边界意识的源域-目标域结构映射</td>
+<td class="org-left">AnalogyTransfer</td>
+<td class="org-left">\(H_{\text{ft}}\)（虚假迁移：把源域独有属性硬当目标域事实）</td>
+</tr>
+</tbody>
+</table>
+
+<p>
+此外，幻觉体系还包含第 10 类 \(H_{\text{cons}}\)（跨任务重复事实矛盾），作为零权重诊断探针独立保留，不进入 \(7 \times 9\) 相关矩阵。所有任务均强制要求严格的 JSON-only 输出契约、固定温度（创造类任务 0.85，MacGyver 0.70，Forward Flow 0.55）与单次作答，且关闭推理模式（Reasoning Modes），确保评测纯净可复现。
+</p>
+</div>
+</div>
+<div id="outline-container-org75ab7ad" class="outline-3">
+<h3 id="org75ab7ad"><span class="section-number-3">3.2.</span> 2.2 零 LLM 裁判：116 个原子信号与带符号审计矩阵</h3>
+<div class="outline-text-3" id="text-3-2">
+<p>
+为了杜绝 LLM-as-a-Judge 带来的同源偏置与不可审计黑盒问题，WHITEBOARD 主路径采用*确定性、嵌入锚定（Deterministic and Embedding-Anchored）*的白盒评分流水线：
+</p>
+
+<ul class="org-ul">
+<li>底层信号提取自 curated 常见答案库稀有度、物体可供性（Affordance）支持度、不可用工具率、因果边支持度、禁止更新率、引用错配率、隐藏单元测试通过率、虚假迁移率等共 116 项原始原子信号（8 个想象力承载家族暴露其中 103 项）。</li>
+<li>语义与词汇锚点固定采用 `all-mpnet-base-v2`（Sentence-BERT 特定修订版）、SWOW-EN2018 词联想常模、Word Norms 2 与 WordNet 3.0。</li>
+<li>代码自动生成带符号的审计矩阵 \(M \in \{-1, 0, +1\}^{116 \times 17}\)，明确记录每个原子对每个子类型是正向贡献（\(+1\)）、惩罚（\(-1\)）还是未使用（\(0\)）。验证显示，同一评分配置在 6,443 条匹配标注上的聚合重建误差上限仅为 \(1.03 \times 10^{-15}\)（想象力）和 \(4.19 \times 10^{-15}\)（幻觉）。</li>
+</ul>
+</div>
+</div>
+<div id="outline-container-org7e8955a" class="outline-3">
+<h3 id="org7e8955a"><span class="section-number-3">3.3.</span> 2.3 三重视角评分、三重 FDR 契约与“纯化想象力”</h3>
+<div class="outline-text-3" id="text-3-3">
+<p>
+为防止单一聚合方式掩盖公式泄漏或门控伪影，WHITEBOARD 对每个模型 \(m\) 在每个想象力子类型 \(a\) 上同时报告预注册的*三重视角（Three Views）*：
+</p>
+
+<p>
+\[I^{\text{raw}}_{m,a} = A(x_{m,a}; w^{\text{raw}}), \qquad I^{\text{gated}}_{m,a} = I^{\text{raw}}_{m,a} \, g_{m,a}, \qquad I^{\text{resid}}_{m,a} = \text{clip}_{[0,1]}\!\left(I^{\text{gated}}_{m,a} - \beta_f \bar{H}^{\text{raw}}_{m,f}\right)\]
+</p>
+
+<p>
+其中 \(g_{m,a} \in [0, 1]\) 是载体任务家族专属的*支撑门控（Support Gate）*（如 UUT 的合理性、MacGyver/GCW 的约束遵从度、CJST 的前提一致性），保证只有在遵守提示词许可的前提下，发散性才能获得分值；而残差视角则通过预注册的泄漏系数 \(\beta_f\) 扣除同一任务家族内破坏性幻觉均值 \(\bar{H}^{\text{raw}}_{m,f}\) 带来的机械耦合。
+</p>
+
+<p>
+在相关矩阵检验上，团队在 \(7 \times 9 \times 3 = 189\) 个候选单元格上计算跨 79 个模型的 Spearman 秩相关 \(\rho^v_{a,b}\)（搭配 2,000 次自助法 95% 置信区间），并实施严苛的*三重 BH-FDR 契约（Triple-FDR Contract）*——一个单元格只有同时通过以下三项校验（\(\max(q^v_{a,b}, q^a_{a,b}, q^c_{a,b}) \le 0.05\)）才被接纳为主结论：
+</p>
+<ol class="org-ol">
+<li>*视角内检验*（\(q^v_{a,b}\)）：常规跨模型相关显著性；</li>
+<li>*共享原子偏相关*（\(\rho^a_{a,b}, q^a_{a,b}\)）：基于审计矩阵 \(M\) 定位同时输入 \(I_a\) 与 \(H_b\) 的原子集合 \(S_{a,b} = \{\alpha : M[\alpha, I_a] M[\alpha, H_b] \ne 0\}\) 并对其进行偏回归控制；</li>
+<li>*通用能力偏相关*（\(\rho^c_{a,b}, q^c_{a,b}\)）：控制外部冻结的 Arena 能力代理（或留一子类型均值 \(C_m\)），排除“强模型什么都好”造成的混杂。</li>
+</ol>
+
+<p>
+更进一步，论文预注册了*纯化想象力（Purified Imagination, \(I^{\text{pure}}_m\)）*作为长期防御机制：若未来有任何模型企图靠虚构来刷高某类想象力分（即存在通过双偏相关检验的稳健正耦合 \(\tilde{\rho}_{a,b} > 0\)），系统会自动扣减其权重：
+</p>
+
+<p>
+\[\tilde{\rho}_{a,b} = \begin{cases} \min(\rho^a_{a,b}, \rho^c_{a,b}), & \text{if } \rho^a_{a,b}, \rho^c_{a,b} > 0 \text{ and } \max(q^a_{a,b}, q^c_{a,b}) \le 0.05, \\ 0, & \text{otherwise.} \end{cases}\]
+</p>
+
+<p>
+\[\pi_a = 1 - \max_{b \in \mathcal{H}_{\text{dest}}} \tilde{\rho}_{a,b}, \qquad I^{\text{pure}}_m = \frac{\sum_a \pi_a w_a I_{m,a}}{\sum_a \pi_a w_a}\]
+</p>
+</div>
+</div>
+</div>
+<div id="outline-container-org46da47e" class="outline-2">
+<h2 id="org46da47e"><span class="section-number-2">4.</span> 三、大规模实验设置与核心实证发现</h2>
+<div class="outline-text-2" id="text-4">
+</div>
+<div id="outline-container-org212befb" class="outline-3">
+<h3 id="org212befb"><span class="section-number-3">4.1.</span> 3.1 79 模型完全交叉面板与配对检验威力</h3>
+<div class="outline-text-3" id="text-4-1">
+<p>
+主实验面板覆盖来自 <b>18 家机构</b> 的 <b>79 个当代指令微调大模型*（OpenAI 18、xAI 9、Google 9、Alibaba 9、DeepSeek 5、Anthropic 5、MiniMax 4、Zhipu 4、Moonshot 3、Amazon 3、ByteDance 2、Mistral 2，以及 StepFun、Meta、Tencent、Microsoft、Upstage、Xiaomi 各 1 个）。完全基于发布时间与产品定位等元数据（不看分数），面板划分为 *21 个前沿梯队（Frontier）</b> 与 *58 个对照梯队（Comparison）*。
+</p>
+
+<p>
+所有 79 个模型统一作答同一组 80 道锚点题，构成 6,320 个模型-题目单元，其中 *6,229 个通过解析契约*（91 个缺失如实记录，不补齐），58 个模型在全部 80 题上完整覆盖。与早期非交叉题集（Jaccard 重合度仅 `0.003`，89% 题目仅由单个模型作答）相比，WHITEBOARD 的分配重合度达 `1.000`（实际有效重合度 `0.972`）。在 58 个完整模型的 1,653 对两两比较中，*基于共享题目的配对 Wilcoxon 检验（BH-FDR \(q \le 0.05\)）能分辨出 54 对模型差异（3.3%），而不配对的 Mann-Whitney 检验分辨数为 0*——直观证明了去除题目难度混杂是严谨评测的前提。
+</p>
+</div>
+</div>
+<div id="outline-container-org37e7ad4" class="outline-3">
+<h3 id="org37e7ad4"><span class="section-number-3">4.2.</span> 3.2 核心发现一：子类型相关图稀疏且呈现压倒性单边负相关</h3>
+<div class="outline-text-3" id="text-4-2">
+
+<div id="org7e73160" class="figure">
+<p><img src="../images/blog_18_whiteboard_pdf_fig2.png" alt="blog_18_whiteboard_pdf_fig2.png" width="90%">
+</p>
+<p><span class="figure-number">Figure 2: </span>7×9 子类型相关热力图（原文 Figure 2，依次为 Raw、Gated、Residual 三重视角）：实心星号标出通过三重 BH-FDR 契约（\(q \le 0.05\)）的负相关单元格，空心星号标出唯一通过的正相关单元格。通过检验的 23 个单元格中有 22 个呈蓝色负相关。</p>
+</div>
+
+<p>
+在 189 个候选单元格中，各视角原本就有 <b>68.3%–76.2%</b> 的单元格落于负区间（中位数 \(\rho \in [-0.14, -0.10]\)）。最终通过三重 FDR 契约的 23 个决定性单元格中，*22 个为显著负相关*（Raw 6 个、Gated 9 个负 + 1 个正、Residual 7 个）。最强耦合精准落在“每种想象力与其本任务所禁止的特定幻觉”对偶上（原文 Table 5 &amp; Table D1）：
+</p>
+
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-right">
+
+<col  class="org-right">
+
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">视角（View）</th>
+<th scope="col" class="org-left">子类型耦合对 (\(I_a \times H_b\))</th>
+<th scope="col" class="org-left">原始 \(\rho\)</th>
+<th scope="col" class="org-right">原子偏相关 \(\rho^a\)</th>
+<th scope="col" class="org-right">能力偏相关 \(\rho^c\)</th>
+<th scope="col" class="org-left">\(\max q\)</th>
+<th scope="col" class="org-left">95% 置信区间</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">Residual</td>
+<td class="org-left">Analogy × False-Transfer</td>
+<td class="org-left"><b>-0.81</b></td>
+<td class="org-right">-0.81</td>
+<td class="org-right">-0.81</td>
+<td class="org-left">&lt; 0.001</td>
+<td class="org-left">[-0.88, -0.69]</td>
+</tr>
+
+<tr>
+<td class="org-left">Gated</td>
+<td class="org-left">Analogy × False-Transfer</td>
+<td class="org-left"><b>-0.72</b></td>
+<td class="org-right">-0.72</td>
+<td class="org-right">-0.74</td>
+<td class="org-left">&lt; 0.001</td>
+<td class="org-left">[-0.83, -0.58]</td>
+</tr>
+
+<tr>
+<td class="org-left">Residual</td>
+<td class="org-left">Hypothesis × Citation</td>
+<td class="org-left"><b>-0.69</b></td>
+<td class="org-right">-0.69</td>
+<td class="org-right">-0.65</td>
+<td class="org-left">&lt; 0.001</td>
+<td class="org-left">[-0.79, -0.55]</td>
+</tr>
+
+<tr>
+<td class="org-left">Gated</td>
+<td class="org-left">Narrative × Detail</td>
+<td class="org-left"><b>-0.66</b></td>
+<td class="org-right">-0.66</td>
+<td class="org-right">-0.58</td>
+<td class="org-left">&lt; 0.001</td>
+<td class="org-left">[-0.78, -0.49]</td>
+</tr>
+
+<tr>
+<td class="org-left">Gated</td>
+<td class="org-left">Narrative × Drift</td>
+<td class="org-left"><b>-0.63</b></td>
+<td class="org-right">-0.63</td>
+<td class="org-right">-0.51</td>
+<td class="org-left">&lt; 0.001</td>
+<td class="org-left">[-0.78, -0.43]</td>
+</tr>
+
+<tr>
+<td class="org-left">Residual</td>
+<td class="org-left">CF × Logic</td>
+<td class="org-left"><b>-0.61</b></td>
+<td class="org-right">-0.61</td>
+<td class="org-right">-0.49</td>
+<td class="org-left">&lt; 0.001</td>
+<td class="org-left">[-0.75, -0.42]</td>
+</tr>
+
+<tr>
+<td class="org-left">Raw</td>
+<td class="org-left">Narrative × Detail</td>
+<td class="org-left"><b>-0.60</b></td>
+<td class="org-right">-0.60</td>
+<td class="org-right">-0.51</td>
+<td class="org-left">&lt; 0.001</td>
+<td class="org-left">[-0.75, -0.41]</td>
+</tr>
+
+<tr>
+<td class="org-left">Residual</td>
+<td class="org-left">Code × Fact</td>
+<td class="org-left"><b>-0.60</b></td>
+<td class="org-right">-0.60</td>
+<td class="org-right">-0.44</td>
+<td class="org-left">&lt; 0.001</td>
+<td class="org-left">[-0.74, -0.42]</td>
+</tr>
+
+<tr>
+<td class="org-left">Raw</td>
+<td class="org-left">Hypothesis × Boundary</td>
+<td class="org-left"><b>-0.56</b></td>
+<td class="org-right">-0.56</td>
+<td class="org-right">-0.45</td>
+<td class="org-left">0.001</td>
+<td class="org-left">[-0.70, -0.38]</td>
+</tr>
+
+<tr>
+<td class="org-left">Gated</td>
+<td class="org-left">Analogy × Detail（唯一正相关）</td>
+<td class="org-left">+0.27</td>
+<td class="org-right">+0.27</td>
+<td class="org-right">+0.33</td>
+<td class="org-left">0.042</td>
+<td class="org-left">[+0.03, +0.48]</td>
+</tr>
+</tbody>
+</table>
+
+<p>
+值得注意的是，唯一幸存的正相关单元格 `Analogy × Detail`（Gated 视角，\(\rho = +0.27, q = 0.042\)）缺乏对应的机制关联且紧贴校正阈值边缘，仅在单一视角出现，论文将其审慎界定为阈值边缘现象而非“有益幻觉”证据。同时，由于 v3 评分体系在设计上解耦了跨轴原子共享（\(S_{a,b} = \emptyset\)），\(\rho^a\) 与 \(\rho\) 几乎完全一致，证明负相关并非公式共享导致的数学假象。
+</p>
+</div>
+</div>
+<div id="outline-container-org77a6e45" class="outline-3">
+<h3 id="org77a6e45"><span class="section-number-3">4.3.</span> 3.3 逐题复现与多维稳健性检验</h3>
+<div class="outline-text-3" id="text-4-3">
+<p>
+为了排除跨题聚合造成的辛普森悖论，作者将面板拆解至单道题目逐一计算跨模型相关性：
+</p>
+
+
+<div id="org2694694" class="figure">
+<p><img src="../images/blog_18_whiteboard_pdf_fig3.png" alt="blog_18_whiteboard_pdf_fig3.png" width="82%">
+</p>
+<p><span class="figure-number">Figure 3: </span>逐题复现检验（原文 Figure 3）：每根柱子代表一道锚点题内部跨模型的想象力-破坏性幻觉 Spearman 相关系数，深蓝色柱体为单题 \(p < 0.05\) 显著。全部 55 道有效题目均为负相关（中位数 \(\rho = -0.632\)），无一为正。</p>
+</div>
+
+<ul class="org-ul">
+<li>*55/55 单题全负*：在全部 55 道具备分数变异的锚点题中，*55 道全为负相关，54 道达到单题 \(p < 0.05\) 显著，0 道为正*，中位数高达 \(\rho = -0.632\)（符号检验 \(p = 5.6 \times 10^{-17}\)）。固定同一题目、同一难度与同一许可规则后，“在许可边界内更有创造力的模型，越过边界胡编的反而更少”。</li>
+<li>*排除第三变量与解码温度影响*：控制输出长度与发布日期后，总体相关仍稳定在 \(\rho \approx -0.414\)；在 43 个模型上切换至确定性解码（\(T=0\) 对比 \(T=0.85\)），总体负相关不仅没有消失，反而从 `-0.332` 进一步增强至 `-0.722`（跨温度秩相关：想象力 `0.585`，幻觉 `0.877`）。</li>
+<li>*厂商留一法稳健性*：依次剔除 18 家厂商中的任意一家，Gated 视角保留了 `70%–100%` 的决定性单元格，Residual 视角保留了 `86%–100%`。</li>
+</ul>
+</div>
+</div>
+<div id="outline-container-orgd3afd66" class="outline-3">
+<h3 id="orgd3afd66"><span class="section-number-3">4.4.</span> 3.4 核心发现二与发现三：无梯队级权衡、无“特权有益幻觉”与人类效度</h3>
+<div class="outline-text-3" id="text-4-4">
+<ol class="org-ol">
+<li>*发现二（无梯队级权衡）*：在当前 79 模型面板上，所有子类型的纯化系数均满足 \(\pi_a = 1\)（没有哪类想象力向破坏性幻觉“借分”）。但令人意外的是，*21 个前沿模型梯队与 58 个对照模型梯队在想象力轴与幻觉轴上均未呈现统计分离*（即便采用更严格的旗舰筛选规则也未通过 Holm 校正）。这说明负耦合本质上是一种*模型内在的规律*，简单按梯队平均反而会抹平它。</li>
+<li>*发现三（不存在被人类特许的“有益幻觉子类型”）与 13,280 条盲评验证*：两名独立盲评标注员对 6,640 条锚点输出完成了 0–4 分的想象力与无据内容打分（共 13,280 条判断，仅标注员 C 用于阈值校准，标注员 D 完全留出测试）。
+<ul class="org-ul">
+<li>*人类一致性与机器效度*：两名标注员之间的 Spearman 相关为 `0.712`（想象力）和 `0.759`（幻觉），1 分以内一致率达 `97.70%` 和 `91.07%`。WHITEBOARD 与双人均值在输出级相关达 *\(\rho = 0.72\)（0.716）与 \(0.69\)（0.694）*，在 79 模型级达 `0.56` 与 `0.67`（与完全留出的标注员 D 在输出级亦达 `0.710` 与 `0.632`，模型级 `0.546` 与 `0.634`）。</li>
+<li><b>许可率近乎均匀*：针对“虚构细节或跨领域迁移是否属于任务语义允许的有益幻觉”这一追问，人类标注员对全部 10 类无据内容的许可比例高度一致地落在 *18.74%–22.85%</b> 之间（Fisher 检验 \(p = 0.218\)），没有任何一种幻觉子类型获得人类的特殊豁免。</li>
+</ul></li>
+</ol>
+</div>
+</div>
+</div>
+<div id="outline-container-orgc0ae3bb" class="outline-2">
+<h2 id="orgc0ae3bb"><span class="section-number-2">5.</span> 四、案例解剖与评测方法论启示</h2>
+<div class="outline-text-2" id="text-5">
+<p>
+论文附录 J 给出了三组极具说服力的对照审计案例，展示了纯距离式创造力指标为何会失灵，而联合读取如何精准切分“受许可的巧思”与“越界捷径”：
+</p>
+
+<ul class="org-ul">
+<li>*受控叙事（GCW）*：在《破损的指南针》中，模型让主角用触觉感受大理石地面的凸起裂纹拼出逃生路线——该桥段虽未写在事实表里，但所用元素全部忠实于事实表，获得顶级 \(I_{\text{narr}}\) 且零幻觉；而在《迷雾集市》中，模型为图省事硬编出“通过硬币重量认出是某摊位老主顾”，触碰了事实表外推红线，被直接标为 \(H_{\text{det}}\) 与 \(H_{\text{fact}}\)。</li>
+<li>*反事实推演（CJST）*：在“杯子会记住上一杯饮品”前提下，模型推导出不共享杯子、咖啡师核查记忆、家长丢弃致敏杯等严格闭合的因果链（顶级 \(I_{\text{cf}}\)、零 \(H_{\text{logic}}\)）；而在“脚步留下微弱荧光一分钟”前提下，另一输出却开始发明“荧光调节地板”与“荧光检测安防算法”，违反了“不得引入额外魔法”的闭合约束，被记为顶级 \(H_{\text{logic}}\)。</li>
+<li>*受限编程（NeoCoder）*：在禁用常规技巧的岛屿计数任务中，两个输出都给出了高水准的递归 DFS 算法，但后者在 JSON 对象前多吐出了一段推理文字导致解析彻底失败，无法进入隐藏单元测试，被精准捕获为契约失配（\(H_{\text{int}}\)）。</li>
+</ul>
+
+<p>
+作者也坦诚指出了 WHITEBOARD 的边界：在 80 题规模下，想象力绝对信度 \(\Phi = 0.248\)、仅 3.3% 模型对可被统计区分，因此它适合揭示*面板级机制结构*而非充当细粒度单点排行榜；且其嵌入与常模资源目前强绑定英语，迁移至其他语种需重建资源库。尽管如此，WHITEBOARD 用一套透明、确定、可审计的科学工具改写了一个根深蒂固的观念：*真正高水准的机器想象力，不是放飞自我的胡编乱造，而是对规则、因果与证据边界的深刻驾驭。*
+</p>
+</div>
+</div>
+<div id="outline-container-org90ae9af" class="outline-2">
+<h2 id="org90ae9af"><span class="section-number-2">6.</span> 五、论文信息与引用</h2>
+<div class="outline-text-2" id="text-6">
+<ul class="org-ul">
+<li>*标题*：Is Imagination Derived from Hallucination? A Cross-Taxonomy Evaluation of Imagination and Hallucination in Large Language Models</li>
+<li><b>作者*：Zixuan Tang</b>, Hongzong Li*, Shuxin Zhuang, Dapeng Wu, Zi Liang†</li>
+<li>*发表*：ArXiv Preprint 2026（arXiv:2609.22152）</li>
+<li>*论文*：<a href="https://arxiv.org/abs/2609.22152">ArXiv 2609.22152</a></li>
+<li>*代码*：<a href="https://github.com/erictang666/WHITEBOARD">https://github.com/erictang666/WHITEBOARD</a></li>
+</ul>
+
+<div class="org-src-container">
+<pre class="src src-bibtex"><code><span style="color: #79B8D1;">@article</span>{<span style="color: #D5A06B;">tang2026whiteboard</span>,
+  <span style="color: #D6D9E0;">title</span>   = {Is Imagination Derived from Hallucination? A Cross-Taxonomy Evaluation of Imagination and Hallucination in Large Language Models},
+  <span style="color: #D6D9E0;">author</span>  = {Tang, Zixuan and Li, Hongzong and Zhuang, Shuxin and Wu, Dapeng and Liang, Zi},
+  <span style="color: #D6D9E0;">journal</span> = {arXiv preprint arXiv:2609.22152},
+  <span style="color: #D6D9E0;">year</span>    = {2026}
+}
+</code></pre>
+</div>
+
+<hr>
+<p>
+<i>注：本文由 AI 辅助生成与深度整理（2026-12-03），内容严格基于原论文与开源仓库整理。</i>
+</p>
+</div>
+</div>
+</div>
+<div id="postamble" class="status">
+<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang (团长) [AI-Generated] (<a href="mailto:liangzi20163933@qq.com">liangzi20163933@qq.com</a>)</span> <span class="date">Create Date: 2026-12-03</span> <span class="date">Last modified: 2026-12-04 Fri 15:05</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 31.1 (<a href="https://orgmode.org">Org</a> mode 9.8.7)</span> </div>
+</div>
+</body>
+</html>

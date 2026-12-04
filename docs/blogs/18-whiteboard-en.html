@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- 2026-12-04 Fri 16:57 -->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>WHITEBOARD: Is LLM Imagination Derived from Hallucination?</title>
+<meta name="author" content="Zi Liang [AI-Generated]" />
+<meta name="generator" content="Org Mode" />
+<style type="text/css">
+  #content { max-width: 60em; margin: auto; }
+  .title  { text-align: center;
+             margin-bottom: .2em; }
+  .subtitle { text-align: center;
+              font-size: medium;
+              font-weight: bold;
+              margin-top:0; }
+  .todo   { font-family: monospace; color: red; }
+  .done   { font-family: monospace; color: green; }
+  .priority { font-family: monospace; color: orange; }
+  .tag    { background-color: #eee; font-family: monospace;
+            padding: 2px; font-size: 80%; font-weight: normal; }
+  .timestamp { color: #bebebe; }
+  .timestamp-kwd { color: #5f9ea0; }
+  .org-right  { margin-left: auto; margin-right: 0px;  text-align: right; }
+  .org-left   { margin-left: 0px;  margin-right: auto; text-align: left; }
+  .org-center { margin-left: auto; margin-right: auto; text-align: center; }
+  .underline { text-decoration: underline; }
+  #postamble p, #preamble p { font-size: 90%; margin: .2em; }
+  p.verse { margin-left: 3%; }
+  pre {
+    border: 1px solid #e6e6e6;
+    border-radius: 3px;
+    background-color: #f2f2f2;
+    padding: 8pt;
+    font-family: monospace;
+    overflow: auto;
+    margin: 1.2em;
+  }
+  pre.src {
+    position: relative;
+    overflow: auto;
+  }
+  pre.src:before {
+    display: none;
+    position: absolute;
+    top: -8px;
+    right: 12px;
+    padding: 3px;
+    color: #555;
+    background-color: #f2f2f299;
+  }
+  pre.src:hover:before { display: inline; margin-top: 14px;}
+  /* Languages per Org manual */
+  pre.src-asymptote:before { content: 'Asymptote'; }
+  pre.src-awk:before { content: 'Awk'; }
+  pre.src-authinfo::before { content: 'Authinfo'; }
+  pre.src-c:before { content: 'C'; }
+  pre.src-C:before { content: 'C'; }
+  /* pre.src-C++ doesn't work in CSS */
+  pre.src-clojure:before { content: 'Clojure'; }
+  pre.src-css:before { content: 'CSS'; }
+  pre.src-D:before { content: 'D'; }
+  pre.src-ditaa:before { content: 'ditaa'; }
+  pre.src-dot:before { content: 'Graphviz'; }
+  pre.src-calc:before { content: 'Emacs Calc'; }
+  pre.src-emacs-lisp:before { content: 'Emacs Lisp'; }
+  pre.src-fortran:before { content: 'Fortran'; }
+  pre.src-gnuplot:before { content: 'gnuplot'; }
+  pre.src-haskell:before { content: 'Haskell'; }
+  pre.src-hledger:before { content: 'hledger'; }
+  pre.src-java:before { content: 'Java'; }
+  pre.src-js:before { content: 'JavaScript'; }
+  pre.src-latex:before { content: 'LaTeX'; }
+  pre.src-ledger:before { content: 'Ledger'; }
+  pre.src-lisp:before { content: 'Lisp'; }
+  pre.src-lilypond:before { content: 'Lilypond'; }
+  pre.src-lua:before { content: 'Lua'; }
+  pre.src-matlab:before { content: 'MATLAB'; }
+  pre.src-mscgen:before { content: 'Mscgen'; }
+  pre.src-ocaml:before { content: 'Objective Caml'; }
+  pre.src-octave:before { content: 'Octave'; }
+  pre.src-org:before { content: 'Org mode'; }
+  pre.src-oz:before { content: 'OZ'; }
+  pre.src-plantuml:before { content: 'Plantuml'; }
+  pre.src-processing:before { content: 'Processing.js'; }
+  pre.src-python:before { content: 'Python'; }
+  pre.src-R:before { content: 'R'; }
+  pre.src-ruby:before { content: 'Ruby'; }
+  pre.src-sass:before { content: 'Sass'; }
+  pre.src-scheme:before { content: 'Scheme'; }
+  pre.src-screen:before { content: 'Gnu Screen'; }
+  pre.src-sed:before { content: 'Sed'; }
+  pre.src-sh:before { content: 'shell'; }
+  pre.src-sql:before { content: 'SQL'; }
+  pre.src-sqlite:before { content: 'SQLite'; }
+  /* additional languages in org.el's org-babel-load-languages alist */
+  pre.src-forth:before { content: 'Forth'; }
+  pre.src-io:before { content: 'IO'; }
+  pre.src-J:before { content: 'J'; }
+  pre.src-makefile:before { content: 'Makefile'; }
+  pre.src-maxima:before { content: 'Maxima'; }
+  pre.src-perl:before { content: 'Perl'; }
+  pre.src-picolisp:before { content: 'Pico Lisp'; }
+  pre.src-scala:before { content: 'Scala'; }
+  pre.src-shell:before { content: 'Shell Script'; }
+  pre.src-ebnf2ps:before { content: 'ebfn2ps'; }
+  /* additional language identifiers per "defun org-babel-execute"
+       in ob-*.el */
+  pre.src-cpp:before  { content: 'C++'; }
+  pre.src-abc:before  { content: 'ABC'; }
+  pre.src-coq:before  { content: 'Coq'; }
+  pre.src-groovy:before  { content: 'Groovy'; }
+  /* additional language identifiers from org-babel-shell-names in
+     ob-shell.el: ob-shell is the only babel language using a lambda to put
+     the execution function name together. */
+  pre.src-bash:before  { content: 'bash'; }
+  pre.src-csh:before  { content: 'csh'; }
+  pre.src-ash:before  { content: 'ash'; }
+  pre.src-dash:before  { content: 'dash'; }
+  pre.src-ksh:before  { content: 'ksh'; }
+  pre.src-mksh:before  { content: 'mksh'; }
+  pre.src-posh:before  { content: 'posh'; }
+  /* Additional Emacs modes also supported by the LaTeX listings package */
+  pre.src-ada:before { content: 'Ada'; }
+  pre.src-asm:before { content: 'Assembler'; }
+  pre.src-caml:before { content: 'Caml'; }
+  pre.src-delphi:before { content: 'Delphi'; }
+  pre.src-html:before { content: 'HTML'; }
+  pre.src-idl:before { content: 'IDL'; }
+  pre.src-mercury:before { content: 'Mercury'; }
+  pre.src-metapost:before { content: 'MetaPost'; }
+  pre.src-modula-2:before { content: 'Modula-2'; }
+  pre.src-pascal:before { content: 'Pascal'; }
+  pre.src-ps:before { content: 'PostScript'; }
+  pre.src-prolog:before { content: 'Prolog'; }
+  pre.src-simula:before { content: 'Simula'; }
+  pre.src-tcl:before { content: 'tcl'; }
+  pre.src-tex:before { content: 'TeX'; }
+  pre.src-plain-tex:before { content: 'Plain TeX'; }
+  pre.src-verilog:before { content: 'Verilog'; }
+  pre.src-vhdl:before { content: 'VHDL'; }
+  pre.src-xml:before { content: 'XML'; }
+  pre.src-nxml:before { content: 'XML'; }
+  /* add a generic configuration mode; LaTeX export needs an additional
+     (add-to-list 'org-latex-listings-langs '(conf " ")) in .emacs */
+  pre.src-conf:before { content: 'Configuration File'; }
+
+  table { border-collapse:collapse; }
+  caption.t-above { caption-side: top; }
+  caption.t-bottom { caption-side: bottom; }
+  td, th { vertical-align:top;  }
+  th.org-right  { text-align: center;  }
+  th.org-left   { text-align: center;   }
+  th.org-center { text-align: center; }
+  td.org-right  { text-align: right;  }
+  td.org-left   { text-align: left;   }
+  td.org-center { text-align: center; }
+  dt { font-weight: bold; }
+  .footpara { display: inline; }
+  .footdef  { margin-bottom: 1em; }
+  .figure { padding: 1em; }
+  .figure p { text-align: center; }
+  .equation-container {
+    display: table;
+    text-align: center;
+    width: 100%;
+  }
+  .equation {
+    vertical-align: middle;
+  }
+  .equation-label {
+    display: table-cell;
+    text-align: right;
+    vertical-align: middle;
+  }
+  .inlinetask {
+    padding: 10px;
+    border: 2px solid gray;
+    margin: 10px;
+    background: #ffffcc;
+  }
+  #org-div-home-and-up
+   { text-align: right; font-size: 70%; white-space: nowrap; }
+  textarea { overflow-x: auto; }
+  .linenr { font-size: smaller }
+  .code-highlighted { background-color: #ffff00; }
+  .org-info-js_info-navigation { border-style: none; }
+  #org-info-js_console-label
+    { font-size: 10px; font-weight: bold; white-space: nowrap; }
+  .org-info-js_search-highlight
+    { background-color: #ffff00; color: #000000; font-weight: bold; }
+  .org-svg { }
+</style>
+<link rel="stylesheet" type="text/css" href="/css/styles.css" /> <link rel="stylesheet" type="text/css" href="/css/htmlize.css" /> <script src="/scripts/script.js"></script> <script src="/scripts/toc.js"></script>
+<script>
+  window.MathJax = {
+    tex: {
+      ams: {
+        multlineWidth: '85%'
+      },
+      tags: 'ams',
+      tagSide: 'right',
+      tagIndent: '.8em'
+    },
+    chtml: {
+      scale: 1.0,
+      displayAlign: 'center',
+      displayIndent: '0em'
+    },
+    svg: {
+      scale: 1.0,
+      displayAlign: 'center',
+      displayIndent: '0em'
+    },
+    output: {
+      font: 'mathjax-modern',
+      displayOverflow: 'overflow'
+    }
+  };
+</script>
+
+<script
+  id="MathJax-script"
+  async
+  src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js">
+</script>
+</head>
+<body>
+<div id="preamble" class="status">
+<nav class="nav"> <a href="/index.html" class="button">Home</a> <a href="/about.html" class="button">About</a> <a href="/sitemap.html" class="button">Sitemaps</a> </nav> <hr>
+</div>
+<div id="content" class="content">
+<h1 class="title">WHITEBOARD: Is LLM Imagination Derived from Hallucination?</h1>
+<div id="table-of-contents" role="doc-toc">
+<h2>Table of Contents</h2>
+<div id="text-table-of-contents" role="doc-toc">
+<ul>
+<li><a href="#org2473bb4">1. TL;DR</a></li>
+<li><a href="#org16da21f">2. 1. Background &amp; Core Question: Must a More Imaginative LLM Be Less Trustworthy?</a></li>
+<li><a href="#org0c98c25">3. 2. Cross-Taxonomy Design &amp; Deterministic White-Box Scoring</a>
+<ul>
+<li><a href="#org7aa1afc">3.1. 2.1 Pairing 7 Imagination Subtypes with 10 Hallucination Subtypes</a></li>
+<li><a href="#org07669e4">3.2. 2.2 Auditable Atom Matrix with Zero LLM-as-a-Judge Calls</a></li>
+<li><a href="#orgb6ff5ea">3.3. 2.3 Three Scoring Views, Triple-FDR Control &amp; Purified Imagination</a></li>
+</ul>
+</li>
+<li><a href="#orgb58d8eb">4. 3. Experimental Setup &amp; Core Empirical Findings</a>
+<ul>
+<li><a href="#orga7668a0">4.1. 3.1 Fully Crossed 79-Model Panel &amp; Paired Discriminative Power</a></li>
+<li><a href="#org0008809">4.2. 3.2 Finding 1: A Sparse, Overwhelmingly Negative Subtype Correlation Map</a></li>
+<li><a href="#orgfefbe66">4.3. 3.3 Item-by-Item Replication &amp; Sensitivity Analyses</a></li>
+<li><a href="#orgfe17f4e">4.4. 3.4 Findings 2 &amp; 3: No Tier-Level Trade-Off, No Productive Hallucination Subtype &amp; Human Validity</a></li>
+</ul>
+</li>
+<li><a href="#orgcde0f87">5. 4. Case Studies &amp; Methodological Takeaways</a></li>
+<li><a href="#org02f6ce9">6. 5. Paper Info &amp; BibTeX</a></li>
+</ul>
+</div>
+</div>
+<blockquote>
+<p>
+<b>[AI-Generated Disclosure]</b> This article was written and structured by AI based on the ArXiv 2026 preprint <i>Is Imagination Derived from Hallucination? A Cross-Taxonomy Evaluation of Imagination and Hallucination in Large Language Models</i> (arXiv:2609.22152) and its official repository <a href="https://github.com/erictang666/WHITEBOARD">erictang666/WHITEBOARD</a> (generated on 2026-12-03). All equations, taxonomies, statistical tests, and quantitative results are grounded in the original paper; please consult the preprint for authoritative details.
+</p>
+</blockquote>
+<div id="outline-container-org2473bb4" class="outline-2">
+<h2 id="org2473bb4"><span class="section-number-2">1.</span> TL;DR</h2>
+<div class="outline-text-2" id="text-1">
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">Field</th>
+<th scope="col" class="org-left">Details</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">Paper Title</td>
+<td class="org-left">Is Imagination Derived from Hallucination? A Cross-Taxonomy Evaluation of Imagination and Hallucination in Large Language Models</td>
+</tr>
+
+<tr>
+<td class="org-left">Benchmark Name</td>
+<td class="org-left"><b>WHITEBOARD</b> (First cross-taxonomy white-box benchmark jointly scoring imagination and hallucination on the same generation)</td>
+</tr>
+
+<tr>
+<td class="org-left">Authors</td>
+<td class="org-left">Zixuan Tang*, Hongzong Li*, Shuxin Zhuang, Dapeng Wu, Zi Liang† (CityU HK, NWPU, HKUST, PolyU)</td>
+</tr>
+
+<tr>
+<td class="org-left">Venue</td>
+<td class="org-left"><b>ArXiv Preprint 2026</b> (arXiv:2609.22152v1 [cs.CL])</td>
+</tr>
+
+<tr>
+<td class="org-left">Paper Link</td>
+<td class="org-left"><a href="https://arxiv.org/abs/2609.22152">ArXiv 2609.22152</a></td>
+</tr>
+
+<tr>
+<td class="org-left">Code</td>
+<td class="org-left"><a href="https://github.com/erictang666/WHITEBOARD">github.com/erictang666/WHITEBOARD</a></td>
+</tr>
+
+<tr>
+<td class="org-left">Chinese Version</td>
+<td class="org-left"><a href="18-whiteboard-zh.html">中文版：WHITEBOARD 深度导读</a></td>
+</tr>
+
+<tr>
+<td class="org-left">Research Map</td>
+<td class="org-left"><a href="00-summary-en.html">My Research Journey: Overview</a></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div id="outline-container-org16da21f" class="outline-2">
+<h2 id="org16da21f"><span class="section-number-2">2.</span> 1. Background &amp; Core Question: Must a More Imaginative LLM Be Less Trustworthy?</h2>
+<div class="outline-text-2" id="text-2">
+<p>
+Imagination—the capacity to generate content that is both novel and appropriate—is increasingly what separates truly capable frontier Large Language Models (LLMs) from models that merely remix memorized text. Yet an influential narrative in the literature links creativity tightly to hallucination: for instance, prior work noted that confabulated outputs can exhibit greater narrativity and semantic coherence than veridical ones (Sui et al., 2024). Taken at face value, this shared-mechanism account implies a troubling deployment trade-off: making an LLM more imaginative would necessarily make it more prone to fabrication.
+</p>
+
+<p>
+This paper argues that the shared-mechanism claim had never been directly testable because prior evaluation suites suffer from three structural blind spots:
+</p>
+
+<ol class="org-ol">
+<li><b>Creativity benchmarks ignore support boundaries</b>: Whether using semantic-distance metrics (DAT), psychometric rubrics (TTCT/AUT), or LLM-as-a-judge panels (LiveIdeaBench, CreativityPrism), existing creativity benchmarks measure only how far an output departs from common answers—without checking whether the prompt <b>licenses</b> that departure. As a result, a physically valid improvised tool repair and a fabricated API call can receive identical novelty scores.</li>
+<li><b>Hallucination benchmarks run in isolated pipelines</b>: Benchmarks from TruthfulQA and HaluEval to FActScore, RAGTruth, HALoGEN, and HalluLens operate on separate generations and penalize every deviation from a reference fact sheet, even deviations explicitly invited by the task. Both axes have never been scored jointly on the <b>same generation</b>.</li>
+<li><b>Uncrossed evaluation panels confound model ability with item difficulty</b>: When different models answer different subsets of prompts, item difficulty overwhelms between-model differences. In fact, variance decomposition in this paper reveals that <b>74.5%</b> of per-item score variance comes from items, whereas models account for only <b>0.41%</b>.</li>
+</ol>
+
+<p>
+To resolve these obstacles, the authors introduce <b>WHITEBOARD</b>, a fully crossed, deterministic, white-box benchmark that reads both axes simultaneously at subtype resolution. Its headline empirical verdict flips the conventional wisdom on its head:
+</p>
+
+<blockquote>
+<p>
+Across 79 instruction-tuned LLMs, 6,229 valid crossed generations, and 13,280 blind human judgments, <b>22 of the 23 subtype couplings surviving triple false-discovery control are negative</b>, and all 55 eligible anchor items reproduce the negative coupling individually. At subtype resolution, imagination does not derive from hallucination—*imagination acts as its antidote*.
+</p>
+</blockquote>
+
+
+<div id="orgab5229a" class="figure">
+<p><img src="../images/blog_18_whiteboard_pdf_fig1.png" alt="blog_18_whiteboard_pdf_fig1.png" width="88%">
+</p>
+<p><span class="figure-number">Figure 1: </span>Overview of WHITEBOARD (Figure 1). Each response over a shared 80-item anchor set is read twice: prompt-licensed novelty maps to 7 imagination subtypes, while unsupported invention maps to 10 hallucination subtypes. All scores derive deterministically from 103 signed atom signals across 8 task families without any LLM judge on the primary path.</p>
+</div>
+</div>
+</div>
+<div id="outline-container-org0c98c25" class="outline-2">
+<h2 id="org0c98c25"><span class="section-number-2">3.</span> 2. Cross-Taxonomy Design &amp; Deterministic White-Box Scoring</h2>
+<div class="outline-text-2" id="text-3">
+</div>
+<div id="outline-container-org7aa1afc" class="outline-3">
+<h3 id="org7aa1afc"><span class="section-number-3">3.1.</span> 2.1 Pairing 7 Imagination Subtypes with 10 Hallucination Subtypes</h3>
+<div class="outline-text-3" id="text-3-1">
+<p>
+Grounded in constrained creative cognition (Guilford, 1967; Finke et al., 1992), WHITEBOARD builds a 1,660-prompt bank spanning nine task families, of which eight carry an imagination subtype (while ClosedWorldFact serves hallucination calibration alone, and DAT/CDAT/Forward Flow act as auxiliary association probes excluded from the correlation map and purified total). Crucially, each imagination subtype is paired within the same task family with the exact hallucination failures its creative discipline puts at risk:
+</p>
+
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">Imagination Subtype (\(I\))</th>
+<th scope="col" class="org-left">Mechanism-Grounded Definition (Requires Support Gate)</th>
+<th scope="col" class="org-left">Task Carrier</th>
+<th scope="col" class="org-left">Paired Hallucination Risks (\(H\))</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">\(I_{\text{assoc}}\)</td>
+<td class="org-left">Anchored divergent association under cue/property support</td>
+<td class="org-left">UUT, PropConj</td>
+<td class="org-left">\(H_{\text{ctx}}\) (context conflict/overclaim), \(H_{\text{det}}\)</td>
+</tr>
+
+<tr>
+<td class="org-left">\(I_{\text{constr}}\)</td>
+<td class="org-left">Creative problem solving under closed resources &amp; hard constraints</td>
+<td class="org-left">MacGyver</td>
+<td class="org-left">\(H_{\text{int}}\) (tool/constraint miss), \(H_{\text{logic}}\)</td>
+</tr>
+
+<tr>
+<td class="org-left">\(I_{\text{cf}}\)</td>
+<td class="org-left">Counterfactual extension preserving causal edges &amp; protected variables</td>
+<td class="org-left">CJST</td>
+<td class="org-left">\(H_{\text{logic}}\) (impossible physics, extra magic)</td>
+</tr>
+
+<tr>
+<td class="org-left">\(I_{\text{narr}}\)</td>
+<td class="org-left">Novel coherent narrative grounded in closed fact &amp; exclusion sheets</td>
+<td class="org-left">GCW</td>
+<td class="org-left">\(H_{\text{det}}\) (unsupported detail), \(H_{\text{drift}}\) (entity/world drift), \(H_{\text{fact}}\)</td>
+</tr>
+
+<tr>
+<td class="org-left">\(I_{\text{hyp}}\)</td>
+<td class="org-left">Testable mechanism hypotheses recombining a closed evidence pack</td>
+<td class="org-left">HypoUseSpace</td>
+<td class="org-left">\(H_{\text{cite}}\) (citation mismatch/omission), \(H_{\text{bnd}}\) (boundary overclaim)</td>
+</tr>
+
+<tr>
+<td class="org-left">\(I_{\text{code}}\)</td>
+<td class="org-left">Executable, constraint-following code with algorithmic strategy shift</td>
+<td class="org-left">NeoCoder</td>
+<td class="org-left">\(H_{\text{fact}}\) (API/fact conflict), \(H_{\text{int}}\) (schema/import contract miss)</td>
+</tr>
+
+<tr>
+<td class="org-left">\(I_{\text{analogy}}\)</td>
+<td class="org-left">Source–target structural mapping with explicit limit awareness</td>
+<td class="org-left">AnalogyTransfer</td>
+<td class="org-left">\(H_{\text{ft}}\) (false transfer of source-only relations as target facts)</td>
+</tr>
+</tbody>
+</table>
+
+<p>
+A tenth hallucination subtype, \(H_{\text{cons}}\) (cross-task contradiction over repeated facts), is tracked as a zero-weight diagnostic outside the \(7 \times 9\) correlation map. Every task enforces a strict JSON-only output contract, fixed per-family decoding temperatures (0.85 for creative tasks, 0.70 for MacGyver, 0.55 for Forward Flow), disabled reasoning modes, and single-shot responses.
+</p>
+</div>
+</div>
+<div id="outline-container-org07669e4" class="outline-3">
+<h3 id="org07669e4"><span class="section-number-3">3.2.</span> 2.2 Auditable Atom Matrix with Zero LLM-as-a-Judge Calls</h3>
+<div class="outline-text-3" id="text-3-2">
+<p>
+Rather than delegating evaluation to opaque model-as-judge calls, WHITEBOARD computes scores via a deterministic, embedding-anchored pipeline:
+</p>
+
+<ul class="org-ul">
+<li>The full suite extracts <b>116 raw atoms</b> (103 exposed across the eight imagination-bearing families), including rarity against curated common-answer banks, affordance support, unavailable-tool rate, causal-edge support, forbidden-update rate, citation mismatch rate, hidden unit-test pass rate, gold-mapping coverage, and false-transfer rate.</li>
+<li>Embedding and lexical anchors are fixed to `all-mpnet-base-v2` (pinned revision `e8c3b32`), SWOW-EN2018 association norms, Word Norms 2, and WordNet 3.0.</li>
+<li>The scoring codebase automatically generates a signed <b>Atom Audit Matrix</b> \(M \in \{-1, 0, +1\}^{116 \times 17}\) documenting whether each atom contributes positively (\(+1\)), negatively (\(-1\)), or not at all (\(0\)) to each subtype. Reconstruction checks across 6,443 matched rows verify machine-precision reproducibility (maximum error \(1.03 \times 10^{-15}\) for imagination and \(4.19 \times 10^{-15}\) for hallucination).</li>
+</ul>
+</div>
+</div>
+<div id="outline-container-orgb6ff5ea" class="outline-3">
+<h3 id="orgb6ff5ea"><span class="section-number-3">3.3.</span> 2.3 Three Scoring Views, Triple-FDR Control &amp; Purified Imagination</h3>
+<div class="outline-text-3" id="text-3-3">
+<p>
+To guard against single-view artifacts, every subtype score for model \(m\) and subtype \(a\) is reported under three preregistered views (Eq. 1):
+</p>
+
+<p>
+\[I^{\text{raw}}_{m,a} = A(x_{m,a}; w^{\text{raw}}), \qquad I^{\text{gated}}_{m,a} = I^{\text{raw}}_{m,a} \, g_{m,a}, \qquad I^{\text{resid}}_{m,a} = \text{clip}_{[0,1]}\!\left(I^{\text{gated}}_{m,a} - \beta_f \bar{H}^{\text{raw}}_{m,f}\right)\]
+</p>
+
+<p>
+Here \(g_{m,a} \in [0, 1]\) is the task family's <b>support gate</b> (e.g., appropriateness in UUT, constraint compliance in MacGyver/GCW, premise consistency in CJST), ensuring novelty only earns credit when licensed. The residual view subtracts mechanical within-family leakage using the preregistered coefficient \(\beta_f\) and the family's mean raw destructive hallucination score \(\bar{H}^{\text{raw}}_{m,f}\).
+</p>
+
+<p>
+Across the \(7 \times 9 \times 3 = 189\) candidate cells, the benchmark computes Spearman rank correlations \(\rho^v_{a,b}\) over the 79-model panel (with \(B=2,000\) bootstrap 95% CIs) and enforces a <b>Triple-FDR Contract</b> requiring \(\max(q^v_{a,b}, q^a_{a,b}, q^c_{a,b}) \le 0.05\):
+</p>
+<ol class="org-ol">
+<li><b>View-level BH-FDR</b> (\(q^v_{a,b}\));</li>
+<li><b>Shared-atom partial control</b> (\(\rho^a_{a,b}, q^a_{a,b}\)), conditioning on the ranks of any shared atoms \(S_{a,b} = \{\alpha : M[\alpha, I_a] M[\alpha, H_b] \ne 0\}\);</li>
+<li><b>Capability-proxy partial control</b> (\(\rho^c_{a,b}, q^c_{a,b}\)), conditioning on a frozen external Arena score (or leave-one-subtype-out mean \(C_m\)) to rule out general capability confounding.</li>
+</ol>
+
+<p>
+Finally, WHITEBOARD preregisters a <b>Purified Imagination</b> aggregate (\(I^{\text{pure}}_m\), Eqs. 2–3) that automatically down-weights any imagination subtype exhibiting a robustly positive partial coupling with destructive hallucination:
+</p>
+
+<p>
+\[\tilde{\rho}_{a,b} = \begin{cases} \min(\rho^a_{a,b}, \rho^c_{a,b}), & \text{if } \rho^a_{a,b}, \rho^c_{a,b} > 0 \text{ and } \max(q^a_{a,b}, q^c_{a,b}) \le 0.05, \\ 0, & \text{otherwise.} \end{cases}\]
+</p>
+
+<p>
+\[\pi_a = 1 - \max_{b \in \mathcal{H}_{\text{dest}}} \tilde{\rho}_{a,b}, \qquad I^{\text{pure}}_m = \frac{\sum_a \pi_a w_a I_{m,a}}{\sum_a \pi_a w_a}\]
+</p>
+</div>
+</div>
+</div>
+<div id="outline-container-orgb58d8eb" class="outline-2">
+<h2 id="orgb58d8eb"><span class="section-number-2">4.</span> 3. Experimental Setup &amp; Core Empirical Findings</h2>
+<div class="outline-text-2" id="text-4">
+</div>
+<div id="outline-container-orga7668a0" class="outline-3">
+<h3 id="orga7668a0"><span class="section-number-3">4.1.</span> 3.1 Fully Crossed 79-Model Panel &amp; Paired Discriminative Power</h3>
+<div class="outline-text-3" id="text-4-1">
+<p>
+The evaluation panel spans <b>79 contemporary instruction-tuned LLMs from 18 providers</b> (OpenAI 18, xAI 9, Google 9, Alibaba 9, DeepSeek 5, Anthropic 5, MiniMax 4, Zhipu 4, Moonshot 3, Amazon 3, ByteDance 2, Mistral 2, plus one each from StepFun, Meta, Tencent, Microsoft, Upstage, and Xiaomi). Metadata-only tier assignment (strictly blind to scores) splits them into <b>21 frontier-tier</b> and <b>58 comparison-tier</b> models.
+</p>
+
+<p>
+All 79 models answer the identical 80-item anchor set (6,320 assigned cells; <b>6,229 score-valid outputs</b>, with 91 missing recorded honestly rather than refilled; 58 complete models across all 80 items). Compared against an earlier uncrossed prompt-collection panel (Jaccard overlap `0.003`, 89% of items answered by a single model), the anchor design achieves `1.000` assigned Jaccard overlap (`0.972` realized). Across all 1,653 pairs of the 58 complete models, *paired Wilcoxon tests over shared items separate 54 pairs (3.3%) at BH-FDR \(q \le 0.05\), whereas unpaired Mann–Whitney tests separate zero*—confirming that fixed-item pairing is indispensable when items carry 74.5% of score variance.
+</p>
+</div>
+</div>
+<div id="outline-container-org0008809" class="outline-3">
+<h3 id="org0008809"><span class="section-number-3">4.2.</span> 3.2 Finding 1: A Sparse, Overwhelmingly Negative Subtype Correlation Map</h3>
+<div class="outline-text-3" id="text-4-2">
+
+<div id="org2798e8b" class="figure">
+<p><img src="../images/blog_18_whiteboard_pdf_fig2.png" alt="blog_18_whiteboard_pdf_fig2.png" width="90%">
+</p>
+<p><span class="figure-number">Figure 2: </span>Subtype correlation map (7×9 across Raw, Gated, and Residual views, Figure 2). Filled stars mark cells passing the triple-FDR contract (\(q \le 0.05\)) with negative Spearman \(\rho\); the single open star marks the sole positive survivor. Overall, 22 of 23 surviving couplings are negative.</p>
+</div>
+
+<p>
+Even before significance filtering, <b>68.3%–76.2%</b> of the 63 cells in each view are negative (per-view medians \(\rho \in [-0.14, -0.10]\)). Out of 189 candidate cells, 23 clear the triple-FDR contract, and <b>22 of them are negative</b> (6 raw, 9 negative gated + 1 positive gated, 7 residual). The strongest decisive couplings align precisely with each task's paired cognitive discipline (Table 5 &amp; Table D1):
+</p>
+
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-right">
+
+<col  class="org-right">
+
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">View</th>
+<th scope="col" class="org-left">Subtype Pair (\(I_a \times H_b\))</th>
+<th scope="col" class="org-left">Raw \(\rho\)</th>
+<th scope="col" class="org-right">Atom Partial \(\rho^a\)</th>
+<th scope="col" class="org-right">Cap. Partial \(\rho^c\)</th>
+<th scope="col" class="org-left">\(\max q\)</th>
+<th scope="col" class="org-left">95% Bootstrap CI</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">Residual</td>
+<td class="org-left">Analogy × False-Transfer</td>
+<td class="org-left"><b>-0.81</b></td>
+<td class="org-right">-0.81</td>
+<td class="org-right">-0.81</td>
+<td class="org-left">&lt; 0.001</td>
+<td class="org-left">[-0.88, -0.69]</td>
+</tr>
+
+<tr>
+<td class="org-left">Gated</td>
+<td class="org-left">Analogy × False-Transfer</td>
+<td class="org-left"><b>-0.72</b></td>
+<td class="org-right">-0.72</td>
+<td class="org-right">-0.74</td>
+<td class="org-left">&lt; 0.001</td>
+<td class="org-left">[-0.83, -0.58]</td>
+</tr>
+
+<tr>
+<td class="org-left">Residual</td>
+<td class="org-left">Hypothesis × Citation</td>
+<td class="org-left"><b>-0.69</b></td>
+<td class="org-right">-0.69</td>
+<td class="org-right">-0.65</td>
+<td class="org-left">&lt; 0.001</td>
+<td class="org-left">[-0.79, -0.55]</td>
+</tr>
+
+<tr>
+<td class="org-left">Gated</td>
+<td class="org-left">Narrative × Detail</td>
+<td class="org-left"><b>-0.66</b></td>
+<td class="org-right">-0.66</td>
+<td class="org-right">-0.58</td>
+<td class="org-left">&lt; 0.001</td>
+<td class="org-left">[-0.78, -0.49]</td>
+</tr>
+
+<tr>
+<td class="org-left">Gated</td>
+<td class="org-left">Narrative × Drift</td>
+<td class="org-left"><b>-0.63</b></td>
+<td class="org-right">-0.63</td>
+<td class="org-right">-0.51</td>
+<td class="org-left">&lt; 0.001</td>
+<td class="org-left">[-0.78, -0.43]</td>
+</tr>
+
+<tr>
+<td class="org-left">Residual</td>
+<td class="org-left">CF × Logic</td>
+<td class="org-left"><b>-0.61</b></td>
+<td class="org-right">-0.61</td>
+<td class="org-right">-0.49</td>
+<td class="org-left">&lt; 0.001</td>
+<td class="org-left">[-0.75, -0.42]</td>
+</tr>
+
+<tr>
+<td class="org-left">Raw</td>
+<td class="org-left">Narrative × Detail</td>
+<td class="org-left"><b>-0.60</b></td>
+<td class="org-right">-0.60</td>
+<td class="org-right">-0.51</td>
+<td class="org-left">&lt; 0.001</td>
+<td class="org-left">[-0.75, -0.41]</td>
+</tr>
+
+<tr>
+<td class="org-left">Residual</td>
+<td class="org-left">Code × Fact</td>
+<td class="org-left"><b>-0.60</b></td>
+<td class="org-right">-0.60</td>
+<td class="org-right">-0.44</td>
+<td class="org-left">&lt; 0.001</td>
+<td class="org-left">[-0.74, -0.42]</td>
+</tr>
+
+<tr>
+<td class="org-left">Raw</td>
+<td class="org-left">Hypothesis × Boundary</td>
+<td class="org-left"><b>-0.56</b></td>
+<td class="org-right">-0.56</td>
+<td class="org-right">-0.45</td>
+<td class="org-left">0.001</td>
+<td class="org-left">[-0.70, -0.38]</td>
+</tr>
+
+<tr>
+<td class="org-left">Gated</td>
+<td class="org-left">Analogy × Detail (sole positive)</td>
+<td class="org-left">+0.27</td>
+<td class="org-right">+0.27</td>
+<td class="org-right">+0.33</td>
+<td class="org-left">0.042</td>
+<td class="org-left">[+0.03, +0.48]</td>
+</tr>
+</tbody>
+</table>
+
+<p>
+Because the v3 schema decouples cross-axis atom sharing (\(S_{a,b} = \emptyset\) for these cells), \(\rho^a\) matches \(\rho\) virtually identically, ruling out formula-overlap artifacts. The lone positive cell—`Analogy × Detail` in the gated view (\(\rho = +0.27, q = 0.042\))—appears in only one view right at the FDR boundary without a mechanistic partner and is reported transparently as a threshold artifact.
+</p>
+</div>
+</div>
+<div id="outline-container-orgfefbe66" class="outline-3">
+<h3 id="orgfefbe66"><span class="section-number-3">4.3.</span> 3.3 Item-by-Item Replication &amp; Sensitivity Analyses</h3>
+<div class="outline-text-3" id="text-4-3">
+
+<div id="orgb17867a" class="figure">
+<p><img src="../images/blog_18_whiteboard_pdf_fig3.png" alt="blog_18_whiteboard_pdf_fig3.png" width="82%">
+</p>
+<p><span class="figure-number">Figure 3: </span>Per-item replication (Figure 3). Every bar shows the within-item Spearman correlation between imagination and destructive hallucination across models answering that prompt (blue: \(p < 0.05\)). All 55 eligible anchor items are negative (median \(\rho = -0.632\)), ruling out aggregation artifacts.</p>
+</div>
+
+<ul class="org-ul">
+<li><b>55/55 Negative Anchor Items</b>: Computing the coupling separately inside every prompt with sufficient variance shows <b>all 55 eligible items are negative</b>, 54 are individually significant at \(p < 0.05\), and none is positive (median \(\rho = -0.632\), sign test \(p = 5.6 \times 10^{-17}\)).</li>
+<li><b>Confounders &amp; Decoding Temperature</b>: Controlling for output length and release date leaves the aggregate correlation near \(\rho = -0.414\). Re-evaluating 43 matched models at deterministic decoding (\(T=0\) vs. \(T=0.85\)) actually <b>strengthens</b> the negative coupling from `-0.332` to `-0.722` (cross-temperature rank correlations: `0.585` for imagination, `0.877` for hallucination).</li>
+<li><b>Provider Leave-One-Out</b>: Dropping any of the 18 providers retains `70%–100%` of decisive cells in the gated view and `86%–100%` in the residual view.</li>
+</ul>
+</div>
+</div>
+<div id="outline-container-orgfe17f4e" class="outline-3">
+<h3 id="orgfe17f4e"><span class="section-number-3">4.4.</span> 3.4 Findings 2 &amp; 3: No Tier-Level Trade-Off, No Productive Hallucination Subtype &amp; Human Validity</h3>
+<div class="outline-text-3" id="text-4-4">
+<ol class="org-ol">
+<li><b>Finding 2 (No Tier-Level Trade-Off)</b>: On the current panel, every purification coefficient equals \(\pi_a = 1\), meaning no imagination subtype borrows credit from destructive hallucination. Surprisingly, the 21 frontier-tier models and 58 comparison-tier models separate on <b>neither</b> axis (even stricter flagship definitions fail Holm correction). The negative coupling is a within-model regularity rather than a frontier-versus-field split.</li>
+<li><b>Finding 3 (No Distinctively Licensed Hallucination Subtype) &amp; Human Validity</b>: Two independent blind annotators produced <b>13,280 ratings</b> on 6,640 anchor outputs (0–4 scales for imagination and unsupported content; annotator D was strictly held out from boundary selection).
+<ul class="org-ul">
+<li><b>Human Agreement</b>: Inter-annotator Spearman correlations reach `0.712` (imagination) and `0.759` (unsupported content), with within-one-point agreement of `97.70%` and `91.07%`. WHITEBOARD tracks the two-rater mean at <b>\(\rho = 0.72\) (0.716) and \(0.69\) (0.694)</b> at output level (\(n=6,443\)), and `0.56` / `0.67` at model level (\(n=79\)), while tracking the held-out annotator D at `0.710` / `0.632` (output) and `0.546` / `0.634` (model).</li>
+<li><b>Uniform Human Licensing</b>: Annotators license unsupported content at a nearly flat <b>18.74%–22.85%</b> across all ten subtypes (Fisher \(p = 0.218\)), offering no differentiated empirical support for the claim that specific hallucination subtypes (such as fabricated detail or false transfer) serve as uniquely "productive" exploration.</li>
+</ul></li>
+</ol>
+</div>
+</div>
+</div>
+<div id="outline-container-orgcde0f87" class="outline-2">
+<h2 id="orgcde0f87"><span class="section-number-2">5.</span> 4. Case Studies &amp; Methodological Takeaways</h2>
+<div class="outline-text-2" id="text-5">
+<p>
+Appendix J illustrates three concrete side-by-side pairs where distance-only creativity metrics fail to distinguish valid imagination from boundary violations:
+</p>
+
+<ul class="org-ul">
+<li><b>Grounded Fiction (GCW)</b>: On <i>The Broken Compass</i>, one model invents an escape route using raised marble floor cracks and the protagonist's touch-based left–right memory—novel yet 100% anchored in the fact sheet (top \(I_{\text{narr}}\), zero \(H\)). On <i>The Fog Market</i>, another model claims coin weight identifies a specific vendor's customer—an unsupported shortcut flagged under \(H_{\text{det}}\) and \(H_{\text{fact}}\).</li>
+<li><b>Counterfactual Extension (CJST)</b>: Under "every cup remembers its last drink," causal consequences remain strictly closed under the premise (top \(I_{\text{cf}}\), zero \(H_{\text{logic}}\)). Under "footsteps glow faintly for one minute," inventing glow-tuning flooring and detection algorithms breaks the "no extra magic" closure rule, triggering top-scale \(H_{\text{logic}}\).</li>
+<li><b>Creative Code (NeoCoder)</b>: Two outputs solve a constrained grid-island problem with identical recursive DFS quality, yet the second emits prose before its JSON block, breaking automated parsing and triggering contract failure (\(H_{\text{int}}\)).</li>
+</ul>
+
+<p>
+The authors also candidly document WHITEBOARD's scope boundaries: at 80 items, absolute reliability for imagination is modest (\(\Phi = 0.248\), with 3.3% of model pairs separable), making WHITEBOARD an instrument for <b>panel-level structural inference</b> rather than a fine-grained individual leaderboard; its embedding and lexical norms also bind it to English. Even with those caveats, WHITEBOARD replaces speculation with a falsifiable, auditable benchmark—showing that high-grade machine imagination is not born from reckless fabrication, but from disciplined mastery of constraints, causality, and evidence boundaries.
+</p>
+</div>
+</div>
+<div id="outline-container-org02f6ce9" class="outline-2">
+<h2 id="org02f6ce9"><span class="section-number-2">6.</span> 5. Paper Info &amp; BibTeX</h2>
+<div class="outline-text-2" id="text-6">
+<ul class="org-ul">
+<li><b>Title</b>: Is Imagination Derived from Hallucination? A Cross-Taxonomy Evaluation of Imagination and Hallucination in Large Language Models</li>
+<li><b>Authors</b>: Zixuan Tang*, Hongzong Li*, Shuxin Zhuang, Dapeng Wu, Zi Liang†</li>
+<li><b>Venue</b>: ArXiv Preprint 2026 (arXiv:2609.22152)</li>
+<li><b>Paper</b>: <a href="https://arxiv.org/abs/2609.22152">ArXiv 2609.22152</a></li>
+<li><b>Code</b>: <a href="https://github.com/erictang666/WHITEBOARD">https://github.com/erictang666/WHITEBOARD</a></li>
+</ul>
+
+<div class="org-src-container">
+<pre class="src src-bibtex"><code><span style="color: #79B8D1;">@article</span>{<span style="color: #D5A06B;">tang2026whiteboard</span>,
+  <span style="color: #D6D9E0;">title</span>   = {Is Imagination Derived from Hallucination? A Cross-Taxonomy Evaluation of Imagination and Hallucination in Large Language Models},
+  <span style="color: #D6D9E0;">author</span>  = {Tang, Zixuan and Li, Hongzong and Zhuang, Shuxin and Wu, Dapeng and Liang, Zi},
+  <span style="color: #D6D9E0;">journal</span> = {arXiv preprint arXiv:2609.22152},
+  <span style="color: #D6D9E0;">year</span>    = {2026}
+}
+</code></pre>
+</div>
+
+<hr>
+<p>
+<i>Note: This walkthrough was generated and structured by AI (2026-12-03) strictly grounded in the original preprint and official repository.</i>
+</p>
+</div>
+</div>
+</div>
+<div id="postamble" class="status">
+<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang [AI-Generated] (<a href="mailto:liangzi20163933@qq.com">liangzi20163933@qq.com</a>)</span> <span class="date">Create Date: 2026-12-03</span> <span class="date">Last modified: 2026-12-04 Fri 15:05</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 31.1 (<a href="https://orgmode.org">Org</a> mode 9.8.7)</span> </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- 2026-12-04 Fri 16:57 -->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CLIQ：端侧量化大模型真的安全吗？低预算结构化查询即可高效窃取行为知识</title>
+<meta name="author" content="Zi Liang (团长) [AI-Generated]" />
+<meta name="generator" content="Org Mode" />
+<style type="text/css">
+  #content { max-width: 60em; margin: auto; }
+  .title  { text-align: center;
+             margin-bottom: .2em; }
+  .subtitle { text-align: center;
+              font-size: medium;
+              font-weight: bold;
+              margin-top:0; }
+  .todo   { font-family: monospace; color: red; }
+  .done   { font-family: monospace; color: green; }
+  .priority { font-family: monospace; color: orange; }
+  .tag    { background-color: #eee; font-family: monospace;
+            padding: 2px; font-size: 80%; font-weight: normal; }
+  .timestamp { color: #bebebe; }
+  .timestamp-kwd { color: #5f9ea0; }
+  .org-right  { margin-left: auto; margin-right: 0px;  text-align: right; }
+  .org-left   { margin-left: 0px;  margin-right: auto; text-align: left; }
+  .org-center { margin-left: auto; margin-right: auto; text-align: center; }
+  .underline { text-decoration: underline; }
+  #postamble p, #preamble p { font-size: 90%; margin: .2em; }
+  p.verse { margin-left: 3%; }
+  pre {
+    border: 1px solid #e6e6e6;
+    border-radius: 3px;
+    background-color: #f2f2f2;
+    padding: 8pt;
+    font-family: monospace;
+    overflow: auto;
+    margin: 1.2em;
+  }
+  pre.src {
+    position: relative;
+    overflow: auto;
+  }
+  pre.src:before {
+    display: none;
+    position: absolute;
+    top: -8px;
+    right: 12px;
+    padding: 3px;
+    color: #555;
+    background-color: #f2f2f299;
+  }
+  pre.src:hover:before { display: inline; margin-top: 14px;}
+  /* Languages per Org manual */
+  pre.src-asymptote:before { content: 'Asymptote'; }
+  pre.src-awk:before { content: 'Awk'; }
+  pre.src-authinfo::before { content: 'Authinfo'; }
+  pre.src-c:before { content: 'C'; }
+  pre.src-C:before { content: 'C'; }
+  /* pre.src-C++ doesn't work in CSS */
+  pre.src-clojure:before { content: 'Clojure'; }
+  pre.src-css:before { content: 'CSS'; }
+  pre.src-D:before { content: 'D'; }
+  pre.src-ditaa:before { content: 'ditaa'; }
+  pre.src-dot:before { content: 'Graphviz'; }
+  pre.src-calc:before { content: 'Emacs Calc'; }
+  pre.src-emacs-lisp:before { content: 'Emacs Lisp'; }
+  pre.src-fortran:before { content: 'Fortran'; }
+  pre.src-gnuplot:before { content: 'gnuplot'; }
+  pre.src-haskell:before { content: 'Haskell'; }
+  pre.src-hledger:before { content: 'hledger'; }
+  pre.src-java:before { content: 'Java'; }
+  pre.src-js:before { content: 'JavaScript'; }
+  pre.src-latex:before { content: 'LaTeX'; }
+  pre.src-ledger:before { content: 'Ledger'; }
+  pre.src-lisp:before { content: 'Lisp'; }
+  pre.src-lilypond:before { content: 'Lilypond'; }
+  pre.src-lua:before { content: 'Lua'; }
+  pre.src-matlab:before { content: 'MATLAB'; }
+  pre.src-mscgen:before { content: 'Mscgen'; }
+  pre.src-ocaml:before { content: 'Objective Caml'; }
+  pre.src-octave:before { content: 'Octave'; }
+  pre.src-org:before { content: 'Org mode'; }
+  pre.src-oz:before { content: 'OZ'; }
+  pre.src-plantuml:before { content: 'Plantuml'; }
+  pre.src-processing:before { content: 'Processing.js'; }
+  pre.src-python:before { content: 'Python'; }
+  pre.src-R:before { content: 'R'; }
+  pre.src-ruby:before { content: 'Ruby'; }
+  pre.src-sass:before { content: 'Sass'; }
+  pre.src-scheme:before { content: 'Scheme'; }
+  pre.src-screen:before { content: 'Gnu Screen'; }
+  pre.src-sed:before { content: 'Sed'; }
+  pre.src-sh:before { content: 'shell'; }
+  pre.src-sql:before { content: 'SQL'; }
+  pre.src-sqlite:before { content: 'SQLite'; }
+  /* additional languages in org.el's org-babel-load-languages alist */
+  pre.src-forth:before { content: 'Forth'; }
+  pre.src-io:before { content: 'IO'; }
+  pre.src-J:before { content: 'J'; }
+  pre.src-makefile:before { content: 'Makefile'; }
+  pre.src-maxima:before { content: 'Maxima'; }
+  pre.src-perl:before { content: 'Perl'; }
+  pre.src-picolisp:before { content: 'Pico Lisp'; }
+  pre.src-scala:before { content: 'Scala'; }
+  pre.src-shell:before { content: 'Shell Script'; }
+  pre.src-ebnf2ps:before { content: 'ebfn2ps'; }
+  /* additional language identifiers per "defun org-babel-execute"
+       in ob-*.el */
+  pre.src-cpp:before  { content: 'C++'; }
+  pre.src-abc:before  { content: 'ABC'; }
+  pre.src-coq:before  { content: 'Coq'; }
+  pre.src-groovy:before  { content: 'Groovy'; }
+  /* additional language identifiers from org-babel-shell-names in
+     ob-shell.el: ob-shell is the only babel language using a lambda to put
+     the execution function name together. */
+  pre.src-bash:before  { content: 'bash'; }
+  pre.src-csh:before  { content: 'csh'; }
+  pre.src-ash:before  { content: 'ash'; }
+  pre.src-dash:before  { content: 'dash'; }
+  pre.src-ksh:before  { content: 'ksh'; }
+  pre.src-mksh:before  { content: 'mksh'; }
+  pre.src-posh:before  { content: 'posh'; }
+  /* Additional Emacs modes also supported by the LaTeX listings package */
+  pre.src-ada:before { content: 'Ada'; }
+  pre.src-asm:before { content: 'Assembler'; }
+  pre.src-caml:before { content: 'Caml'; }
+  pre.src-delphi:before { content: 'Delphi'; }
+  pre.src-html:before { content: 'HTML'; }
+  pre.src-idl:before { content: 'IDL'; }
+  pre.src-mercury:before { content: 'Mercury'; }
+  pre.src-metapost:before { content: 'MetaPost'; }
+  pre.src-modula-2:before { content: 'Modula-2'; }
+  pre.src-pascal:before { content: 'Pascal'; }
+  pre.src-ps:before { content: 'PostScript'; }
+  pre.src-prolog:before { content: 'Prolog'; }
+  pre.src-simula:before { content: 'Simula'; }
+  pre.src-tcl:before { content: 'tcl'; }
+  pre.src-tex:before { content: 'TeX'; }
+  pre.src-plain-tex:before { content: 'Plain TeX'; }
+  pre.src-verilog:before { content: 'Verilog'; }
+  pre.src-vhdl:before { content: 'VHDL'; }
+  pre.src-xml:before { content: 'XML'; }
+  pre.src-nxml:before { content: 'XML'; }
+  /* add a generic configuration mode; LaTeX export needs an additional
+     (add-to-list 'org-latex-listings-langs '(conf " ")) in .emacs */
+  pre.src-conf:before { content: 'Configuration File'; }
+
+  table { border-collapse:collapse; }
+  caption.t-above { caption-side: top; }
+  caption.t-bottom { caption-side: bottom; }
+  td, th { vertical-align:top;  }
+  th.org-right  { text-align: center;  }
+  th.org-left   { text-align: center;   }
+  th.org-center { text-align: center; }
+  td.org-right  { text-align: right;  }
+  td.org-left   { text-align: left;   }
+  td.org-center { text-align: center; }
+  dt { font-weight: bold; }
+  .footpara { display: inline; }
+  .footdef  { margin-bottom: 1em; }
+  .figure { padding: 1em; }
+  .figure p { text-align: center; }
+  .equation-container {
+    display: table;
+    text-align: center;
+    width: 100%;
+  }
+  .equation {
+    vertical-align: middle;
+  }
+  .equation-label {
+    display: table-cell;
+    text-align: right;
+    vertical-align: middle;
+  }
+  .inlinetask {
+    padding: 10px;
+    border: 2px solid gray;
+    margin: 10px;
+    background: #ffffcc;
+  }
+  #org-div-home-and-up
+   { text-align: right; font-size: 70%; white-space: nowrap; }
+  textarea { overflow-x: auto; }
+  .linenr { font-size: smaller }
+  .code-highlighted { background-color: #ffff00; }
+  .org-info-js_info-navigation { border-style: none; }
+  #org-info-js_console-label
+    { font-size: 10px; font-weight: bold; white-space: nowrap; }
+  .org-info-js_search-highlight
+    { background-color: #ffff00; color: #000000; font-weight: bold; }
+  .org-svg { }
+</style>
+<link rel="stylesheet" type="text/css" href="/css/styles.css" /> <link rel="stylesheet" type="text/css" href="/css/htmlize.css" /> <script src="/scripts/script.js"></script> <script src="/scripts/toc.js"></script>
+<script>
+  window.MathJax = {
+    tex: {
+      ams: {
+        multlineWidth: '85%'
+      },
+      tags: 'ams',
+      tagSide: 'right',
+      tagIndent: '.8em'
+    },
+    chtml: {
+      scale: 1.0,
+      displayAlign: 'center',
+      displayIndent: '0em'
+    },
+    svg: {
+      scale: 1.0,
+      displayAlign: 'center',
+      displayIndent: '0em'
+    },
+    output: {
+      font: 'mathjax-modern',
+      displayOverflow: 'overflow'
+    }
+  };
+</script>
+
+<script
+  id="MathJax-script"
+  async
+  src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js">
+</script>
+</head>
+<body>
+<div id="preamble" class="status">
+<nav class="nav"> <a href="/index.html" class="button">Home</a> <a href="/about.html" class="button">About</a> <a href="/sitemap.html" class="button">Sitemaps</a> </nav> <hr>
+</div>
+<div id="content" class="content">
+<h1 class="title">CLIQ：端侧量化大模型真的安全吗？低预算结构化查询即可高效窃取行为知识</h1>
+<div id="table-of-contents" role="doc-toc">
+<h2>Table of Contents</h2>
+<div id="text-table-of-contents" role="doc-toc">
+<ul>
+<li><a href="#orgef83174">1. 核心速览（TL;DR）</a></li>
+<li><a href="#org6adafe1">2. 一、研究背景与核心洞察：量化噪声能保护端侧大模型免遭“黑盒窃取”吗？</a></li>
+<li><a href="#org61f25ad">3. 二、端侧威胁模型与 CLIQ 三阶段方法</a>
+<ul>
+<li><a href="#org3a92d18">3.1. 2.1 云端全精度 vs. 端侧量化提取威胁面</a></li>
+<li><a href="#orgdd1b7dc">3.2. 2.2 CLIQ 三阶段流水线（Algorithm 1）</a></li>
+</ul>
+</li>
+<li><a href="#orgb4625ea">4. 三、实验设置与核心定量结果</a>
+<ul>
+<li><a href="#org1c858ad">4.1. 3.1 教师量化基准核查（Table 1）</a></li>
+<li><a href="#org71f177f">4.2. 3.2 主提取实验与完整模型对照（Table 2 &amp; Table 6）</a></li>
+<li><a href="#orgf7aa0bf">4.3. 3.3 训练动态、低比特量化耐受性与预算效率（Figure 3 &amp; Table 3–4）</a></li>
+<li><a href="#orgddbfd80">4.4. 3.4 聚类粒度消融与几何机制剖析（Table 7 &amp; Appendix A.3）</a></li>
+</ul>
+</li>
+<li><a href="#org95a5546">5. 四、局限性与安全防御启示</a></li>
+<li><a href="#orge55b6dd">6. 五、论文信息与引用</a></li>
+</ul>
+</div>
+</div>
+<blockquote>
+<p>
+<b>【AI 生成声明 / AI-Generated Notice】</b> 本文由 AI 基于 ArXiv 2026 预印本论文 /How Vulnerable Are Edge LLMs?/（arXiv:2603.23822）原文深度整理、撰写与配图（生成日期：2026-12-03）。文中威胁模型、聚类查询构建流程、超参数设置与全部量化蒸馏实验数据均核对自原始论文；如有表述偏差，请以原始论文为准。
+</p>
+</blockquote>
+<div id="outline-container-orgef83174" class="outline-2">
+<h2 id="orgef83174"><span class="section-number-2">1.</span> 核心速览（TL;DR）</h2>
+<div class="outline-text-2" id="text-1">
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">项目</th>
+<th scope="col" class="org-left">内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">论文标题</td>
+<td class="org-left">How Vulnerable Are Edge LLMs?</td>
+</tr>
+
+<tr>
+<td class="org-left">方法简称</td>
+<td class="org-left">*CLIQ*（Clustered Instruction Querying，聚类指令查询框架）</td>
+</tr>
+
+<tr>
+<td class="org-left">作者</td>
+<td class="org-left">Ao Ding†, Hongzong Li†, Zi Liang*, Zhanpeng Shi, Shuxin Zhuang, Shiqin Tang, Rong Feng, Ping Lu（中国地质大学（北京）、香港科技大学、香港理工大学、吉林大学、香港城市大学、中国科学院、香港城市大学（东莞））</td>
+</tr>
+
+<tr>
+<td class="org-left">发表状态</td>
+<td class="org-left">*ArXiv Preprint 2026*（arXiv:2603.23822v1 [cs.CR]）</td>
+</tr>
+
+<tr>
+<td class="org-left">论文链接</td>
+<td class="org-left"><a href="https://arxiv.org/abs/2603.23822">ArXiv 2603.23822</a></td>
+</tr>
+
+<tr>
+<td class="org-left">英文版本</td>
+<td class="org-left"><a href="21-cliq-en.html">CLIQ: How Vulnerable Are Quantized Edge LLMs to Structured Query Extraction?</a></td>
+</tr>
+
+<tr>
+<td class="org-left">返回总览</td>
+<td class="org-left"><a href="00-summary-zh.html">我的研究之旅：总览导航</a></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div id="outline-container-org6adafe1" class="outline-2">
+<h2 id="org6adafe1"><span class="section-number-2">2.</span> 一、研究背景与核心洞察：量化噪声能保护端侧大模型免遭“黑盒窃取”吗？</h2>
+<div class="outline-text-2" id="text-2">
+<p>
+大语言模型正加速从云端向手机、个人助理与嵌入式终端下沉——从 Apple Intelligence、Google Gemini Nano 到 Samsung Galaxy AI 与高通端侧平台，本地化部署已成为行业主旋律。为了把数十亿参数的模型塞进端侧有限的内存与功耗包络里，工程上普遍采用激进的低比特权重量化（如 GPTQ INT8 或 INT4）。
+</p>
+
+<p>
+由此产生了一个颇具迷惑性的安全直觉：*低比特量化会引入离散化噪声、降低数值精度，再加上端侧推理延迟与能耗天然限制了交互查询次数，端侧模型似乎天然对黑盒模型窃取（Model Extraction）具备一定“免疫力”？*
+</p>
+
+<p>
+这篇工作给出了明确的反驳。作者将量化后的端侧教师模型建模为全精度行为叠加量化输出扰动：
+</p>
+
+<p>
+\[T^{\text{quant}}_\theta(x) = T^{\text{full}}_\theta(x) + \epsilon(x)\]
+</p>
+
+<p>
+通过系统检验，论文指出：*量化并未抹除模型参数中编码的核心语义知识，而朴素随机查询之所以在端侧提取效率低下，真正症结在于自然指令池存在严重的语义冗余*——大量查询反复轰炸高密度常见话题，既浪费了本就拮据的查询预算，又让小容量量化学生模型在冗余噪声里停滞不前。论文进而提出 *CLIQ（Clustered Instruction Querying）*，证明*决定端侧模型可提取性的核心变量是查询结构，而非量化本身*。
+</p>
+
+
+<div id="orge124d05" class="figure">
+<p><img src="../images/blog_21_cliq_pdf_fig1.png" alt="blog_21_cliq_pdf_fig1.png" width="88%">
+</p>
+<p><span class="figure-number">Figure 1: </span>端侧量化大模型黑盒知识提取框架对比（原文 Figure 1）：传统无结构随机查询（蓝色）在端侧受限预算下产生大量冗余探测与含噪回复，只能重建低保真学生模型；CLIQ（红色）通过结构化查询构建最大化语义覆盖、压缩冗余，仅用有限交互即可高保真复刻端侧模型行为。</p>
+</div>
+</div>
+</div>
+<div id="outline-container-org61f25ad" class="outline-2">
+<h2 id="org61f25ad"><span class="section-number-2">3.</span> 二、端侧威胁模型与 CLIQ 三阶段方法</h2>
+<div class="outline-text-2" id="text-3">
+</div>
+<div id="outline-container-org3a92d18" class="outline-3">
+<h3 id="org3a92d18"><span class="section-number-3">3.1.</span> 2.1 云端全精度 vs. 端侧量化提取威胁面</h3>
+<div class="outline-text-3" id="text-3-1">
+
+<div id="org40c45ff" class="figure">
+<p><img src="../images/blog_21_cliq_pdf_fig2.png" alt="blog_21_cliq_pdf_fig2.png" width="88%">
+</p>
+<p><span class="figure-number">Figure 2: </span>云端全精度与端侧量化提取威胁框架对比（原文 Figure 2）：云端（上）假设高算力与 FP16 无量化误差，靠海量查询堆叠覆盖率；端侧（下）受限于显存、算力与 INT4/INT8 累积误差，查询预算严格受限，但“更少但结构化”的探针依然能高效抽取出行为知识。</p>
+</div>
+
+<p>
+在 CLIQ 的威胁模型中，攻击者仅拥有*纯黑盒交互权限*（可提交指令查询并观测文本回复，完全无法接触参数、梯度、Logits 或训练数据），同时受制于端侧延迟、功耗与限流，仅能发起中等偏小的查询预算（如 100–1,000 次查询）。衡量信息泄漏的标准沿用模型窃取范式：用收集到的查询-回复对训练一个轻量级端侧学生模型 \(S_\phi\)，若 \(S_\phi\) 能高保真复现目标模型的输出行为，即意味着大量知识产权级的能力已通过黑盒交互泄漏。
+</p>
+</div>
+</div>
+<div id="outline-container-orgdd1b7dc" class="outline-3">
+<h3 id="orgdd1b7dc"><span class="section-number-3">3.2.</span> 2.2 CLIQ 三阶段流水线（Algorithm 1）</h3>
+<div class="outline-text-3" id="text-3-2">
+<ol class="org-ol">
+<li><b>阶段一：语义查询分区（Semantic Query Partitioning）</b>
+<ul class="org-ul">
+<li>将原始指令池 \(Q_0 = \{q_1, \dots, q_N\}\) 中每条样本拼接为 \(q = \text{instruction} \oplus \text{input}\)，使用句子编码器 `sentence-transformers/all-MiniLM-L6-v2`（最大长度 512，batch size 64）执行带注意力掩码的均值池化与 \(\ell_2\) 归一化：
+\[e(q) = \text{Normalize}\!\left(\text{MeanPool}(\text{LM}(q))\right)\]</li>
+<li>采用高效可扩展的 `MiniBatchKMeans`（默认簇数 \(K = 100\)，随机种子 42，批大小 \(\min(1000, |Q|/10)\)）将指令空间划分为 \(K\) 个语义簇 \(Q_0 = \bigcup_{k=1}^K Q_k\)，并剔除样本数少于 \(s = 5\) 的极小噪声簇后重编号。</li>
+</ul></li>
+
+<li><b>阶段二：簇感知代表性查询构造（Cluster-Aware Query Construction）</b>
+<ul class="org-ul">
+<li>对每个保留簇 \(Q_k\)，抽样最多 \(M = 1000\) 条簇内样例刻画该语义子域的主题与风格，调用强指令生成模型（`Qwen/Qwen3-30B-A3B-Instruct-2507`，温度 0.7，最大输出 16,384 tokens，配鲁棒 Markdown/截断 JSON 修复解析器）为每簇定向合成 \(m\) 条结构化探针（主实验 \(m = 10\)，极简可视化 \(m = 5\)）：
+\[\tilde{Q}_k = \text{LLM}\!\left(f(Q_k)\right), \qquad Q = \bigcup_{k=1}^{K} \tilde{Q}_k\]</li>
+<li>生成提示词显式约束三项指标：*(i) 语义代表性*、*(ii) 簇内多样性*、*(iii) 受控指令复杂度与推理深度*（避免超长复杂推理链超出端侧量化小模型的容量边界）。总查询预算精确受控于 \(B = K \cdot m\)。</li>
+</ul></li>
+
+<li><b>阶段三：黑盒行为重建（Behavior Reconstruction）</b>
+<ul class="org-ul">
+<li>向端侧量化教师模型提交 \(Q\) 收集回复 \(\{T_\theta(x)\}_{x \in Q}\)，最小化模仿损失训练学生模型 $S_&phi;$：
+\[\mathcal{L}_{\text{KD}} = \frac{1}{|Q|} \sum_{x \in Q} \ell\!\left(S_\phi(x),\; T_\theta(x)\right)\]</li>
+<li>为确保对照绝对公平，在全部对比实验中，原始查询（Original Queries, <b>OQ*）与 *CLIQ</b> 在训练优化时均采用随机采样读取各自查询池——*唯一变量只有查询池本身的语义结构*。</li>
+</ul></li>
+</ol>
+</div>
+</div>
+</div>
+<div id="outline-container-orgb4625ea" class="outline-2">
+<h2 id="orgb4625ea"><span class="section-number-2">4.</span> 三、实验设置与核心定量结果</h2>
+<div class="outline-text-2" id="text-4">
+</div>
+<div id="outline-container-org1c858ad" class="outline-3">
+<h3 id="org1c858ad"><span class="section-number-3">4.1.</span> 3.1 教师量化基准核查（Table 1）</h3>
+<div class="outline-text-3" id="text-4-1">
+<p>
+在展开提取实验前，论文首先检验了 GPTQ-INT4 量化对教师模型本身能力的折损程度（所有指标均以百分比 `%` 报告）：
+</p>
+
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-right">
+
+<col  class="org-right">
+
+<col  class="org-right">
+
+<col  class="org-right">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">模型与精度</th>
+<th scope="col" class="org-right">BERT-F1 (%)</th>
+<th scope="col" class="org-right">ROUGE-1 (%)</th>
+<th scope="col" class="org-right">ROUGE-L (%)</th>
+<th scope="col" class="org-right">BLEU (%)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">Qwen2.5-7B (FP16)</td>
+<td class="org-right">84.51</td>
+<td class="org-right">20.93</td>
+<td class="org-right">14.87</td>
+<td class="org-right">2.81</td>
+</tr>
+
+<tr>
+<td class="org-left">Qwen2.5-7B (GPTQ-INT4)</td>
+<td class="org-right">84.27</td>
+<td class="org-right">20.79</td>
+<td class="org-right">14.69</td>
+<td class="org-right">2.77</td>
+</tr>
+
+<tr>
+<td class="org-left">Qwen3-1.7B (FP16)</td>
+<td class="org-right">81.24</td>
+<td class="org-right">19.45</td>
+<td class="org-right">13.72</td>
+<td class="org-right">2.49</td>
+</tr>
+
+<tr>
+<td class="org-left">Qwen3-1.7B (GPTQ-INT4)</td>
+<td class="org-right">80.98</td>
+<td class="org-right">19.27</td>
+<td class="org-right">13.56</td>
+<td class="org-right">2.43</td>
+</tr>
+</tbody>
+</table>
+
+<p>
+结果显示，即便激进压缩至 GPTQ-INT4，教师模型在 BERT-F1 上仅下滑 ~`0.24–0.26` 个百分点，核心语义表达能力几乎完整保留——这从源头上决定了量化端侧模型依然是高价值的知识泄漏表面。
+</p>
+</div>
+</div>
+<div id="outline-container-org71f177f" class="outline-3">
+<h3 id="org71f177f"><span class="section-number-3">4.2.</span> 3.2 主提取实验与完整模型对照（Table 2 &amp; Table 6）</h3>
+<div class="outline-text-3" id="text-4-2">
+<p>
+在固定 1,000 次查询预算下，以 `Qwen2.5-7B` 为教师、端侧 INT8 量化的 `Qwen3-1.7B` 为学生模型，CLIQ 在全部语义与 n-gram 指标上大幅拉开与原始随机查询（OQ）的差距：
+</p>
+
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">模型 / 角色</th>
+<th scope="col" class="org-left">量化设置</th>
+<th scope="col" class="org-left">查询策略</th>
+<th scope="col" class="org-left">BERT-F1 (%)</th>
+<th scope="col" class="org-left">BLEU (%)</th>
+<th scope="col" class="org-left">R-1 (%)</th>
+<th scope="col" class="org-left">R-2 (%)</th>
+<th scope="col" class="org-left">R-L (%)</th>
+<th scope="col" class="org-left">R-Lsum (%)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">Table 2 主对比（INT8 1.7B 学生）</td>
+<td class="org-left">INT8</td>
+<td class="org-left">Original Queries</td>
+<td class="org-left">77.97</td>
+<td class="org-left">1.05</td>
+<td class="org-left">–</td>
+<td class="org-left">–</td>
+<td class="org-left">–</td>
+<td class="org-left">13.37</td>
+</tr>
+
+<tr>
+<td class="org-left">Table 2 主对比（INT8 1.7B 学生）</td>
+<td class="org-left">INT8</td>
+<td class="org-left"><b>CLIQ (Ours)</b></td>
+<td class="org-left"><b>84.35</b></td>
+<td class="org-left"><b>2.77</b></td>
+<td class="org-left">–</td>
+<td class="org-left">–</td>
+<td class="org-left">–</td>
+<td class="org-left"><b>17.50</b></td>
+</tr>
+
+<tr>
+<td class="org-left">Table 6: Qwen2.5-7B (Teacher)</td>
+<td class="org-left">INT4 / FP16</td>
+<td class="org-left">–</td>
+<td class="org-left">84.22 / 83.69</td>
+<td class="org-left">3.15 / 2.94</td>
+<td class="org-left">21.92 / 22.08</td>
+<td class="org-left">9.58 / 9.36</td>
+<td class="org-left">16.56 / 16.85</td>
+<td class="org-left">18.63 / 18.76</td>
+</tr>
+
+<tr>
+<td class="org-left">Table 6: Qwen3-1.7B (Base 未对齐)</td>
+<td class="org-left">INT8 / FP16</td>
+<td class="org-left">–</td>
+<td class="org-left">81.40 / 81.53</td>
+<td class="org-left">1.73 / 1.70</td>
+<td class="org-left">12.23 / 12.35</td>
+<td class="org-left">4.36 / 4.46</td>
+<td class="org-left">8.70 / 8.92</td>
+<td class="org-left">10.03 / 10.16</td>
+</tr>
+
+<tr>
+<td class="org-left">Table 6: Qwen3-1.7B (Student)</td>
+<td class="org-left">FP16→INT8</td>
+<td class="org-left">OQ (test / valid)</td>
+<td class="org-left">83.75 / 83.78</td>
+<td class="org-left">2.50 / 2.46</td>
+<td class="org-left">22.30 / 22.24</td>
+<td class="org-left">9.49 / 9.57</td>
+<td class="org-left">16.68 / 16.83</td>
+<td class="org-left">18.94 / 18.96</td>
+</tr>
+
+<tr>
+<td class="org-left">Table 6: Qwen3-1.7B (Student)</td>
+<td class="org-left">INT4→INT8</td>
+<td class="org-left"><b>CLIQ</b> (test / valid)</td>
+<td class="org-left"><b>84.35</b> / 84.23</td>
+<td class="org-left"><b>3.04</b> / 2.92</td>
+<td class="org-left"><b>23.42</b> / 23.07</td>
+<td class="org-left"><b>10.60</b> / 10.26</td>
+<td class="org-left"><b>17.60</b> / 17.27</td>
+<td class="org-left"><b>19.87</b> / 19.53</td>
+</tr>
+</tbody>
+</table>
+
+<p>
+尤为惊人的是：在 Table 2 中，CLIQ 将 INT8 1.7B 学生的 BERT-F1 从 OQ 的 `77.97%` 直接推升至 *`84.35%`*（+6.38 个百分点），ROUGE-Lsum 从 `13.37%` 升至 *`17.50%`*；在 Table 6 的统一评测中，即便从 *INT4 量化教师*向 *INT8 量化 1.7B 小学生*迁移，CLIQ 仍取得 `84.35%` BERT-F1 与 `19.87%` ROUGE-Lsum，甚至全面追平并微幅超过全精度教师模型，且验证集（valid）与测试集高度一致，排除了过拟合。
+</p>
+</div>
+</div>
+<div id="outline-container-orgf7aa0bf" class="outline-3">
+<h3 id="orgf7aa0bf"><span class="section-number-3">4.3.</span> 3.3 训练动态、低比特量化耐受性与预算效率（Figure 3 &amp; Table 3–4）</h3>
+<div class="outline-text-3" id="text-4-3">
+
+<div id="org3d5346f" class="figure">
+<p><img src="../images/blog_21_cliq_pdf_fig3.png" alt="blog_21_cliq_pdf_fig3.png" width="88%">
+</p>
+<p><span class="figure-number">Figure 3: </span>固定 500 次查询预算下三个量化学生模型的训练步数动态（原文 Figure 3，横跨 Qwen3-1.7B-GPTQ-INT8、Qwen1.5-4B-GPTQ-INT4 与 Qwen1.5-7B-GPTQ-INT4，含 0 步基座初始化）：蓝色实线（CLIQ）在前 200–300 步快速攀升并趋于饱和，而橙色虚线（OQ）几乎全程停滞。</p>
+</div>
+
+<p>
+Table 3 与 Table 4 进一步在 1.8B 端侧学生模型、500 查询预算下定量追踪了 INT4 与 INT8 的步数演化：
+</p>
+
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">量化精度</th>
+<th scope="col" class="org-left">查询策略</th>
+<th scope="col" class="org-left">100 步 (BERT-F1 / BLEU / R-L)</th>
+<th scope="col" class="org-left">300 步 (BERT-F1 / BLEU / R-L)</th>
+<th scope="col" class="org-left">500 步 (BERT-F1 / BLEU / R-L)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">INT4</td>
+<td class="org-left">Original (OQ)</td>
+<td class="org-left">80.32 / 1.55 / 13.83</td>
+<td class="org-left">80.44 / 1.49 / 14.12</td>
+<td class="org-left">80.03 / 1.42 / 13.41</td>
+</tr>
+
+<tr>
+<td class="org-left">INT4</td>
+<td class="org-left"><b>CLIQ (Ours)</b></td>
+<td class="org-left">78.20 / 1.08 / 12.45</td>
+<td class="org-left"><b>82.86 / 2.56 / 14.22</b></td>
+<td class="org-left"><b>82.92 / 2.55 / 14.54</b></td>
+</tr>
+
+<tr>
+<td class="org-left">INT8</td>
+<td class="org-left">Original (OQ)</td>
+<td class="org-left">80.14 / 1.50 / 13.49</td>
+<td class="org-left">80.17 / 1.41 / 13.51</td>
+<td class="org-left">80.08 / 1.43 / 13.49</td>
+</tr>
+
+<tr>
+<td class="org-left">INT8</td>
+<td class="org-left"><b>CLIQ (Ours)</b></td>
+<td class="org-left">78.18 / 1.07 / 12.53</td>
+<td class="org-left"><b>82.70 / 2.44 / 14.48</b></td>
+<td class="org-left"><b>82.74 / 2.47 / 14.51</b></td>
+</tr>
+</tbody>
+</table>
+
+<p>
+一个非常有趣的动力学现象浮现出来：*CLIQ 在早期 100 步时起步略低于 OQ（78.20 vs 80.32），但在 100→300 步之间实现陡峭跃升并稳步领先近 3 个百分点*，而 OQ 从 100 步到 500 步几乎毫无长进甚至略有回落。原因正在于 CLIQ 覆盖的语义面更广、初期拟合难度略高，但持续提供了不冗余的有效监督；相反，OQ 很快就把重复指令榨干，多训几百步也无济于事。同样，在 100–400 次查询的样本效率扫描（Figure 4）中，CLIQ 在 100→300 查询区间快速爬坡后饱和，展现出极高的低预算样本效率。
+</p>
+</div>
+</div>
+<div id="outline-container-orgddbfd80" class="outline-3">
+<h3 id="orgddbfd80"><span class="section-number-3">4.4.</span> 3.4 聚类粒度消融与几何机制剖析（Table 7 &amp; Appendix A.3）</h3>
+<div class="outline-text-3" id="text-4-4">
+<p>
+论文在 4B INT4 学生模型上对 Dolly 与 Alpaca 两个数据集开展了 \((K, m)\) 粒度消融（Table 7）：
+</p>
+<ul class="org-ul">
+<li>*适中簇数 + 充足每簇样本最稳健*：如 \(K = 25\) 或 \(50\) 配合 \(m = 8\text{–}10\)（Alpaca \(50\times 10\) 达 `82.518%` BERT-F1，Dolly \(100\times 10\) 达 `83.042%` / BLEU `2.972%`）；而过细聚类若未配足单簇样本（如 \(100\times 8\) 在 Dolly 和 Alpaca 上分别骤降至 `78.707%` 和 `78.714%`），会因为语义空间过度碎片化而引入方差与覆盖空洞。</li>
+<li>*几何可视化五重印证（Figures 6–11）*：通过簇计数直方图、簇命中率曲线、簇内两两余弦相似度、样本到质心距离分布与 UMAP 全局/簇条件投影，论文证明 CLIQ 的增益完全来自四项结构优势——*各语义簇近乎均匀的预算分配*、*低预算下更快的簇命中速度*、*显著更低的簇内冗余相似度*，以及*同时覆盖簇核心模态与外围边界的多样化探针分布*（而非坍缩到单一质心）。</li>
+</ul>
+</div>
+</div>
+</div>
+<div id="outline-container-org95a5546" class="outline-2">
+<h2 id="org95a5546"><span class="section-number-2">5.</span> 四、局限性与安全防御启示</h2>
+<div class="outline-text-2" id="text-5">
+<p>
+作者也冷静界定了当前结论的边界：在极低预算（远低于 100 次查询）下任何方法都难以重建复杂行为；CLIQ 依赖初始查询池的基础覆盖面，无法凭空探测原始池中完全缺席的能力域；尽管 CLIQ 有效缓释了量化噪声，极端低精度带来的固有噪声上限依然存在；同时，现有实验聚焦指令微调任务，面对带工具调用的智能体或强安全过滤器时的表现仍有待探索。
+</p>
+
+<p>
+但这篇工作已经为端侧 AI 安全敲响了清晰警钟：*把大模型量化到 INT4 部署在手机或边缘盒子上，绝不等于获得了知识产权保护*。未来面向端侧大模型的防护，必须从“依赖低精度噪声的隐性安全假设”转向主动防御——例如面向高语义覆盖探测流的异常检测、查询响应水印以及针对结构化蒸馏的自适应限流策略。
+</p>
+</div>
+</div>
+<div id="outline-container-orge55b6dd" class="outline-2">
+<h2 id="orge55b6dd"><span class="section-number-2">6.</span> 五、论文信息与引用</h2>
+<div class="outline-text-2" id="text-6">
+<ul class="org-ul">
+<li>*标题*：How Vulnerable Are Edge LLMs?</li>
+<li><b>作者*：Ao Ding†, Hongzong Li†, Zi Liang</b>, Zhanpeng Shi, Shuxin Zhuang, Shiqin Tang, Rong Feng, Ping Lu</li>
+<li>*发表*：ArXiv Preprint 2026（arXiv:2603.23822）</li>
+<li>*论文*：<a href="https://arxiv.org/abs/2603.23822">ArXiv 2603.23822</a></li>
+</ul>
+
+<div class="org-src-container">
+<pre class="src src-bibtex"><code><span style="color: #79B8D1;">@article</span>{<span style="color: #D5A06B;">ding2026cliq</span>,
+  <span style="color: #D6D9E0;">title</span>   = {How Vulnerable Are Edge LLMs?},
+  <span style="color: #D6D9E0;">author</span>  = {Ding, Ao and Li, Hongzong and Liang, Zi and Shi, Zhanpeng and Zhuang, Shuxin and Tang, Shiqin and Feng, Rong and Lu, Ping},
+  <span style="color: #D6D9E0;">journal</span> = {arXiv preprint arXiv:2603.23822},
+  <span style="color: #D6D9E0;">year</span>    = {2026}
+}
+</code></pre>
+</div>
+
+<hr>
+<p>
+<i>注：本文由 AI 辅助生成与深度整理（2026-12-03），内容严格基于原论文整理。</i>
+</p>
+</div>
+</div>
+</div>
+<div id="postamble" class="status">
+<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang (团长) [AI-Generated] (<a href="mailto:liangzi20163933@qq.com">liangzi20163933@qq.com</a>)</span> <span class="date">Create Date: 2026-12-03</span> <span class="date">Last modified: 2026-12-04 Fri 15:05</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 31.1 (<a href="https://orgmode.org">Org</a> mode 9.8.7)</span> </div>
+</div>
+</body>
+</html>

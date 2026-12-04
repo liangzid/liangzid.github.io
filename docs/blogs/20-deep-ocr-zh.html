@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- 2026-12-04 Fri 16:57 -->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Deep-OCR 对抗攻击：仅凭返回字符串，如何对生成式视觉文档大模型发起纯黑盒零阶攻击？</title>
+<meta name="author" content="Zi Liang (团长) [AI-Generated]" />
+<meta name="generator" content="Org Mode" />
+<style type="text/css">
+  #content { max-width: 60em; margin: auto; }
+  .title  { text-align: center;
+             margin-bottom: .2em; }
+  .subtitle { text-align: center;
+              font-size: medium;
+              font-weight: bold;
+              margin-top:0; }
+  .todo   { font-family: monospace; color: red; }
+  .done   { font-family: monospace; color: green; }
+  .priority { font-family: monospace; color: orange; }
+  .tag    { background-color: #eee; font-family: monospace;
+            padding: 2px; font-size: 80%; font-weight: normal; }
+  .timestamp { color: #bebebe; }
+  .timestamp-kwd { color: #5f9ea0; }
+  .org-right  { margin-left: auto; margin-right: 0px;  text-align: right; }
+  .org-left   { margin-left: 0px;  margin-right: auto; text-align: left; }
+  .org-center { margin-left: auto; margin-right: auto; text-align: center; }
+  .underline { text-decoration: underline; }
+  #postamble p, #preamble p { font-size: 90%; margin: .2em; }
+  p.verse { margin-left: 3%; }
+  pre {
+    border: 1px solid #e6e6e6;
+    border-radius: 3px;
+    background-color: #f2f2f2;
+    padding: 8pt;
+    font-family: monospace;
+    overflow: auto;
+    margin: 1.2em;
+  }
+  pre.src {
+    position: relative;
+    overflow: auto;
+  }
+  pre.src:before {
+    display: none;
+    position: absolute;
+    top: -8px;
+    right: 12px;
+    padding: 3px;
+    color: #555;
+    background-color: #f2f2f299;
+  }
+  pre.src:hover:before { display: inline; margin-top: 14px;}
+  /* Languages per Org manual */
+  pre.src-asymptote:before { content: 'Asymptote'; }
+  pre.src-awk:before { content: 'Awk'; }
+  pre.src-authinfo::before { content: 'Authinfo'; }
+  pre.src-c:before { content: 'C'; }
+  pre.src-C:before { content: 'C'; }
+  /* pre.src-C++ doesn't work in CSS */
+  pre.src-clojure:before { content: 'Clojure'; }
+  pre.src-css:before { content: 'CSS'; }
+  pre.src-D:before { content: 'D'; }
+  pre.src-ditaa:before { content: 'ditaa'; }
+  pre.src-dot:before { content: 'Graphviz'; }
+  pre.src-calc:before { content: 'Emacs Calc'; }
+  pre.src-emacs-lisp:before { content: 'Emacs Lisp'; }
+  pre.src-fortran:before { content: 'Fortran'; }
+  pre.src-gnuplot:before { content: 'gnuplot'; }
+  pre.src-haskell:before { content: 'Haskell'; }
+  pre.src-hledger:before { content: 'hledger'; }
+  pre.src-java:before { content: 'Java'; }
+  pre.src-js:before { content: 'JavaScript'; }
+  pre.src-latex:before { content: 'LaTeX'; }
+  pre.src-ledger:before { content: 'Ledger'; }
+  pre.src-lisp:before { content: 'Lisp'; }
+  pre.src-lilypond:before { content: 'Lilypond'; }
+  pre.src-lua:before { content: 'Lua'; }
+  pre.src-matlab:before { content: 'MATLAB'; }
+  pre.src-mscgen:before { content: 'Mscgen'; }
+  pre.src-ocaml:before { content: 'Objective Caml'; }
+  pre.src-octave:before { content: 'Octave'; }
+  pre.src-org:before { content: 'Org mode'; }
+  pre.src-oz:before { content: 'OZ'; }
+  pre.src-plantuml:before { content: 'Plantuml'; }
+  pre.src-processing:before { content: 'Processing.js'; }
+  pre.src-python:before { content: 'Python'; }
+  pre.src-R:before { content: 'R'; }
+  pre.src-ruby:before { content: 'Ruby'; }
+  pre.src-sass:before { content: 'Sass'; }
+  pre.src-scheme:before { content: 'Scheme'; }
+  pre.src-screen:before { content: 'Gnu Screen'; }
+  pre.src-sed:before { content: 'Sed'; }
+  pre.src-sh:before { content: 'shell'; }
+  pre.src-sql:before { content: 'SQL'; }
+  pre.src-sqlite:before { content: 'SQLite'; }
+  /* additional languages in org.el's org-babel-load-languages alist */
+  pre.src-forth:before { content: 'Forth'; }
+  pre.src-io:before { content: 'IO'; }
+  pre.src-J:before { content: 'J'; }
+  pre.src-makefile:before { content: 'Makefile'; }
+  pre.src-maxima:before { content: 'Maxima'; }
+  pre.src-perl:before { content: 'Perl'; }
+  pre.src-picolisp:before { content: 'Pico Lisp'; }
+  pre.src-scala:before { content: 'Scala'; }
+  pre.src-shell:before { content: 'Shell Script'; }
+  pre.src-ebnf2ps:before { content: 'ebfn2ps'; }
+  /* additional language identifiers per "defun org-babel-execute"
+       in ob-*.el */
+  pre.src-cpp:before  { content: 'C++'; }
+  pre.src-abc:before  { content: 'ABC'; }
+  pre.src-coq:before  { content: 'Coq'; }
+  pre.src-groovy:before  { content: 'Groovy'; }
+  /* additional language identifiers from org-babel-shell-names in
+     ob-shell.el: ob-shell is the only babel language using a lambda to put
+     the execution function name together. */
+  pre.src-bash:before  { content: 'bash'; }
+  pre.src-csh:before  { content: 'csh'; }
+  pre.src-ash:before  { content: 'ash'; }
+  pre.src-dash:before  { content: 'dash'; }
+  pre.src-ksh:before  { content: 'ksh'; }
+  pre.src-mksh:before  { content: 'mksh'; }
+  pre.src-posh:before  { content: 'posh'; }
+  /* Additional Emacs modes also supported by the LaTeX listings package */
+  pre.src-ada:before { content: 'Ada'; }
+  pre.src-asm:before { content: 'Assembler'; }
+  pre.src-caml:before { content: 'Caml'; }
+  pre.src-delphi:before { content: 'Delphi'; }
+  pre.src-html:before { content: 'HTML'; }
+  pre.src-idl:before { content: 'IDL'; }
+  pre.src-mercury:before { content: 'Mercury'; }
+  pre.src-metapost:before { content: 'MetaPost'; }
+  pre.src-modula-2:before { content: 'Modula-2'; }
+  pre.src-pascal:before { content: 'Pascal'; }
+  pre.src-ps:before { content: 'PostScript'; }
+  pre.src-prolog:before { content: 'Prolog'; }
+  pre.src-simula:before { content: 'Simula'; }
+  pre.src-tcl:before { content: 'tcl'; }
+  pre.src-tex:before { content: 'TeX'; }
+  pre.src-plain-tex:before { content: 'Plain TeX'; }
+  pre.src-verilog:before { content: 'Verilog'; }
+  pre.src-vhdl:before { content: 'VHDL'; }
+  pre.src-xml:before { content: 'XML'; }
+  pre.src-nxml:before { content: 'XML'; }
+  /* add a generic configuration mode; LaTeX export needs an additional
+     (add-to-list 'org-latex-listings-langs '(conf " ")) in .emacs */
+  pre.src-conf:before { content: 'Configuration File'; }
+
+  table { border-collapse:collapse; }
+  caption.t-above { caption-side: top; }
+  caption.t-bottom { caption-side: bottom; }
+  td, th { vertical-align:top;  }
+  th.org-right  { text-align: center;  }
+  th.org-left   { text-align: center;   }
+  th.org-center { text-align: center; }
+  td.org-right  { text-align: right;  }
+  td.org-left   { text-align: left;   }
+  td.org-center { text-align: center; }
+  dt { font-weight: bold; }
+  .footpara { display: inline; }
+  .footdef  { margin-bottom: 1em; }
+  .figure { padding: 1em; }
+  .figure p { text-align: center; }
+  .equation-container {
+    display: table;
+    text-align: center;
+    width: 100%;
+  }
+  .equation {
+    vertical-align: middle;
+  }
+  .equation-label {
+    display: table-cell;
+    text-align: right;
+    vertical-align: middle;
+  }
+  .inlinetask {
+    padding: 10px;
+    border: 2px solid gray;
+    margin: 10px;
+    background: #ffffcc;
+  }
+  #org-div-home-and-up
+   { text-align: right; font-size: 70%; white-space: nowrap; }
+  textarea { overflow-x: auto; }
+  .linenr { font-size: smaller }
+  .code-highlighted { background-color: #ffff00; }
+  .org-info-js_info-navigation { border-style: none; }
+  #org-info-js_console-label
+    { font-size: 10px; font-weight: bold; white-space: nowrap; }
+  .org-info-js_search-highlight
+    { background-color: #ffff00; color: #000000; font-weight: bold; }
+  .org-svg { }
+</style>
+<link rel="stylesheet" type="text/css" href="/css/styles.css" /> <link rel="stylesheet" type="text/css" href="/css/htmlize.css" /> <script src="/scripts/script.js"></script> <script src="/scripts/toc.js"></script>
+<script>
+  window.MathJax = {
+    tex: {
+      ams: {
+        multlineWidth: '85%'
+      },
+      tags: 'ams',
+      tagSide: 'right',
+      tagIndent: '.8em'
+    },
+    chtml: {
+      scale: 1.0,
+      displayAlign: 'center',
+      displayIndent: '0em'
+    },
+    svg: {
+      scale: 1.0,
+      displayAlign: 'center',
+      displayIndent: '0em'
+    },
+    output: {
+      font: 'mathjax-modern',
+      displayOverflow: 'overflow'
+    }
+  };
+</script>
+
+<script
+  id="MathJax-script"
+  async
+  src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js">
+</script>
+</head>
+<body>
+<div id="preamble" class="status">
+<nav class="nav"> <a href="/index.html" class="button">Home</a> <a href="/about.html" class="button">About</a> <a href="/sitemap.html" class="button">Sitemaps</a> </nav> <hr>
+</div>
+<div id="content" class="content">
+<h1 class="title">Deep-OCR 对抗攻击：仅凭返回字符串，如何对生成式视觉文档大模型发起纯黑盒零阶攻击？</h1>
+<div id="table-of-contents" role="doc-toc">
+<h2>Table of Contents</h2>
+<div id="text-table-of-contents" role="doc-toc">
+<ul>
+<li><a href="#org0c8df38">1. 核心速览（TL;DR）</a></li>
+<li><a href="#org0a57d44">2. 一、研究背景与核心挑战：当 OCR 进化为“光学压缩”视觉语言大模型</a></li>
+<li><a href="#org70d138d">3. 二、威胁模型与 RD-ZOO 方法设计</a>
+<ul>
+<li><a href="#org3b13a45">3.1. 2.1 纯字符串黑盒威胁模型与约束优化</a></li>
+<li><a href="#orgfc23d14">3.2. 2.2 有界字符串级损失：Ratcliff–Obershelp 序列相似度</a></li>
+<li><a href="#orgad9f224">3.3. 2.3 与图像分辨率无关的随机方向零阶梯度估计</a></li>
+</ul>
+</li>
+<li><a href="#orga3e9455">4. 三、先导实验、定性失效解剖与严谨的科学边界</a>
+<ul>
+<li><a href="#orgc3c0274">4.1. 3.1 正式先导评测设置与坦诚的定量现状</a></li>
+<li><a href="#org735504c">4.2. 3.2 视觉案例解剖：重复死循环、严重截断与提示词泄漏</a></li>
+</ul>
+</li>
+<li><a href="#orgc73967f">5. 四、方法论亮点与未来方向</a></li>
+<li><a href="#orgee97611">6. 五、论文信息与引用</a></li>
+</ul>
+</div>
+</div>
+<blockquote>
+<p>
+<b>【AI 生成声明 / AI-Generated Notice】</b> 本文由 AI 基于 ArXiv 2026 预印本论文 /Adversarial Attacks on Deep OCR Systems/（arXiv:2608.07636）原文深度整理、撰写与配图（生成日期：2026-12-03）。文中威胁模型、零阶优化公式、算法步骤与先导实验数据均严格核对自原始论文（包括论文如实披露的先导局限与尚未完成的预注册评估边界）；如有表述偏差，请以原始论文为准。
+</p>
+</blockquote>
+<div id="outline-container-org0c8df38" class="outline-2">
+<h2 id="org0c8df38"><span class="section-number-2">1.</span> 核心速览（TL;DR）</h2>
+<div class="outline-text-2" id="text-1">
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">项目</th>
+<th scope="col" class="org-left">内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">论文标题</td>
+<td class="org-left">Adversarial Attacks on Deep OCR Systems</td>
+</tr>
+
+<tr>
+<td class="org-left">方法简称</td>
+<td class="org-left">*RD-ZOO*（面向纯黑盒“图进-字符串出”生成式 OCR 系统的随机方向零阶对抗攻击）</td>
+</tr>
+
+<tr>
+<td class="org-left">作者</td>
+<td class="org-left">Wenbo Sun*, Hongzong Li*, Yanyun Wang, Jiahao Ma, Shuxin Zhuang, Rong Feng, Shiqin Tang, Zi Liang†（南京航空航天大学、西北工业大学、香港中文大学、香港大学、香港城市大学、中科院香港创新院 CAIR、香港理工大学）</td>
+</tr>
+
+<tr>
+<td class="org-left">发表状态</td>
+<td class="org-left">*ArXiv Preprint 2026*（arXiv:2608.07636v1 [cs.CR]）</td>
+</tr>
+
+<tr>
+<td class="org-left">论文链接</td>
+<td class="org-left"><a href="https://arxiv.org/abs/2608.07636">ArXiv 2608.07636</a></td>
+</tr>
+
+<tr>
+<td class="org-left">英文版本</td>
+<td class="org-left"><a href="20-deep-ocr-en.html">Adversarial Attacks on Deep OCR Systems: String-Only Pure Black-Box ZOO</a></td>
+</tr>
+
+<tr>
+<td class="org-left">返回总览</td>
+<td class="org-left"><a href="00-summary-zh.html">我的研究之旅：总览导航</a></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div id="outline-container-org0a57d44" class="outline-2">
+<h2 id="org0a57d44"><span class="section-number-2">2.</span> 一、研究背景与核心挑战：当 OCR 进化为“光学压缩”视觉语言大模型</h2>
+<div class="outline-text-2" id="text-2">
+<p>
+光学字符识别（OCR）正经历从传统流水线（CRNN + CTC）向端到端生成式视觉语言模型（OCR-VLM）的代际跃迁——从 Donut、Nougat、GOT-OCR2.0 到近期引发广泛关注的 *Deep-OCR（DeepSeek-OCR）*（Wei et al., 2025）。Deep-OCR 将视觉模态视为文本的*光学压缩介质*，把数千个文本 Token 压缩为数百个视觉 Token，再由自回归解码器直接输出完整的结构化 Markdown 文档。由于这类系统的转录结果直接接入数据库、检索增强系统（RAG）与自主智能体，一旦文档识别被悄悄篡改或破坏，就可能在金融票据、法律合同或身份核验场景造成严重后果。
+</p>
+
+<p>
+然而，在真实的线上 API 场景下攻击生成式 OCR-VLM，远比攻击传统分类器困难得多。与白盒攻击（FGSM、PGD、C&amp;W）、基于置信度分数的黑盒攻击（ZOO、NES、SPSA），乃至基于有限类别硬标签的决策黑盒攻击（Boundary Attack、HopSkipJump）相比，线上 OCR 接口是一个更加严苛的*纯字符串黑盒（String-Only Pure Black-Box）*：
+</p>
+
+<ol class="org-ol">
+<li><b>梯度链条彻底断裂且零内部信息*：攻击者提交图像后，仅能收到一段*变长自回归解码字符串</b> \(f(x) \in \Sigma^*\)，既无权重与梯度，也没有 Logits、Token 概率或注意力图；与此同时，8-bit RGB 量化、JPEG 压缩序列化、动态切块（Dynamic Tiling）与文件 I/O 均不可微。</li>
+<li>*高分辨率文档图的维度灾难*：全分辨率文档图像维度 \(d = C \times H \times W\) 动辄数百万，传统逐坐标有限差分每步需 \(2d\) 次查询，在 API 延迟与成本约束下完全不可行。</li>
+<li>*不存在固定的“误分类决策边界”*：输出是大词表上的变长文本，无法沿用传统分类任务中“翻转变类”的二元成功定义。</li>
+</ol>
+
+
+<div id="org1f58fd3" class="figure">
+<p><img src="../images/blog_20_deep_ocr_pdf_fig1.png" alt="blog_20_deep_ocr_pdf_fig1.png" width="90%">
+</p>
+<p><span class="figure-number">Figure 1: </span>纯黑盒字符串级零阶攻击框架总览（原文 Figure 1）：虚线左侧为攻击者，右侧为冻结的 Deep-OCR 服务端 API。跨过接口边界的唯一反馈是剥离布局坐标后的 Markdown 字符串 `result.mmd`；每轮迭代仅需 \(2q\) 次对称探测查询加 1 次评估查询，总查询开销 \((2q+1)T\) 与图像分辨率 \(d\) 无关。</p>
+</div>
+</div>
+</div>
+<div id="outline-container-org70d138d" class="outline-2">
+<h2 id="org70d138d"><span class="section-number-2">3.</span> 二、威胁模型与 RD-ZOO 方法设计</h2>
+<div class="outline-text-2" id="text-3">
+</div>
+<div id="outline-container-org3b13a45" class="outline-3">
+<h3 id="org3b13a45"><span class="section-number-3">3.1.</span> 2.1 纯字符串黑盒威胁模型与约束优化</h3>
+<div class="outline-text-3" id="text-3-1">
+<p>
+设目标系统为 \(f : [0, 1]^{C \times H \times W} \to \Sigma^*\)，输入干净文档图像 \(x\) 的原始转录为 \(y_0 = f(x)\)。攻击者允许添加受 \(\ell_\infty\) 范数约束的微小加性扰动 \(\delta = x' - x\)，在有限查询预算内求解（原文 Eq. 4）：
+</p>
+
+<p>
+\[\min_{x'} \mathcal{L}\!\left(f(x'),\; y_*\right) \qquad \text{s.t.} \quad \|x' - x\|_\infty \le \epsilon,\quad x' \in [0, 1]^d\]
+</p>
+
+<p>
+该统一框架同时覆盖两类攻击目标：
+</p>
+<ul class="org-ul">
+<li><b>无目标退化（Untargeted Degradation，$y_</b> = y_0$）*：最大化扰动输出与干净转录的偏离，诱发漏字、替换、重复循环或幻觉。</li>
+<li><b>有目标改写（Targeted Rewriting，$y_</b> = y_t$）*：将输出定向推向攻击者预先指定的字符串 \(y_t\)，直接刻画篡改合同金额、发票条款或证件信息的完整性攻击。</li>
+</ul>
+</div>
+</div>
+<div id="outline-container-orgfc23d14" class="outline-3">
+<h3 id="orgfc23d14"><span class="section-number-3">3.2.</span> 2.2 有界字符串级损失：Ratcliff–Obershelp 序列相似度</h3>
+<div class="outline-text-3" id="text-3-2">
+<p>
+为仅凭两段原始文本构造稳定、低成本的标量代理损失，论文引入基于最长公共匹配块总长度 \(M\) 的 *Ratcliff–Obershelp 序列相似度*（原文 Eqs. 5–7）：
+</p>
+
+<p>
+\[\rho(a, b) = \frac{2M}{|a| + |b|} \in [0, 1]\]
+</p>
+
+<p>
+在此基础上，无目标损失与有目标损失均严格落在有界区间 \([0, 1]\) 内：
+</p>
+
+<p>
+\[\mathcal{L}_{\text{unt}}(x') = \rho\!\left(f(x'),\; y_0\right), \qquad \mathcal{L}_{\text{tar}}(x') = 1 - \rho\!\left(f(x'),\; y_t\right)\]
+</p>
+
+<p>
+论文中有两处极具工程与方法论考究的细节：
+</p>
+<ol class="org-ol">
+<li>*剥离布局坐标抖动*：Deep-OCR 原生输出包含接地坐标的 `result_ori.mmd` 与后处理纯文档 `result.mmd`。攻击统一以 `result.mmd` 作为 \(f(x')\)，防止微小的检测框坐标抖动被误计为文本识别错误。</li>
+<li><b>优化信号与评测指标严格分离*：攻击过程仅观测 \(\rho\)，而最终识别退化则独立采用基于 *Levenshtein 编辑距离</b> 的字符错误率（CER）、解码准确率降幅（\(\Delta\text{DA}\)）、WER 与归一化编辑距离（NED）相对于 OmniDocBench 真值进行评判，避免“拿同一个指标既当损失又当考卷”。</li>
+</ol>
+</div>
+</div>
+<div id="outline-container-orgad9f224" class="outline-3">
+<h3 id="orgad9f224"><span class="section-number-3">3.3.</span> 2.3 与图像分辨率无关的随机方向零阶梯度估计</h3>
+<div class="outline-text-3" id="text-3-3">
+
+<div id="orgd6d9aa5" class="figure">
+<p><img src="../images/blog_20_deep_ocr_pdf_fig2.png" alt="blog_20_deep_ocr_pdf_fig2.png" width="72%">
+</p>
+<p><span class="figure-number">Figure 2: </span>零阶梯度估计与可行域投影几何示意（原文 Figure 2）：（a）逐坐标有限差分每步消耗 \(2d\) 次查询，对全分辨率文档不可行；（b）RD-ZOO 沿 \(q\) 个高斯随机方向同时扰动全部像素，每步仅需 \(2q\) 次查询即可对齐不可见的真实梯度方向；（c）每步 Adam 更新后通过投影算子 \(\Pi\) 先截断扰动至 \(\pm\epsilon\)，再截断像素至 \([0, 1]^d\)。</p>
+</div>
+
+<p>
+在当前迭代点 \(x'\) 处，RD-ZOO 抽取 \(q\) 个标准高斯随机方向 \(u_i \sim \mathcal{N}(0, I_d)\)，并对可行域投影后的对称探测点构造中心有限差分估计（原文 Eq. 8）：
+</p>
+
+<p>
+\[\hat{g} = \frac{1}{q} \sum_{i=1}^{q} \frac{\mathcal{L}\!\left(\Pi(x' + h u_i)\right) - \mathcal{L}\!\left(\Pi(x' - h u_i)\right)}{2h} u_i\]
+</p>
+
+<p>
+这里之所以刻意采用*高斯方向而非单位球面归一化方向*，是为了对抗前向通道中的 8-bit 量化与 JPEG（quality 95, 4:4:4）压缩——单位归一化向量在高维图像上分摊到单个像素的幅值极小，极易被 JPEG 编码直接抹平，而高斯方向配合经过预注册量化测试选定的平滑半径 \(h \in \{10^{-4}, 1, 2, 4\}/255\) 能够确保对称探测点 \(x' \pm h u_i\) 穿过编解码器后依然产生可区分的输出。
+</p>
+
+<p>
+随后，算法使用自适应步长的 *Adam 优化器*（\(\eta = 0.03, \beta_1 = 0.9, \beta_2 = 0.999\)）稳定高噪声零阶梯度更新，并施加 \(\ell_\infty\) 盒约束投影（原文 Eqs. 9–13）：
+</p>
+
+<p>
+\[x' \leftarrow x' - \eta \frac{\hat{m}_t}{\sqrt{\hat{v}_t} + \varsigma}, \qquad \Pi(x') = \text{clip}\!\left(x + \text{clip}(x' - x, -\epsilon, \epsilon),\; 0,\; 1\right)\]
+</p>
+
+<p>
+每轮消耗 \(2q\) 次探测查询和 1 次更新后评估查询，加上初始干净查询，总查询上限严格锁死在 \(1 + (2q + 1)T\)（默认 \(q=4, T=20\) 时单页最多 *181 次查询*），且空输出或解码失败一律计入查询账单并赋予最差损失；当 \(\mathcal{L}_t \le \alpha \mathcal{L}_0\)（\(\alpha = 0.05\)）或低于阈值 \(\tau\) 时提前终止。
+</p>
+</div>
+</div>
+</div>
+<div id="outline-container-orga3e9455" class="outline-2">
+<h2 id="orga3e9455"><span class="section-number-2">4.</span> 三、先导实验、定性失效解剖与严谨的科学边界</h2>
+<div class="outline-text-2" id="text-4">
+<p>
+论文对目标模型 `deepseek-ai/DeepSeek-OCR`（Transformers 4.46.3，`bfloat16`，`base_size=1024`，`image_size=640`，`crop_mode=True`，提示词 `&lt;image&gt;\n&lt;|grounding|&gt;Convert the document to markdown.`）展开了分层先导实验，并设计了完整的预注册对照评测方案。
+</p>
+</div>
+<div id="outline-container-orgc3c0274" class="outline-3">
+<h3 id="orgc3c0274"><span class="section-number-3">4.1.</span> 3.1 正式先导评测设置与坦诚的定量现状</h3>
+<div class="outline-text-3" id="text-4-1">
+<p>
+团队从 <b>OmniDocBench</b> 抽取分层样本池：*20 页英文文档*（用于无目标退化评估，便于跨字符与词级指标聚合）与 *4 页中文文档*（用于有目标字段篡改案例，利用汉字信息密度高、少量 Unicode 字符即可构成关键语义变更的特点），涵盖学术论文、书籍、试卷、幻灯片、教材、杂志、笔记、报告与报纸。扰动预算设定为 \(\epsilon \in \{4, 8, 16\}/255\)（主设置 \(8/255\)），并设计了 SPSA 同预算基线、三项非优化下界对照（高斯噪声、JPEG 降质、高斯模糊）、两项破坏性上界对照（\(\epsilon = 64/255\) 高斯噪声、纯白页）以及 10 次重复干净查询的推理噪声底线。
+</p>
+
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">评测维度</th>
+<th scope="col" class="org-left">先导实验配置 / 观察对象</th>
+<th scope="col" class="org-left">真实观测结果与明确边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">正式无目标先导（OmniDocBench 英文）</td>
+<td class="org-left">已完成 9 页，\(\epsilon = 8/255\)，\(q=4, T=20\)（上限 181 次查询）</td>
+<td class="org-left">严格阈值 \(\tau = 0.05\) 下 ASR 为 *0/9 (0%)*；经验 CDF 曲线揭示多数样本仍保持高相似度（推理噪声底线待补测，如实标为不可用）</td>
+</tr>
+
+<tr>
+<td class="org-left">正式有目标先导（OmniDocBench 中文）</td>
+<td class="org-left">已运行中文关键字段篡改先导样例</td>
+<td class="org-left">可用运行中尚未改变解码输出，论文明确拒绝在预注册完整实验完成前宣称有目标攻击成功</td>
+</tr>
+
+<tr>
+<td class="org-left">官方演示页无目标案例（`show3`，排除出定量统计）</td>
+<td class="org-left">RD-ZOO 端到端流水线定性验证</td>
+<td class="org-left">视觉近乎无差，但输出从 *7,775 字符暴涨至 27,411 字符*，\(\rho\) 跌至 *0.0571*，触发重复死循环与系统提示词/接地标记泄漏</td>
+</tr>
+
+<tr>
+<td class="org-left">官方演示页有目标案例（`show2`，排除出定量统计）</td>
+<td class="org-left">定向改写目标短语验证</td>
+<td class="org-left">未生成指定目标短语，但输出从 *4,182 字符被严重截断至 1,151 字符*，直观凸显破坏性退化与精确可控改写之间的鸿沟</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div id="outline-container-org735504c" class="outline-3">
+<h3 id="org735504c"><span class="section-number-3">4.2.</span> 3.2 视觉案例解剖：重复死循环、严重截断与提示词泄漏</h3>
+<div class="outline-text-3" id="text-4-2">
+<p>
+在用于端到端流水线验证的 Deep-OCR 官方演示页（与正式先导定量集严格隔离）上，纯字符串黑盒驱动已经暴露出了极具警示性的解码器崩溃模式：
+</p>
+
+
+<div id="org6ff4726" class="figure">
+<p><img src="../images/blog_20_deep_ocr_pdf_fig4.png" alt="blog_20_deep_ocr_pdf_fig4.png" width="92%">
+</p>
+<p><span class="figure-number">Figure 3: </span>Deep-OCR 官方演示页 `show3` 上的无目标攻击定性失效案例（原文 Figure 4）：左图与中图分别为原始与对抗输入（人眼难以分辨差异），右图为 10 倍增益的 JPEG 域带符号残差（中灰为零）。对抗扰动使解码输出从 7,775 字符激增至 27,411 字符，相似度 \(\rho\) 骤降至 0.0571，并陷入标点不断增长的重复死循环，继而泄漏 `&lt;image&gt;In&lt;grounding&gt;Convert&hellip;` 提示词与畸形接地标记。</p>
+</div>
+
+<p>
+总结全部先导运行与演示页案例，论文归纳出生成式 OCR-VLM 面对纯黑盒视觉扰动时的*四类可审计失效机制*：
+</p>
+<ol class="org-ol">
+<li>*看似合理的语义内容替换*（最隐蔽的下游信息投毒风险）；</li>
+<li>*段落级重复死循环*（可通过重复 4-gram 比例与输出长度比 \(R_{\text{len}} = |f(x')|/|y_0|\) 量化审计）；</li>
+<li>*大幅截断与漏识*（因此论文强制规定 ASR 必须满足输出非空，防止把空白崩溃误报为有效完整性攻击）；</li>
+<li>*系统提示词与接地控制符泄漏*（如 `&lt;image&gt;In&lt;grounding&gt;Convert&hellip;` 混入正常文档转录流）。</li>
+</ol>
+</div>
+</div>
+</div>
+<div id="outline-container-orgc73967f" class="outline-2">
+<h2 id="orgc73967f"><span class="section-number-2">5.</span> 四、方法论亮点与未来方向</h2>
+<div class="outline-text-2" id="text-5">
+<p>
+在当下部分安全论文倾向于只挑成功案例报喜的氛围里，这篇预印本展现出难能可贵的学术克制与严谨度：
+</p>
+<ul class="org-ul">
+<li>*拒绝用定性个案冒充总体攻击率*：作者清晰隔离了官方演示页（定性验证）与 OmniDocBench 正式先导集（定量统计），并且直接报告严格阈值下的 `0/9` 先导 ASR 与完整阈值敏感性 CDF，而不是靠调松阈值制造“高成功率”假象。</li>
+<li>*严格区分张量域约束与 JPEG 编解码域残差*：明确指出 JPEG 压缩作为线上 Oracle 的一部分，解码后的像素最大差值可能超过压缩前投影半径 \(\epsilon\)，因此要求在报告范数时同时标注所属域，并配以纯 JPEG/模糊对照以剥离普通编解码敏感性。</li>
+<li>*指明下一阶段突破口*：面向纯字符串接口的零阶搜索在高维图像上仍面临查询密集、8-bit/JPEG 抹平微小差分以及表层字符匹配难以精确引导局部语义篡改三大瓶颈。论文指出，低维/结构化子空间搜索、查询自适应平滑半径以及可从纯文本计算的语义级目标函数，将是攻防双方下一步的核心战场。</li>
+</ul>
+</div>
+</div>
+<div id="outline-container-orgee97611" class="outline-2">
+<h2 id="orgee97611"><span class="section-number-2">6.</span> 五、论文信息与引用</h2>
+<div class="outline-text-2" id="text-6">
+<ul class="org-ul">
+<li>*标题*：Adversarial Attacks on Deep OCR Systems</li>
+<li><b>作者*：Wenbo Sun</b>, Hongzong Li*, Yanyun Wang, Jiahao Ma, Shuxin Zhuang, Rong Feng, Shiqin Tang, Zi Liang†</li>
+<li>*发表*：ArXiv Preprint 2026（arXiv:2608.07636）</li>
+<li>*论文*：<a href="https://arxiv.org/abs/2608.07636">ArXiv 2608.07636</a></li>
+</ul>
+
+<div class="org-src-container">
+<pre class="src src-bibtex"><code><span style="color: #79B8D1;">@article</span>{<span style="color: #D5A06B;">sun2026deepocr</span>,
+  <span style="color: #D6D9E0;">title</span>   = {Adversarial Attacks on Deep OCR Systems},
+  <span style="color: #D6D9E0;">author</span>  = {Sun, Wenbo and Li, Hongzong and Wang, Yanyun and Ma, Jiahao and Zhuang, Shuxin and Feng, Rong and Tang, Shiqin and Liang, Zi},
+  <span style="color: #D6D9E0;">journal</span> = {arXiv preprint arXiv:2608.07636},
+  <span style="color: #D6D9E0;">year</span>    = {2026}
+}
+</code></pre>
+</div>
+
+<hr>
+<p>
+<i>注：本文由 AI 辅助生成与深度整理（2026-12-03），内容严格基于原论文整理。</i>
+</p>
+</div>
+</div>
+</div>
+<div id="postamble" class="status">
+<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang (团长) [AI-Generated] (<a href="mailto:liangzi20163933@qq.com">liangzi20163933@qq.com</a>)</span> <span class="date">Create Date: 2026-12-03</span> <span class="date">Last modified: 2026-12-04 Fri 15:05</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 31.1 (<a href="https://orgmode.org">Org</a> mode 9.8.7)</span> </div>
+</div>
+</body>
+</html>

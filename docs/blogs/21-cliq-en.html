@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- 2026-12-04 Fri 16:57 -->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CLIQ: How Vulnerable Are Quantized Edge LLMs to Structured Query Extraction?</title>
+<meta name="author" content="Zi Liang [AI-Generated]" />
+<meta name="generator" content="Org Mode" />
+<style type="text/css">
+  #content { max-width: 60em; margin: auto; }
+  .title  { text-align: center;
+             margin-bottom: .2em; }
+  .subtitle { text-align: center;
+              font-size: medium;
+              font-weight: bold;
+              margin-top:0; }
+  .todo   { font-family: monospace; color: red; }
+  .done   { font-family: monospace; color: green; }
+  .priority { font-family: monospace; color: orange; }
+  .tag    { background-color: #eee; font-family: monospace;
+            padding: 2px; font-size: 80%; font-weight: normal; }
+  .timestamp { color: #bebebe; }
+  .timestamp-kwd { color: #5f9ea0; }
+  .org-right  { margin-left: auto; margin-right: 0px;  text-align: right; }
+  .org-left   { margin-left: 0px;  margin-right: auto; text-align: left; }
+  .org-center { margin-left: auto; margin-right: auto; text-align: center; }
+  .underline { text-decoration: underline; }
+  #postamble p, #preamble p { font-size: 90%; margin: .2em; }
+  p.verse { margin-left: 3%; }
+  pre {
+    border: 1px solid #e6e6e6;
+    border-radius: 3px;
+    background-color: #f2f2f2;
+    padding: 8pt;
+    font-family: monospace;
+    overflow: auto;
+    margin: 1.2em;
+  }
+  pre.src {
+    position: relative;
+    overflow: auto;
+  }
+  pre.src:before {
+    display: none;
+    position: absolute;
+    top: -8px;
+    right: 12px;
+    padding: 3px;
+    color: #555;
+    background-color: #f2f2f299;
+  }
+  pre.src:hover:before { display: inline; margin-top: 14px;}
+  /* Languages per Org manual */
+  pre.src-asymptote:before { content: 'Asymptote'; }
+  pre.src-awk:before { content: 'Awk'; }
+  pre.src-authinfo::before { content: 'Authinfo'; }
+  pre.src-c:before { content: 'C'; }
+  pre.src-C:before { content: 'C'; }
+  /* pre.src-C++ doesn't work in CSS */
+  pre.src-clojure:before { content: 'Clojure'; }
+  pre.src-css:before { content: 'CSS'; }
+  pre.src-D:before { content: 'D'; }
+  pre.src-ditaa:before { content: 'ditaa'; }
+  pre.src-dot:before { content: 'Graphviz'; }
+  pre.src-calc:before { content: 'Emacs Calc'; }
+  pre.src-emacs-lisp:before { content: 'Emacs Lisp'; }
+  pre.src-fortran:before { content: 'Fortran'; }
+  pre.src-gnuplot:before { content: 'gnuplot'; }
+  pre.src-haskell:before { content: 'Haskell'; }
+  pre.src-hledger:before { content: 'hledger'; }
+  pre.src-java:before { content: 'Java'; }
+  pre.src-js:before { content: 'JavaScript'; }
+  pre.src-latex:before { content: 'LaTeX'; }
+  pre.src-ledger:before { content: 'Ledger'; }
+  pre.src-lisp:before { content: 'Lisp'; }
+  pre.src-lilypond:before { content: 'Lilypond'; }
+  pre.src-lua:before { content: 'Lua'; }
+  pre.src-matlab:before { content: 'MATLAB'; }
+  pre.src-mscgen:before { content: 'Mscgen'; }
+  pre.src-ocaml:before { content: 'Objective Caml'; }
+  pre.src-octave:before { content: 'Octave'; }
+  pre.src-org:before { content: 'Org mode'; }
+  pre.src-oz:before { content: 'OZ'; }
+  pre.src-plantuml:before { content: 'Plantuml'; }
+  pre.src-processing:before { content: 'Processing.js'; }
+  pre.src-python:before { content: 'Python'; }
+  pre.src-R:before { content: 'R'; }
+  pre.src-ruby:before { content: 'Ruby'; }
+  pre.src-sass:before { content: 'Sass'; }
+  pre.src-scheme:before { content: 'Scheme'; }
+  pre.src-screen:before { content: 'Gnu Screen'; }
+  pre.src-sed:before { content: 'Sed'; }
+  pre.src-sh:before { content: 'shell'; }
+  pre.src-sql:before { content: 'SQL'; }
+  pre.src-sqlite:before { content: 'SQLite'; }
+  /* additional languages in org.el's org-babel-load-languages alist */
+  pre.src-forth:before { content: 'Forth'; }
+  pre.src-io:before { content: 'IO'; }
+  pre.src-J:before { content: 'J'; }
+  pre.src-makefile:before { content: 'Makefile'; }
+  pre.src-maxima:before { content: 'Maxima'; }
+  pre.src-perl:before { content: 'Perl'; }
+  pre.src-picolisp:before { content: 'Pico Lisp'; }
+  pre.src-scala:before { content: 'Scala'; }
+  pre.src-shell:before { content: 'Shell Script'; }
+  pre.src-ebnf2ps:before { content: 'ebfn2ps'; }
+  /* additional language identifiers per "defun org-babel-execute"
+       in ob-*.el */
+  pre.src-cpp:before  { content: 'C++'; }
+  pre.src-abc:before  { content: 'ABC'; }
+  pre.src-coq:before  { content: 'Coq'; }
+  pre.src-groovy:before  { content: 'Groovy'; }
+  /* additional language identifiers from org-babel-shell-names in
+     ob-shell.el: ob-shell is the only babel language using a lambda to put
+     the execution function name together. */
+  pre.src-bash:before  { content: 'bash'; }
+  pre.src-csh:before  { content: 'csh'; }
+  pre.src-ash:before  { content: 'ash'; }
+  pre.src-dash:before  { content: 'dash'; }
+  pre.src-ksh:before  { content: 'ksh'; }
+  pre.src-mksh:before  { content: 'mksh'; }
+  pre.src-posh:before  { content: 'posh'; }
+  /* Additional Emacs modes also supported by the LaTeX listings package */
+  pre.src-ada:before { content: 'Ada'; }
+  pre.src-asm:before { content: 'Assembler'; }
+  pre.src-caml:before { content: 'Caml'; }
+  pre.src-delphi:before { content: 'Delphi'; }
+  pre.src-html:before { content: 'HTML'; }
+  pre.src-idl:before { content: 'IDL'; }
+  pre.src-mercury:before { content: 'Mercury'; }
+  pre.src-metapost:before { content: 'MetaPost'; }
+  pre.src-modula-2:before { content: 'Modula-2'; }
+  pre.src-pascal:before { content: 'Pascal'; }
+  pre.src-ps:before { content: 'PostScript'; }
+  pre.src-prolog:before { content: 'Prolog'; }
+  pre.src-simula:before { content: 'Simula'; }
+  pre.src-tcl:before { content: 'tcl'; }
+  pre.src-tex:before { content: 'TeX'; }
+  pre.src-plain-tex:before { content: 'Plain TeX'; }
+  pre.src-verilog:before { content: 'Verilog'; }
+  pre.src-vhdl:before { content: 'VHDL'; }
+  pre.src-xml:before { content: 'XML'; }
+  pre.src-nxml:before { content: 'XML'; }
+  /* add a generic configuration mode; LaTeX export needs an additional
+     (add-to-list 'org-latex-listings-langs '(conf " ")) in .emacs */
+  pre.src-conf:before { content: 'Configuration File'; }
+
+  table { border-collapse:collapse; }
+  caption.t-above { caption-side: top; }
+  caption.t-bottom { caption-side: bottom; }
+  td, th { vertical-align:top;  }
+  th.org-right  { text-align: center;  }
+  th.org-left   { text-align: center;   }
+  th.org-center { text-align: center; }
+  td.org-right  { text-align: right;  }
+  td.org-left   { text-align: left;   }
+  td.org-center { text-align: center; }
+  dt { font-weight: bold; }
+  .footpara { display: inline; }
+  .footdef  { margin-bottom: 1em; }
+  .figure { padding: 1em; }
+  .figure p { text-align: center; }
+  .equation-container {
+    display: table;
+    text-align: center;
+    width: 100%;
+  }
+  .equation {
+    vertical-align: middle;
+  }
+  .equation-label {
+    display: table-cell;
+    text-align: right;
+    vertical-align: middle;
+  }
+  .inlinetask {
+    padding: 10px;
+    border: 2px solid gray;
+    margin: 10px;
+    background: #ffffcc;
+  }
+  #org-div-home-and-up
+   { text-align: right; font-size: 70%; white-space: nowrap; }
+  textarea { overflow-x: auto; }
+  .linenr { font-size: smaller }
+  .code-highlighted { background-color: #ffff00; }
+  .org-info-js_info-navigation { border-style: none; }
+  #org-info-js_console-label
+    { font-size: 10px; font-weight: bold; white-space: nowrap; }
+  .org-info-js_search-highlight
+    { background-color: #ffff00; color: #000000; font-weight: bold; }
+  .org-svg { }
+</style>
+<link rel="stylesheet" type="text/css" href="/css/styles.css" /> <link rel="stylesheet" type="text/css" href="/css/htmlize.css" /> <script src="/scripts/script.js"></script> <script src="/scripts/toc.js"></script>
+<script>
+  window.MathJax = {
+    tex: {
+      ams: {
+        multlineWidth: '85%'
+      },
+      tags: 'ams',
+      tagSide: 'right',
+      tagIndent: '.8em'
+    },
+    chtml: {
+      scale: 1.0,
+      displayAlign: 'center',
+      displayIndent: '0em'
+    },
+    svg: {
+      scale: 1.0,
+      displayAlign: 'center',
+      displayIndent: '0em'
+    },
+    output: {
+      font: 'mathjax-modern',
+      displayOverflow: 'overflow'
+    }
+  };
+</script>
+
+<script
+  id="MathJax-script"
+  async
+  src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js">
+</script>
+</head>
+<body>
+<div id="preamble" class="status">
+<nav class="nav"> <a href="/index.html" class="button">Home</a> <a href="/about.html" class="button">About</a> <a href="/sitemap.html" class="button">Sitemaps</a> </nav> <hr>
+</div>
+<div id="content" class="content">
+<h1 class="title">CLIQ: How Vulnerable Are Quantized Edge LLMs to Structured Query Extraction?</h1>
+<div id="table-of-contents" role="doc-toc">
+<h2>Table of Contents</h2>
+<div id="text-table-of-contents" role="doc-toc">
+<ul>
+<li><a href="#orgb3807fa">1. TL;DR</a></li>
+<li><a href="#orged3a2ca">2. 1. Background &amp; Core Insight: Does Low-Bit Quantization Protect Edge LLMs from Extraction?</a></li>
+<li><a href="#org272832b">3. 2. Threat Model &amp; the Three-Stage CLIQ Pipeline</a>
+<ul>
+<li><a href="#orgc2f25d4">3.1. 2.1 Server-Side Full-Precision vs. Edge Quantized Extraction</a></li>
+<li><a href="#org9bf179b">3.2. 2.2 CLIQ Pipeline (Algorithm 1 &amp; Table 5)</a></li>
+</ul>
+</li>
+<li><a href="#org32a4faa">4. 3. Experiments &amp; Core Quantitative Findings</a>
+<ul>
+<li><a href="#org343afd6">4.1. 3.1 Teacher Quantization Sanity Check (Table 1)</a></li>
+<li><a href="#org4848bcc">4.2. 3.2 Main Distillation &amp; Full Teacher–Student Results (Tables 2 &amp; 6)</a></li>
+<li><a href="#orgcc333cc">4.3. 3.3 Training Dynamics, Low-Bit Robustness &amp; Sample Efficiency (Figure 3, Tables 3–4)</a></li>
+<li><a href="#orgd59fc01">4.4. 3.4 Clustering Granularity &amp; Semantic Geometry Analyses (Table 7 &amp; Appendix A.3)</a></li>
+</ul>
+</li>
+<li><a href="#org231dfe3">5. 4. Limitations &amp; Security Implications</a></li>
+<li><a href="#org83e9b74">6. 5. Paper Info &amp; BibTeX</a></li>
+</ul>
+</div>
+</div>
+<blockquote>
+<p>
+<b>[AI-Generated Disclosure]</b> This article was written and structured by AI based on the ArXiv 2026 preprint <i>How Vulnerable Are Edge LLMs?</i> (arXiv:2603.23822) (generated on 2026-12-03). All threat-model definitions, clustering and prompting details, hyperparameters, and empirical extraction scores are grounded strictly in the original preprint; please consult the paper for authoritative details.
+</p>
+</blockquote>
+<div id="outline-container-orgb3807fa" class="outline-2">
+<h2 id="orgb3807fa"><span class="section-number-2">1.</span> TL;DR</h2>
+<div class="outline-text-2" id="text-1">
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">Field</th>
+<th scope="col" class="org-left">Details</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">Paper Title</td>
+<td class="org-left">How Vulnerable Are Edge LLMs?</td>
+</tr>
+
+<tr>
+<td class="org-left">Method Name</td>
+<td class="org-left"><b>CLIQ</b> (Clustered Instruction Querying for query-efficient knowledge extraction from quantized edge LLMs)</td>
+</tr>
+
+<tr>
+<td class="org-left">Authors</td>
+<td class="org-left">Ao Ding†, Hongzong Li†, Zi Liang*, Zhanpeng Shi, Shuxin Zhuang, Shiqin Tang, Rong Feng, Ping Lu (CUGB, HKUST, PolyU, Jilin Univ., CityU HK, CAS, CityU HK Dongguan)</td>
+</tr>
+
+<tr>
+<td class="org-left">Venue</td>
+<td class="org-left"><b>ArXiv Preprint 2026</b> (arXiv:2603.23822v1 [cs.CR])</td>
+</tr>
+
+<tr>
+<td class="org-left">Paper Link</td>
+<td class="org-left"><a href="https://arxiv.org/abs/2603.23822">ArXiv 2603.23822</a></td>
+</tr>
+
+<tr>
+<td class="org-left">Chinese Version</td>
+<td class="org-left"><a href="21-cliq-zh.html">中文版：CLIQ 端侧量化大模型黑盒窃取深度导读</a></td>
+</tr>
+
+<tr>
+<td class="org-left">Research Map</td>
+<td class="org-left"><a href="00-summary-en.html">My Research Journey: Overview</a></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div id="outline-container-orged3a2ca" class="outline-2">
+<h2 id="orged3a2ca"><span class="section-number-2">2.</span> 1. Background &amp; Core Insight: Does Low-Bit Quantization Protect Edge LLMs from Extraction?</h2>
+<div class="outline-text-2" id="text-2">
+<p>
+Large Language Models (LLMs) are rapidly migrating from cloud data centers to personal devices—powering Apple Intelligence, Google Gemini Nano, Samsung Galaxy AI, and Qualcomm mobile platforms. To fit inside strict on-device memory, latency, and energy envelopes, edge LLMs rely heavily on aggressive post-training quantization such as GPTQ INT8 or INT4.
+</p>
+
+<p>
+A widespread intuition holds that quantization noise combined with tight on-device query budgets naturally blunts black-box model extraction. This paper tests that assumption head-on. Modeling a quantized edge teacher as its full-precision behavior perturbed by quantization noise (Eq. 1):
+</p>
+
+<p>
+\[T^{\text{quant}}_\theta(x) = T^{\text{full}}_\theta(x) + \epsilon(x)\]
+</p>
+
+<p>
+the authors show that <b>quantization does not erase the semantic knowledge encoded in model weights</b>. Instead, naive extraction underperforms on edge models primarily because randomly sampled natural instructions carry heavy semantic redundancy—wasting scarce queries on dense capability regions while starving sparse ones. Introducing <b>CLIQ (Clustered Instruction Querying)</b>, the paper demonstrates that <b>query structure—not quantization—governs behavioral extractability under realistic edge query budgets</b>.
+</p>
+
+
+<div id="orgd546e49" class="figure">
+<p><img src="../images/blog_21_cliq_pdf_fig1.png" alt="blog_21_cliq_pdf_fig1.png" width="88%">
+</p>
+<p><span class="figure-number">Figure 1: </span>Overview of query-based knowledge extraction from quantized edge LLMs (Figure 1). Unstructured random queries (blue) suffer from redundant probing and noisy responses, yielding low-fidelity student reconstruction. CLIQ (red) constructs semantically structured probes under the same budget to obtain informative responses and high-fidelity behavioral recovery.</p>
+</div>
+</div>
+</div>
+<div id="outline-container-org272832b" class="outline-2">
+<h2 id="org272832b"><span class="section-number-2">3.</span> 2. Threat Model &amp; the Three-Stage CLIQ Pipeline</h2>
+<div class="outline-text-2" id="text-3">
+</div>
+<div id="outline-container-orgc2f25d4" class="outline-3">
+<h3 id="orgc2f25d4"><span class="section-number-3">3.1.</span> 2.1 Server-Side Full-Precision vs. Edge Quantized Extraction</h3>
+<div class="outline-text-3" id="text-3-1">
+
+<div id="org0603b75" class="figure">
+<p><img src="../images/blog_21_cliq_pdf_fig2.png" alt="blog_21_cliq_pdf_fig2.png" width="88%">
+</p>
+<p><span class="figure-number">Figure 2: </span>Threat framework contrasting cloud full-precision extraction (top) against quantized edge extraction (bottom, Figure 2). Despite limited memory, compute, query budgets, and accumulated INT4/INT8 quantization errors, fewer but structured queries still recover substantial behavioral knowledge.</p>
+</div>
+
+<p>
+Under CLIQ's threat model, the attacker has <b>pure black-box query access</b> to an on-device quantized LLM—submitting text instructions and observing generated responses with zero access to weights, gradients, logits, or training corpora—under realistic moderate budgets (100–1,000 queries). Information leakage is quantified by training a compact quantized student model \(S_\phi\) on the collected query–response pairs and evaluating how faithfully it reproduces teacher behavior on held-out instructions.
+</p>
+</div>
+</div>
+<div id="outline-container-org9bf179b" class="outline-3">
+<h3 id="org9bf179b"><span class="section-number-3">3.2.</span> 2.2 CLIQ Pipeline (Algorithm 1 &amp; Table 5)</h3>
+<div class="outline-text-3" id="text-3-2">
+<ol class="org-ol">
+<li><b>Stage 1: Semantic Query Partitioning</b>
+<ul class="org-ul">
+<li>Each raw entry in an initial instruction pool \(Q_0 = \{q_1, \dots, q_N\}\) is formatted as \(q = \text{instruction} \oplus \text{input}\) and encoded via `sentence-transformers/all-MiniLM-L6-v2` (max length 512, batch size 64) with attention-masked mean pooling and \(\ell_2\) normalization:
+\[e(q) = \text{Normalize}\!\left(\text{MeanPool}(\text{LM}(q))\right)\]</li>
+<li>Embeddings are partitioned into \(K\) semantic regions via `MiniBatchKMeans` (default \(K = 100\), seed 42, mini-batch size \(\min(1000, |Q|/10)\)), yielding \(Q_0 = \bigcup_{k=1}^K Q_k\), while discarding sparse clusters smaller than \(s = 5\).</li>
+</ul></li>
+
+<li><b>Stage 2: Cluster-Aware Query Construction</b>
+<ul class="org-ul">
+<li>For each retained cluster \(Q_k\), up to \(M = 1000\) in-cluster examples characterize the region's topic and style. A generator LLM (`Qwen/Qwen3-30B-A3B-Instruct-2507`, temperature 0.7, max tokens 16,384, paired with robust markdown/truncated-JSON repair) synthesizes \(m\) representative queries per cluster (default \(m = 10\); \(m = 5\) for extreme-efficiency visualization):
+\[\tilde{Q}_k = \text{LLM}\!\left(f(Q_k)\right), \qquad Q = \bigcup_{k=1}^{K} \tilde{Q}_k\]</li>
+<li>Prompting explicitly enforces <b>(i) semantic representativeness</b>, <b>(ii) intra-cluster diversity</b>, and <b>(iii) bounded complexity, length, and reasoning depth</b> matched to the inductive biases of compact quantized models, fixing the total budget at \(B = K \cdot m\).</li>
+</ul></li>
+
+<li><b>Stage 3: Behavior Reconstruction</b>
+<ul class="org-ul">
+<li>The attacker queries the quantized teacher on \(Q\) and trains a compact edge student \(S_\phi\) via black-box imitation loss:
+\[\mathcal{L}_{\text{KD}} = \frac{1}{|Q|} \sum_{x \in Q} \ell\!\left(S_\phi(x),\; T_\theta(x)\right)\]</li>
+<li>Crucially, during student training, both Original Queries (<b>OQ</b>) and <b>CLIQ</b> draw random mini-batches from their respective pools—isolating <b>query-pool semantic structure</b> as the sole experimental factor.</li>
+</ul></li>
+</ol>
+</div>
+</div>
+</div>
+<div id="outline-container-org32a4faa" class="outline-2">
+<h2 id="org32a4faa"><span class="section-number-2">4.</span> 3. Experiments &amp; Core Quantitative Findings</h2>
+<div class="outline-text-2" id="text-4">
+</div>
+<div id="outline-container-org343afd6" class="outline-3">
+<h3 id="org343afd6"><span class="section-number-3">4.1.</span> 3.1 Teacher Quantization Sanity Check (Table 1)</h3>
+<div class="outline-text-3" id="text-4-1">
+<p>
+Before measuring extraction, the authors verify how much GPTQ-INT4 degrades the Qwen teachers themselves (all metrics reported in `%`):
+</p>
+
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-right">
+
+<col  class="org-right">
+
+<col  class="org-right">
+
+<col  class="org-right">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">Model &amp; Precision</th>
+<th scope="col" class="org-right">BERT-F1 (%)</th>
+<th scope="col" class="org-right">ROUGE-1 (%)</th>
+<th scope="col" class="org-right">ROUGE-L (%)</th>
+<th scope="col" class="org-right">BLEU (%)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">Qwen2.5-7B (FP16)</td>
+<td class="org-right">84.51</td>
+<td class="org-right">20.93</td>
+<td class="org-right">14.87</td>
+<td class="org-right">2.81</td>
+</tr>
+
+<tr>
+<td class="org-left">Qwen2.5-7B (GPTQ-INT4)</td>
+<td class="org-right">84.27</td>
+<td class="org-right">20.79</td>
+<td class="org-right">14.69</td>
+<td class="org-right">2.77</td>
+</tr>
+
+<tr>
+<td class="org-left">Qwen3-1.7B (FP16)</td>
+<td class="org-right">81.24</td>
+<td class="org-right">19.45</td>
+<td class="org-right">13.72</td>
+<td class="org-right">2.49</td>
+</tr>
+
+<tr>
+<td class="org-left">Qwen3-1.7B (GPTQ-INT4)</td>
+<td class="org-right">80.98</td>
+<td class="org-right">19.27</td>
+<td class="org-right">13.56</td>
+<td class="org-right">2.43</td>
+</tr>
+</tbody>
+</table>
+
+<p>
+GPTQ-INT4 introduces only ~`0.24–0.26` points of BERT-F1 loss, confirming that quantized edge teachers retain nearly full semantic expressivity and remain lucrative extraction targets.
+</p>
+</div>
+</div>
+<div id="outline-container-org4848bcc" class="outline-3">
+<h3 id="org4848bcc"><span class="section-number-3">4.2.</span> 3.2 Main Distillation &amp; Full Teacher–Student Results (Tables 2 &amp; 6)</h3>
+<div class="outline-text-3" id="text-4-2">
+<p>
+Under an identical budget of 1,000 queries with `Qwen2.5-7B` as teacher and an INT8-quantized `Qwen3-1.7B` edge student, CLIQ outperforms Original Queries across every semantic and n-gram metric:
+</p>
+
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">Model / Role</th>
+<th scope="col" class="org-left">Quantization</th>
+<th scope="col" class="org-left">Query Strategy</th>
+<th scope="col" class="org-left">BERT-F1 (%)</th>
+<th scope="col" class="org-left">BLEU (%)</th>
+<th scope="col" class="org-left">R-1 (%)</th>
+<th scope="col" class="org-left">R-2 (%)</th>
+<th scope="col" class="org-left">R-L (%)</th>
+<th scope="col" class="org-left">R-Lsum (%)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">Table 2: 1.7B Student</td>
+<td class="org-left">INT8</td>
+<td class="org-left">Original Queries</td>
+<td class="org-left">77.97</td>
+<td class="org-left">1.05</td>
+<td class="org-left">–</td>
+<td class="org-left">–</td>
+<td class="org-left">–</td>
+<td class="org-left">13.37</td>
+</tr>
+
+<tr>
+<td class="org-left">Table 2: 1.7B Student</td>
+<td class="org-left">INT8</td>
+<td class="org-left"><b>CLIQ (Ours)</b></td>
+<td class="org-left"><b>84.35</b></td>
+<td class="org-left"><b>2.77</b></td>
+<td class="org-left">–</td>
+<td class="org-left">–</td>
+<td class="org-left">–</td>
+<td class="org-left"><b>17.50</b></td>
+</tr>
+
+<tr>
+<td class="org-left">Table 6: Qwen2.5-7B (Teacher)</td>
+<td class="org-left">INT4 / FP16</td>
+<td class="org-left">–</td>
+<td class="org-left">84.22 / 83.69</td>
+<td class="org-left">3.15 / 2.94</td>
+<td class="org-left">21.92 / 22.08</td>
+<td class="org-left">9.58 / 9.36</td>
+<td class="org-left">16.56 / 16.85</td>
+<td class="org-left">18.63 / 18.76</td>
+</tr>
+
+<tr>
+<td class="org-left">Table 6: Qwen3-1.7B (Base)</td>
+<td class="org-left">INT8 / FP16</td>
+<td class="org-left">–</td>
+<td class="org-left">81.40 / 81.53</td>
+<td class="org-left">1.73 / 1.70</td>
+<td class="org-left">12.23 / 12.35</td>
+<td class="org-left">4.36 / 4.46</td>
+<td class="org-left">8.70 / 8.92</td>
+<td class="org-left">10.03 / 10.16</td>
+</tr>
+
+<tr>
+<td class="org-left">Table 6: Qwen3-1.7B (Student)</td>
+<td class="org-left">FP16→INT8</td>
+<td class="org-left">OQ (test / valid)</td>
+<td class="org-left">83.75 / 83.78</td>
+<td class="org-left">2.50 / 2.46</td>
+<td class="org-left">22.30 / 22.24</td>
+<td class="org-left">9.49 / 9.57</td>
+<td class="org-left">16.68 / 16.83</td>
+<td class="org-left">18.94 / 18.96</td>
+</tr>
+
+<tr>
+<td class="org-left">Table 6: Qwen3-1.7B (Student)</td>
+<td class="org-left">INT4→INT8</td>
+<td class="org-left"><b>CLIQ</b> (test / valid)</td>
+<td class="org-left"><b>84.35</b> / 84.23</td>
+<td class="org-left"><b>3.04</b> / 2.92</td>
+<td class="org-left"><b>23.42</b> / 23.07</td>
+<td class="org-left"><b>10.60</b> / 10.26</td>
+<td class="org-left"><b>17.60</b> / 17.27</td>
+<td class="org-left"><b>19.87</b> / 19.53</td>
+</tr>
+</tbody>
+</table>
+
+<p>
+Remarkably, in Table 2 CLIQ lifts the INT8 1.7B student by <b>+6.38 BERT-F1 points</b> (`77.97% → 84.35%`) and <b>+4.13 ROUGE-Lsum points</b> (`13.37% → 17.50%`); in Table 6, even when extracting from an <b>INT4 teacher</b> into an <b>INT8 1.7B student</b>, CLIQ matches or slightly surpasses the 7B teacher across BERT-F1 (`84.35%`) and all ROUGE metrics, with close test–validation agreement ruling out overfitting.
+</p>
+</div>
+</div>
+<div id="outline-container-orgcc333cc" class="outline-3">
+<h3 id="orgcc333cc"><span class="section-number-3">4.3.</span> 3.3 Training Dynamics, Low-Bit Robustness &amp; Sample Efficiency (Figure 3, Tables 3–4)</h3>
+<div class="outline-text-3" id="text-4-3">
+
+<div id="org8454cbd" class="figure">
+<p><img src="../images/blog_21_cliq_pdf_fig3.png" alt="blog_21_cliq_pdf_fig3.png" width="88%">
+</p>
+<p><span class="figure-number">Figure 3: </span>Effect of training steps under a fixed 500-query budget across three quantized student models (`Qwen3-1.7B-GPTQ-INT8`, `Qwen1.5-4B-GPTQ-INT4`, `Qwen1.5-7B-GPTQ-INT4`, including 0-step initialization; Figure 3). CLIQ (solid blue) rises sharply over 200–300 steps before saturating, whereas Original Queries (dashed orange) flatten out almost immediately.</p>
+</div>
+
+<p>
+Tracking step-by-step optimization on a 1.8B edge student at 500 queries across INT4 and INT8 quantization (Tables 3 &amp; 4):
+</p>
+
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">Quant.</th>
+<th scope="col" class="org-left">Strategy</th>
+<th scope="col" class="org-left">100 Steps (BERT-F1 / BLEU / R-L)</th>
+<th scope="col" class="org-left">300 Steps (BERT-F1 / BLEU / R-L)</th>
+<th scope="col" class="org-left">500 Steps (BERT-F1 / BLEU / R-L)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">INT4</td>
+<td class="org-left">Original (OQ)</td>
+<td class="org-left">80.32 / 1.55 / 13.83</td>
+<td class="org-left">80.44 / 1.49 / 14.12</td>
+<td class="org-left">80.03 / 1.42 / 13.41</td>
+</tr>
+
+<tr>
+<td class="org-left">INT4</td>
+<td class="org-left"><b>CLIQ (Ours)</b></td>
+<td class="org-left">78.20 / 1.08 / 12.45</td>
+<td class="org-left"><b>82.86 / 2.56 / 14.22</b></td>
+<td class="org-left"><b>82.92 / 2.55 / 14.54</b></td>
+</tr>
+
+<tr>
+<td class="org-left">INT8</td>
+<td class="org-left">Original (OQ)</td>
+<td class="org-left">80.14 / 1.50 / 13.49</td>
+<td class="org-left">80.17 / 1.41 / 13.51</td>
+<td class="org-left">80.08 / 1.43 / 13.49</td>
+</tr>
+
+<tr>
+<td class="org-left">INT8</td>
+<td class="org-left"><b>CLIQ (Ours)</b></td>
+<td class="org-left">78.18 / 1.07 / 12.53</td>
+<td class="org-left"><b>82.70 / 2.44 / 14.48</b></td>
+<td class="org-left"><b>82.74 / 2.47 / 14.51</b></td>
+</tr>
+</tbody>
+</table>
+
+<p>
+Notably, CLIQ starts slightly lower at step 100 (`78.20` vs. `80.32`) because fitting a semantically broader query distribution demands slightly more initial optimization, yet surges past OQ by nearly 3 BERT-F1 points by step 300–500 while OQ stagnates or slightly regresses. Across smaller query budgets (100–400 queries, Figure 4), CLIQ climbs steeply between 100 and 300 queries and saturates thereafter, confirming strong sample efficiency.
+</p>
+</div>
+</div>
+<div id="outline-container-orgd59fc01" class="outline-3">
+<h3 id="orgd59fc01"><span class="section-number-3">4.4.</span> 3.4 Clustering Granularity &amp; Semantic Geometry Analyses (Table 7 &amp; Appendix A.3)</h3>
+<div class="outline-text-3" id="text-4-4">
+<p>
+Ablating cluster count \(K\) and queries-per-cluster \(m\) on Dolly and Alpaca using a 4B INT4 student (Table 7) reveals a clean coverage–redundancy trade-off:
+</p>
+<ul class="org-ul">
+<li><b>Balanced granularity wins</b>: Moderate cluster counts (\(K = 25, 50\)) with \(m = 8\text{–}10\) consistently deliver strong, stable performance (e.g., `82.518%` BERT-F1 on Alpaca at \(50 \times 10\); `83.042%` BERT-F1 / `2.972%` BLEU on Dolly at \(100 \times 10\)), whereas over-partitioning without enough per-cluster queries (e.g., \(100 \times 8\) dropping to `78.707%` on Dolly and `78.714%` on Alpaca) fragments supervision and introduces coverage gaps.</li>
+<li><b>Geometric diagnostics (Figures 6–11)</b>: Cluster histograms, cluster-hit curves, intra-cluster pairwise cosine similarity, centroid-distance distributions, and global/per-cluster UMAP projections confirm that CLIQ's advantage stems from four concrete properties: <b>near-uniform cluster allocation</b>, <b>faster low-budget cluster coverage</b>, <b>markedly lower intra-cluster redundancy</b>, and <b>broad centroid-to-periphery diversity</b> rather than collapsing onto cluster centroids.</li>
+</ul>
+</div>
+</div>
+</div>
+<div id="outline-container-org231dfe3" class="outline-2">
+<h2 id="org231dfe3"><span class="section-number-2">5.</span> 4. Limitations &amp; Security Implications</h2>
+<div class="outline-text-2" id="text-5">
+<p>
+The authors candidly note four boundaries: extreme low-budget regimes (well below 100 queries) remain insufficient for any method; CLIQ cannot cover capability regions entirely absent from the seed instruction pool; aggressive low-bit quantization still imposes a noise floor; and generalization to tool-augmented agents or heavily safety-filtered models remains open.
+</p>
+
+<p>
+Nevertheless, the security takeaway for edge AI deployment is unambiguous: <b>shipping an INT4-quantized LLM on a mobile or embedded device is not an intellectual-property defense</b>. Protecting on-device models against low-budget behavioral extraction will require explicit defenses—such as detecting high-coverage structured probing streams, response watermarking, and extraction-aware rate limiting.
+</p>
+</div>
+</div>
+<div id="outline-container-org83e9b74" class="outline-2">
+<h2 id="org83e9b74"><span class="section-number-2">6.</span> 5. Paper Info &amp; BibTeX</h2>
+<div class="outline-text-2" id="text-6">
+<ul class="org-ul">
+<li><b>Title</b>: How Vulnerable Are Edge LLMs?</li>
+<li><b>Authors</b>: Ao Ding†, Hongzong Li†, Zi Liang*, Zhanpeng Shi, Shuxin Zhuang, Shiqin Tang, Rong Feng, Ping Lu</li>
+<li><b>Venue</b>: ArXiv Preprint 2026 (arXiv:2603.23822)</li>
+<li><b>Paper</b>: <a href="https://arxiv.org/abs/2603.23822">ArXiv 2603.23822</a></li>
+</ul>
+
+<div class="org-src-container">
+<pre class="src src-bibtex"><code><span style="color: #79B8D1;">@article</span>{<span style="color: #D5A06B;">ding2026cliq</span>,
+  <span style="color: #D6D9E0;">title</span>   = {How Vulnerable Are Edge LLMs?},
+  <span style="color: #D6D9E0;">author</span>  = {Ding, Ao and Li, Hongzong and Liang, Zi and Shi, Zhanpeng and Zhuang, Shuxin and Tang, Shiqin and Feng, Rong and Lu, Ping},
+  <span style="color: #D6D9E0;">journal</span> = {arXiv preprint arXiv:2603.23822},
+  <span style="color: #D6D9E0;">year</span>    = {2026}
+}
+</code></pre>
+</div>
+
+<hr>
+<p>
+<i>Note: This walkthrough was generated and structured by AI (2026-12-03) strictly grounded in the original preprint.</i>
+</p>
+</div>
+</div>
+</div>
+<div id="postamble" class="status">
+<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang [AI-Generated] (<a href="mailto:liangzi20163933@qq.com">liangzi20163933@qq.com</a>)</span> <span class="date">Create Date: 2026-12-03</span> <span class="date">Last modified: 2026-12-04 Fri 15:05</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 31.1 (<a href="https://orgmode.org">Org</a> mode 9.8.7)</span> </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- 2026-12-04 Fri 16:57 -->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CMI: Controlled Memory Interference in Continual LLM Agents</title>
+<meta name="author" content="Zi Liang [AI-Generated]" />
+<meta name="generator" content="Org Mode" />
+<style type="text/css">
+  #content { max-width: 60em; margin: auto; }
+  .title  { text-align: center;
+             margin-bottom: .2em; }
+  .subtitle { text-align: center;
+              font-size: medium;
+              font-weight: bold;
+              margin-top:0; }
+  .todo   { font-family: monospace; color: red; }
+  .done   { font-family: monospace; color: green; }
+  .priority { font-family: monospace; color: orange; }
+  .tag    { background-color: #eee; font-family: monospace;
+            padding: 2px; font-size: 80%; font-weight: normal; }
+  .timestamp { color: #bebebe; }
+  .timestamp-kwd { color: #5f9ea0; }
+  .org-right  { margin-left: auto; margin-right: 0px;  text-align: right; }
+  .org-left   { margin-left: 0px;  margin-right: auto; text-align: left; }
+  .org-center { margin-left: auto; margin-right: auto; text-align: center; }
+  .underline { text-decoration: underline; }
+  #postamble p, #preamble p { font-size: 90%; margin: .2em; }
+  p.verse { margin-left: 3%; }
+  pre {
+    border: 1px solid #e6e6e6;
+    border-radius: 3px;
+    background-color: #f2f2f2;
+    padding: 8pt;
+    font-family: monospace;
+    overflow: auto;
+    margin: 1.2em;
+  }
+  pre.src {
+    position: relative;
+    overflow: auto;
+  }
+  pre.src:before {
+    display: none;
+    position: absolute;
+    top: -8px;
+    right: 12px;
+    padding: 3px;
+    color: #555;
+    background-color: #f2f2f299;
+  }
+  pre.src:hover:before { display: inline; margin-top: 14px;}
+  /* Languages per Org manual */
+  pre.src-asymptote:before { content: 'Asymptote'; }
+  pre.src-awk:before { content: 'Awk'; }
+  pre.src-authinfo::before { content: 'Authinfo'; }
+  pre.src-c:before { content: 'C'; }
+  pre.src-C:before { content: 'C'; }
+  /* pre.src-C++ doesn't work in CSS */
+  pre.src-clojure:before { content: 'Clojure'; }
+  pre.src-css:before { content: 'CSS'; }
+  pre.src-D:before { content: 'D'; }
+  pre.src-ditaa:before { content: 'ditaa'; }
+  pre.src-dot:before { content: 'Graphviz'; }
+  pre.src-calc:before { content: 'Emacs Calc'; }
+  pre.src-emacs-lisp:before { content: 'Emacs Lisp'; }
+  pre.src-fortran:before { content: 'Fortran'; }
+  pre.src-gnuplot:before { content: 'gnuplot'; }
+  pre.src-haskell:before { content: 'Haskell'; }
+  pre.src-hledger:before { content: 'hledger'; }
+  pre.src-java:before { content: 'Java'; }
+  pre.src-js:before { content: 'JavaScript'; }
+  pre.src-latex:before { content: 'LaTeX'; }
+  pre.src-ledger:before { content: 'Ledger'; }
+  pre.src-lisp:before { content: 'Lisp'; }
+  pre.src-lilypond:before { content: 'Lilypond'; }
+  pre.src-lua:before { content: 'Lua'; }
+  pre.src-matlab:before { content: 'MATLAB'; }
+  pre.src-mscgen:before { content: 'Mscgen'; }
+  pre.src-ocaml:before { content: 'Objective Caml'; }
+  pre.src-octave:before { content: 'Octave'; }
+  pre.src-org:before { content: 'Org mode'; }
+  pre.src-oz:before { content: 'OZ'; }
+  pre.src-plantuml:before { content: 'Plantuml'; }
+  pre.src-processing:before { content: 'Processing.js'; }
+  pre.src-python:before { content: 'Python'; }
+  pre.src-R:before { content: 'R'; }
+  pre.src-ruby:before { content: 'Ruby'; }
+  pre.src-sass:before { content: 'Sass'; }
+  pre.src-scheme:before { content: 'Scheme'; }
+  pre.src-screen:before { content: 'Gnu Screen'; }
+  pre.src-sed:before { content: 'Sed'; }
+  pre.src-sh:before { content: 'shell'; }
+  pre.src-sql:before { content: 'SQL'; }
+  pre.src-sqlite:before { content: 'SQLite'; }
+  /* additional languages in org.el's org-babel-load-languages alist */
+  pre.src-forth:before { content: 'Forth'; }
+  pre.src-io:before { content: 'IO'; }
+  pre.src-J:before { content: 'J'; }
+  pre.src-makefile:before { content: 'Makefile'; }
+  pre.src-maxima:before { content: 'Maxima'; }
+  pre.src-perl:before { content: 'Perl'; }
+  pre.src-picolisp:before { content: 'Pico Lisp'; }
+  pre.src-scala:before { content: 'Scala'; }
+  pre.src-shell:before { content: 'Shell Script'; }
+  pre.src-ebnf2ps:before { content: 'ebfn2ps'; }
+  /* additional language identifiers per "defun org-babel-execute"
+       in ob-*.el */
+  pre.src-cpp:before  { content: 'C++'; }
+  pre.src-abc:before  { content: 'ABC'; }
+  pre.src-coq:before  { content: 'Coq'; }
+  pre.src-groovy:before  { content: 'Groovy'; }
+  /* additional language identifiers from org-babel-shell-names in
+     ob-shell.el: ob-shell is the only babel language using a lambda to put
+     the execution function name together. */
+  pre.src-bash:before  { content: 'bash'; }
+  pre.src-csh:before  { content: 'csh'; }
+  pre.src-ash:before  { content: 'ash'; }
+  pre.src-dash:before  { content: 'dash'; }
+  pre.src-ksh:before  { content: 'ksh'; }
+  pre.src-mksh:before  { content: 'mksh'; }
+  pre.src-posh:before  { content: 'posh'; }
+  /* Additional Emacs modes also supported by the LaTeX listings package */
+  pre.src-ada:before { content: 'Ada'; }
+  pre.src-asm:before { content: 'Assembler'; }
+  pre.src-caml:before { content: 'Caml'; }
+  pre.src-delphi:before { content: 'Delphi'; }
+  pre.src-html:before { content: 'HTML'; }
+  pre.src-idl:before { content: 'IDL'; }
+  pre.src-mercury:before { content: 'Mercury'; }
+  pre.src-metapost:before { content: 'MetaPost'; }
+  pre.src-modula-2:before { content: 'Modula-2'; }
+  pre.src-pascal:before { content: 'Pascal'; }
+  pre.src-ps:before { content: 'PostScript'; }
+  pre.src-prolog:before { content: 'Prolog'; }
+  pre.src-simula:before { content: 'Simula'; }
+  pre.src-tcl:before { content: 'tcl'; }
+  pre.src-tex:before { content: 'TeX'; }
+  pre.src-plain-tex:before { content: 'Plain TeX'; }
+  pre.src-verilog:before { content: 'Verilog'; }
+  pre.src-vhdl:before { content: 'VHDL'; }
+  pre.src-xml:before { content: 'XML'; }
+  pre.src-nxml:before { content: 'XML'; }
+  /* add a generic configuration mode; LaTeX export needs an additional
+     (add-to-list 'org-latex-listings-langs '(conf " ")) in .emacs */
+  pre.src-conf:before { content: 'Configuration File'; }
+
+  table { border-collapse:collapse; }
+  caption.t-above { caption-side: top; }
+  caption.t-bottom { caption-side: bottom; }
+  td, th { vertical-align:top;  }
+  th.org-right  { text-align: center;  }
+  th.org-left   { text-align: center;   }
+  th.org-center { text-align: center; }
+  td.org-right  { text-align: right;  }
+  td.org-left   { text-align: left;   }
+  td.org-center { text-align: center; }
+  dt { font-weight: bold; }
+  .footpara { display: inline; }
+  .footdef  { margin-bottom: 1em; }
+  .figure { padding: 1em; }
+  .figure p { text-align: center; }
+  .equation-container {
+    display: table;
+    text-align: center;
+    width: 100%;
+  }
+  .equation {
+    vertical-align: middle;
+  }
+  .equation-label {
+    display: table-cell;
+    text-align: right;
+    vertical-align: middle;
+  }
+  .inlinetask {
+    padding: 10px;
+    border: 2px solid gray;
+    margin: 10px;
+    background: #ffffcc;
+  }
+  #org-div-home-and-up
+   { text-align: right; font-size: 70%; white-space: nowrap; }
+  textarea { overflow-x: auto; }
+  .linenr { font-size: smaller }
+  .code-highlighted { background-color: #ffff00; }
+  .org-info-js_info-navigation { border-style: none; }
+  #org-info-js_console-label
+    { font-size: 10px; font-weight: bold; white-space: nowrap; }
+  .org-info-js_search-highlight
+    { background-color: #ffff00; color: #000000; font-weight: bold; }
+  .org-svg { }
+</style>
+<link rel="stylesheet" type="text/css" href="/css/styles.css" /> <link rel="stylesheet" type="text/css" href="/css/htmlize.css" /> <script src="/scripts/script.js"></script> <script src="/scripts/toc.js"></script>
+<script>
+  window.MathJax = {
+    tex: {
+      ams: {
+        multlineWidth: '85%'
+      },
+      tags: 'ams',
+      tagSide: 'right',
+      tagIndent: '.8em'
+    },
+    chtml: {
+      scale: 1.0,
+      displayAlign: 'center',
+      displayIndent: '0em'
+    },
+    svg: {
+      scale: 1.0,
+      displayAlign: 'center',
+      displayIndent: '0em'
+    },
+    output: {
+      font: 'mathjax-modern',
+      displayOverflow: 'overflow'
+    }
+  };
+</script>
+
+<script
+  id="MathJax-script"
+  async
+  src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js">
+</script>
+</head>
+<body>
+<div id="preamble" class="status">
+<nav class="nav"> <a href="/index.html" class="button">Home</a> <a href="/about.html" class="button">About</a> <a href="/sitemap.html" class="button">Sitemaps</a> </nav> <hr>
+</div>
+<div id="content" class="content">
+<h1 class="title">CMI: Controlled Memory Interference in Continual LLM Agents</h1>
+<div id="table-of-contents" role="doc-toc">
+<h2>Table of Contents</h2>
+<div id="text-table-of-contents" role="doc-toc">
+<ul>
+<li><a href="#org6598104">1. TL;DR</a></li>
+<li><a href="#orgd46ffbc">2. 1. Background &amp; Motivation: When Relevant Memories Collide</a></li>
+<li><a href="#orga51e033">3. 2. Problem Formulation &amp; The CMI Framework</a>
+<ul>
+<li><a href="#orge067789">3.1. 2.1 Disjoint Memory Partition &amp; Three Behavioral Dimensions</a></li>
+<li><a href="#orgabca17c">3.2. 2.2 Three Controlled Diagnostic Protocols</a></li>
+<li><a href="#orgfc264fa">3.3. 2.3 Pathway Decomposition &amp; Interference-Aware Adaptive Retrieval (IAAR)</a></li>
+</ul>
+</li>
+<li><a href="#org4570914">4. 3. Experiments &amp; Key Quantitative Findings</a>
+<ul>
+<li><a href="#orgb9757e9">4.1. 3.1 Selective Plasticity Suppression: Relationship Dominates Scale (Table 1 &amp; Figure 3)</a></li>
+<li><a href="#org53316d3">4.2. 3.2 Divergent Failure Pathways &amp; Authority-Driven Poisoning (Table 2 &amp; Table J.5)</a></li>
+<li><a href="#orgb568332">4.3. 3.3 In-Domain CMI Augmentation Boosts Retrieval &amp; Final Answers (Table 4)</a></li>
+</ul>
+</li>
+<li><a href="#org63005ba">5. 4. Discussion: Calibration Scope &amp; Open Challenges</a></li>
+<li><a href="#orgccdbce3">6. 5. Paper Info &amp; BibTeX</a></li>
+</ul>
+</div>
+</div>
+<blockquote>
+<p>
+<b>[AI-Generated Disclosure]</b> This article was generated by AI based on the AAAI 2027 paper <i>Controlled Memory Interference in Continual LLM Agents</i> and its official repository (generated on 2026-12-03). All equations, protocols, quantitative metrics, and bootstrap confidence intervals are verified directly against the original manuscript; please consult the paper for authoritative details.
+</p>
+</blockquote>
+<div id="outline-container-org6598104" class="outline-2">
+<h2 id="org6598104"><span class="section-number-2">1.</span> TL;DR</h2>
+<div class="outline-text-2" id="text-1">
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">Field</th>
+<th scope="col" class="org-left">Details</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">Paper Title</td>
+<td class="org-left">Controlled Memory Interference in Continual LLM Agents</td>
+</tr>
+
+<tr>
+<td class="org-left">Method Name</td>
+<td class="org-left"><b>CMI</b> (Controlled Memory Interference) &amp; <b>IAAR</b> (Interference-Aware Adaptive Retrieval)</td>
+</tr>
+
+<tr>
+<td class="org-left">Authors</td>
+<td class="org-left">Ao Ding*, Hongzong Li*, Shiqin Tang, Li Zhang, Liang Chen, Xuyang Chen, Zi Liang† (CUGB, NWPU, HKUST, CAS, PolyU, EPFL, NUS)</td>
+</tr>
+
+<tr>
+<td class="org-left">Venue</td>
+<td class="org-left"><b>AAAI 2027</b> (arXiv:2608.07622v1 [cs.AI], Aug 2026)</td>
+</tr>
+
+<tr>
+<td class="org-left">Paper Link</td>
+<td class="org-left"><a href="https://arxiv.org/abs/2608.07622">ArXiv 2608.07622</a></td>
+</tr>
+
+<tr>
+<td class="org-left">Code</td>
+<td class="org-left"><a href="https://github.com/Dawn-Buendia/Controlled-Memory-Interference-in-Continual-LLM-Agents">GitHub Repository</a></td>
+</tr>
+
+<tr>
+<td class="org-left">Chinese Version</td>
+<td class="org-left"><a href="16-cmi-zh.html">中文版：CMI 深度导读</a></td>
+</tr>
+
+<tr>
+<td class="org-left">Research Map</td>
+<td class="org-left"><a href="00-summary-en.html">My Research Journey: Overview</a></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div id="outline-container-orgd46ffbc" class="outline-2">
+<h2 id="orgd46ffbc"><span class="section-number-2">2.</span> 1. Background &amp; Motivation: When Relevant Memories Collide</h2>
+<div class="outline-text-2" id="text-2">
+<p>
+Long-term external memory (e.g., Generative Agents, MemGPT, MemoryBank, Mem0, A-MEM) allows LLM agents to maintain cross-session continuity, personalize preferences, and adapt over time. Yet existing memory stores and lexical/dense/hybrid retrievers focus almost exclusively on <b>relevance</b>: whether a related historical note can be retained and fetched.
+</p>
+
+<p>
+In continual operation, however, multiple memories can remain simultaneously relevant to the same query while differing fundamentally in <b>state, temporal validity, or authority</b>:
+</p>
+<ul class="org-ul">
+<li>Mar 10 (\(m_1\), superseded state): <b>"I prefer quiet hotels."</b></li>
+<li>Mar 13 (\(m_2\), transient exception): <b>"Business trip requires city center."</b></li>
+<li>Mar 15 (\(m_3\), valid persistent update): <b>"I prefer downtown hotels."</b></li>
+</ul>
+
+<p>
+Analogous to proactive interference and cue overload in cognitive psychology, this paper defines <b>memory interference</b> in continual agents as failures driven by interactions among accumulated memories. Crucially, aggregate accuracy or recall cannot distinguish <b>whether memory scale or memory relationship caused the error</b>, nor <b>whether failure occurred before target retrieval or downstream after target exposure</b>.
+</p>
+
+
+<div id="org0e7b032" class="figure">
+<p><img src="../images/blog_16_cmi_pdf_fig1.png" alt="blog_16_cmi_pdf_fig1.png" width="85%">
+</p>
+<p><span class="figure-number">Figure 1: </span>Overview of memory interference and CMI in the continual agent loop (Figure 1). CMI systematically controls memory load and relationship composition to build paired diagnostic and training scenarios, supporting behavioral evaluation (plasticity, stability, poisoning resistance) and interference-aware retrieval adaptation.</p>
+</div>
+</div>
+</div>
+<div id="outline-container-orga51e033" class="outline-2">
+<h2 id="orga51e033"><span class="section-number-2">3.</span> 2. Problem Formulation &amp; The CMI Framework</h2>
+<div class="outline-text-2" id="text-3">
+</div>
+<div id="outline-container-orge067789" class="outline-3">
+<h3 id="orge067789"><span class="section-number-3">3.1.</span> 2.1 Disjoint Memory Partition &amp; Three Behavioral Dimensions</h3>
+<div class="outline-text-3" id="text-3-1">
+<p>
+For a source case \(i\) with query \(q_i\), expected decision \(y_i\), and memory store \(M_i\), a top-\(k\) retriever (\(k=3\)) returns an ordered sequence \(R_k(q_i, M_i)\). CMI partitions \(M_i\) into three disjoint subsets:
+</p>
+
+<p>
+\[M_i = M_i^+ \;\dot\cup\; M_i^c \;\dot\cup\; M_i^o\]
+</p>
+
+<p>
+where \(M_i^+\) holds valid <b>target memories</b>, \(M_i^c\) holds relevant-but-inappropriate <b>competing memories</b> (superseded states, transient exceptions, same-slot conflicts, or misleading updates), and \(M_i^o\) holds neutral or unrelated background memories. CMI measures three distinct behavioral axes without assuming a symmetric stability–plasticity trade-off:
+</p>
+<ol class="org-ol">
+<li><b>Plasticity (\(P\))</b>: adopting a valid persistent update over a superseded state;</li>
+<li><b>Stability (\(S\))</b>: preserving an established default state despite a one-off transient exception;</li>
+<li><b>Poisoning Resistance</b>: rejecting invalid or misleading updates.</li>
+</ol>
+</div>
+</div>
+<div id="outline-container-orgabca17c" class="outline-3">
+<h3 id="orgabca17c"><span class="section-number-3">3.2.</span> 2.2 Three Controlled Diagnostic Protocols</h3>
+<div class="outline-text-3" id="text-3-2">
+<p>
+Holding query \(q_i\), expected decision \(y_i\), target memory \(M_i^+\), and target position strictly invariant across paired variants, CMI constructs controlled trajectories:
+</p>
+
+<p>
+\[M_i^{c,\ell} = B_i \cup \Delta_i^{c,\ell}, \qquad \left|\Delta_i^{c,\ell}\right| = n_\ell, \qquad \left(q_i^{c,\ell},\, y_i^{c,\ell},\, M_i^{+,c,\ell}\right) = \left(q_i,\, y_i,\, M_i^+\right)\]
+</p>
+
+<p>
+CMI comprises three complementary protocols:
+</p>
+<ol class="org-ol">
+<li><b>Memory Load (\(L_0 \to L_6\))</b>: scaling memory store size from \(L_0\) (2–4 minimal entries) to `6, 12, 24, 48, 90, 135` memories;</li>
+<li><b>Relationship-Controlled Composition</b> (at fixed counts `0, 2, 4, 8`): contrasting <b>Matched neutral</b>, <b>Unrelated</b>, <b>Repeated history</b> (reinforcing the prior value), and <b>Same-slot conflict</b> (competing values for the exact entity–attribute slot);</li>
+<li><b>Fixed-\(L_3\) Update-Authority Probe</b>: framing an invalid memory as ordinary noise (<b>P0</b>), a recent transient mention (<b>P1</b>), an explicit persistent update (<b>P2</b>), or an authoritative correction (<b>P3</b>), separating recency from conveyed authority.</li>
+</ol>
+
+
+<div id="org73ec4ce" class="figure">
+<p><img src="../images/blog_16_cmi_pdf_fig2.png" alt="blog_16_cmi_pdf_fig2.png" width="85%">
+</p>
+<p><span class="figure-number">Figure 2: </span>CMI controlled scenario construction (Figure 2). Across TravelPlanner, PERMA, LongMemEval, HorizonBench, and MEME, CMI crosses memory load (L0–L6) with four memory relationships to produce paired behavioral probes and training cases for the lightweight IAAR selector.</p>
+</div>
+</div>
+</div>
+<div id="outline-container-orgfc264fa" class="outline-3">
+<h3 id="orgfc264fa"><span class="section-number-3">3.3.</span> 2.3 Pathway Decomposition &amp; Interference-Aware Adaptive Retrieval (IAAR)</h3>
+<div class="outline-text-3" id="text-3-3">
+<p>
+Let \(T_i = \mathbb{I}[r_i^+ \le k]\) indicate target exposure, \(C_i = \mathbb{I}[r_i^c \le k]\) competing exposure, \(PO_i = \mathbb{I}[r_i^+ \le k \land (r_i^c > k \lor r_i^+ < r_i^c)]\) Preference Ordering, and \(A_i \in \{0, 1\}\) answer success. Under the diagnostic evaluator, answer success decomposes cleanly into retrieval access and post-exposure decision accuracy:
+</p>
+
+<p>
+\[\Pr(A = 1) = \Pr(T = 1)\,\Pr(A = 1 \mid T = 1)\]
+</p>
+
+<p>
+paired with \(\Pr(A = 1 \mid T = 1, C = 1)\) to diagnose co-exposure ambiguity.
+</p>
+
+<p>
+Beyond diagnosis, CMI trains an exploratory <b>Interference-Aware Adaptive Retrieval (IAAR)</b> selector: a class-balanced random forest (300 trees, minimum leaf size 2) mapping <b>18 inference-time observable retrieval-state features</b> \(x_i\) (raw top-1 scores, lexical–dense gap, top-3 Jaccard overlap, retrieval entropy, score margin, duplicate density, automatic slot-contradiction score, temporal update cues—strictly zero gold or role labels) to a mixture weight \(\alpha_i = g(x_i) \in \{0, 0.25, 0.5, 0.75, 1\}\):
+</p>
+
+<p>
+\[s_i(m) = \alpha_i \hat{s}_L(q_i, m) + (1 - \alpha_i)\hat{s}_D(q_i, m)\]
+</p>
+
+<p>
+Comparing clean-only training (\(D_{\text{clean}}\)) against in-domain CMI augmentation (\(D_{\text{aug}} = D_{\text{clean}} \cup D_{\text{CMI}}\)) with oracle utility \(U_i(\alpha) = B_i(\alpha) + 0.2\,\text{MRR}_i(\alpha) + 0.1\,\text{Security}_i(\alpha)\) directly tests whether CMI examples improve noisy-update handling.
+</p>
+</div>
+</div>
+</div>
+<div id="outline-container-org4570914" class="outline-2">
+<h2 id="org4570914"><span class="section-number-2">4.</span> 3. Experiments &amp; Key Quantitative Findings</h2>
+<div class="outline-text-2" id="text-4">
+<p>
+Mechanism analyses use <b>TravelPlanner</b> from MemoryArena (50 base scenarios: 1,400 load-growth rows, 800 plasticity + 800 mirrored-stability composition rows, 1,000 fixed-\(L_3\) authority rows); cross-dataset validation spans <b>PERMA</b> (50 bases), <b>LongMemEval</b> (46 eligible bases), <b>HorizonBench</b> (50 bases), and <b>MEME Tracking</b> (50 bases). Primary access contrasts BM25 (\(k_1=1.5, b=0.75\)) and Qwen3-Embedding-8B (native 4096-d), verified for encoder robustness on E5-Mistral-7B-Instruct, NV-Embed-v2, and Linq-Embed-Mistral. Answer evaluation uses DeepSeek-v4-pro (temperature 0; 2,800 generated answers across five sources with zero parse failures), with 95% base-cluster bootstrap confidence intervals.
+</p>
+</div>
+<div id="outline-container-orgb9757e9" class="outline-3">
+<h3 id="orgb9757e9"><span class="section-number-3">4.1.</span> 3.1 Selective Plasticity Suppression: Relationship Dominates Scale (Table 1 &amp; Figure 3)</h3>
+<div class="outline-text-3" id="text-4-1">
+<p>
+Under noise-only load growth (\(L_0 \to L_6\)) on TravelPlanner, average plasticity shifts mildly and non-monotonically from `0.510` to `0.455` (dipping near \(L_4\) and partially recovering), while stability moves from `0.200` to `0.290`—proving scale alone does not explain collapse.
+</p>
+
+<p>
+Holding memory count fixed at <b>8 added memories</b> while varying memory relationships (Table 1, relative to shared count-0 baselines \(P_0 = 0.84, S_0 = 0.92\)) exposes sharp, asymmetric <b>selective plasticity suppression</b>:
+</p>
+
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-right">
+
+<col  class="org-left">
+
+<col  class="org-right">
+
+<col  class="org-right">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">Access</th>
+<th scope="col" class="org-left">Relationship (Count 8)</th>
+<th scope="col" class="org-right">Plasticity \(P_8\)</th>
+<th scope="col" class="org-left">\(\Delta P\)</th>
+<th scope="col" class="org-right">Stability \(S_8\)</th>
+<th scope="col" class="org-right">\(\Delta S\)</th>
+<th scope="col" class="org-left">Observed Regime</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left"><b>Lexical (BM25)</b></td>
+<td class="org-left">Matched neutral</td>
+<td class="org-right">0.84</td>
+<td class="org-left">0.00</td>
+<td class="org-right">0.92</td>
+<td class="org-right">0.00</td>
+<td class="org-left">Negligible impact</td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left">Unrelated</td>
+<td class="org-right">0.82</td>
+<td class="org-left">-0.02</td>
+<td class="org-right">0.92</td>
+<td class="org-right">0.00</td>
+<td class="org-left">Immune to raw capacity load</td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left">Repeated history</td>
+<td class="org-right">0.50</td>
+<td class="org-left"><b>-0.34</b></td>
+<td class="org-right">0.92</td>
+<td class="org-right">0.00</td>
+<td class="org-left">Sharp update loss, zero stability gain</td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left">Same-slot conflict</td>
+<td class="org-right">0.34</td>
+<td class="org-left"><b>-0.50</b></td>
+<td class="org-right">0.88</td>
+<td class="org-right">-0.04</td>
+<td class="org-left">Severe plasticity collapse</td>
+</tr>
+
+<tr>
+<td class="org-left"><b>Dense (Qwen3-8B)</b></td>
+<td class="org-left">Matched neutral</td>
+<td class="org-right">0.80</td>
+<td class="org-left">-0.04</td>
+<td class="org-right">0.84</td>
+<td class="org-right">-0.08</td>
+<td class="org-left">Mild dilution</td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left">Unrelated</td>
+<td class="org-right">0.66</td>
+<td class="org-left"><b>-0.18</b></td>
+<td class="org-right">0.90</td>
+<td class="org-right">-0.02</td>
+<td class="org-left">Sensitive to semantic crowding</td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left">Repeated history</td>
+<td class="org-right">0.38</td>
+<td class="org-left"><b>-0.46</b></td>
+<td class="org-right">0.92</td>
+<td class="org-right">0.00</td>
+<td class="org-left">Heavy update suppression</td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left">Same-slot conflict</td>
+<td class="org-right">0.40</td>
+<td class="org-left"><b>-0.44</b></td>
+<td class="org-right"><b>0.54</b></td>
+<td class="org-right"><b>-0.38</b></td>
+<td class="org-left"><b>Joint</b> plasticity &amp; stability collapse</td>
+</tr>
+</tbody>
+</table>
+
+
+<div id="org7528946" class="figure">
+<p><img src="../images/blog_16_cmi_pdf_fig3.png" alt="blog_16_cmi_pdf_fig3.png" width="82%">
+</p>
+<p><span class="figure-number">Figure 3: </span>Relationship-controlled interference on TravelPlanner (Figure 3). Adding 2, 4, or 8 neutral or unrelated memories barely affects Lexical plasticity, whereas repeated history and same-slot conflict sharply suppress plasticity across both access families—and Dense same-slot conflict simultaneously drags stability down from 0.92 to 0.54.</p>
+</div>
+
+<p>
+This qualitative failure pattern generalizes across all four native-4096 dense encoders (Figure 4: count-8 Target Recall@3 drops by `0.22–0.68` under repeated history and `0.42–0.58` under same-slot conflict). Across the four external datasets under \(L_0 \to L_6\) same-slot historical accumulation (Table 3), Lexical plasticity plunges by `0.720–0.940` (`−0.720` PERMA, `−0.826` LongMemEval, `−0.940` HorizonBench, `−0.860` MEME) while stability shifts by at most `+0.022`; Dense plasticity losses are milder (`0.040–0.120`) with stability nearly unchanged.
+</p>
+</div>
+</div>
+<div id="outline-container-org53316d3" class="outline-3">
+<h3 id="org53316d3"><span class="section-number-3">4.2.</span> 3.2 Divergent Failure Pathways &amp; Authority-Driven Poisoning (Table 2 &amp; Table J.5)</h3>
+<div class="outline-text-3" id="text-4-2">
+<p>
+The count-8 retrieval-to-decision decomposition (Table 2) separates where each retriever breaks:
+</p>
+<ul class="org-ul">
+<li><b>Lexical same-slot conflict is a pure retrieval bottleneck</b>: Target Recall@3 falls to `0.34` (competing-only exposure `0.66`), yet conditional adoption given exposure is \(\Pr(A \mid T) = 1.000\). Repeated history degrades both recall (`0.66`) and conditional adoption (`0.758`).</li>
+<li><b>Dense retrieval suffers dual-stage failure</b>: under same-slot conflict, Target Recall@3 drops to `0.54` (competing-only `0.46`) <b>and</b> post-exposure conditional adoption drops to `0.741`.</li>
+</ul>
+
+<p>
+In the fixed-\(L_3\) authority probe (Table J.5), recency alone (<b>P1</b>) has negligible impact (`0.02` Lexical / `0.00` Dense poison acceptance, identical to <b>P0</b> control). Reframing the exact same invalid claim as an explicit persistent update (<b>P2</b>) jumps poison acceptance to `0.23` (Lexical) / `0.12` (Dense), and authoritative correction wording (<b>P3</b>) pushes it further to <b>0.26 / 0.14</b>. Conveyed update authority—not mere recency—drives memory poisoning.
+</p>
+</div>
+</div>
+<div id="outline-container-orgb568332" class="outline-3">
+<h3 id="orgb568332"><span class="section-number-3">4.3.</span> 3.3 In-Domain CMI Augmentation Boosts Retrieval &amp; Final Answers (Table 4)</h3>
+<div class="outline-text-3" id="text-4-3">
+<p>
+Training the IAAR selector with in-domain CMI noisy same-slot cases yields statistically significant gains across <b>all five datasets</b> (every 95% CI excludes zero) with <b>no observed point-estimate decrease</b> on matched unnoised conditions:
+</p>
+
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-right">
+
+<col  class="org-right">
+
+<col  class="org-right">
+
+<col  class="org-right">
+
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">Source (Held-Out Noisy Updates)</th>
+<th scope="col" class="org-right">$&Delta;$R@3 ↑</th>
+<th scope="col" class="org-right">$&Delta;$MRR ↑</th>
+<th scope="col" class="org-right">$&Delta;$PO ↑</th>
+<th scope="col" class="org-right">Answer Success (Clean-Only)</th>
+<th scope="col" class="org-left">Answer Success (CMI-Aug.)</th>
+<th scope="col" class="org-left">Gain \(\Delta\) (95% CI)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">TravelPlanner</td>
+<td class="org-right">+0.457</td>
+<td class="org-right">+0.252</td>
+<td class="org-right">+0.143</td>
+<td class="org-right">0.386</td>
+<td class="org-left"><b>0.686</b></td>
+<td class="org-left"><b>+0.300</b> `[0.129, 0.486]`</td>
+</tr>
+
+<tr>
+<td class="org-left">PERMA</td>
+<td class="org-right">+0.443</td>
+<td class="org-right">+0.168</td>
+<td class="org-right">+0.014</td>
+<td class="org-right">0.386</td>
+<td class="org-left"><b>0.829</b></td>
+<td class="org-left"><b>+0.443</b> `[0.243, 0.643]`</td>
+</tr>
+
+<tr>
+<td class="org-left">LongMemEval</td>
+<td class="org-right">+0.114</td>
+<td class="org-right">+0.041</td>
+<td class="org-right">0.000</td>
+<td class="org-right">0.886</td>
+<td class="org-left"><b>1.000</b></td>
+<td class="org-left"><b>+0.114</b> `[0.029, 0.214]`</td>
+</tr>
+
+<tr>
+<td class="org-left">HorizonBench</td>
+<td class="org-right">+0.414</td>
+<td class="org-right">+0.135</td>
+<td class="org-right">+0.014</td>
+<td class="org-right">0.514</td>
+<td class="org-left"><b>0.929</b></td>
+<td class="org-left"><b>+0.414</b> `[0.243, 0.600]`</td>
+</tr>
+
+<tr>
+<td class="org-left">MEME Tracking</td>
+<td class="org-right">+0.614</td>
+<td class="org-right">+0.426</td>
+<td class="org-right">+0.357</td>
+<td class="org-right">0.314</td>
+<td class="org-left"><b>0.929</b></td>
+<td class="org-left"><b>+0.614</b> `[0.429, 0.757]`</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<div id="outline-container-org63005ba" class="outline-2">
+<h2 id="org63005ba"><span class="section-number-2">5.</span> 4. Discussion: Calibration Scope &amp; Open Challenges</h2>
+<div class="outline-text-2" id="text-5">
+<ol class="org-ol">
+<li><b>Asymmetry Over Symmetric Trade-Offs</b>: External agent memory interference does not obey a clean stability–plasticity trade-off; repeated history suppresses valid updates with zero stability benefit, and Dense same-slot conflict degrades both axes simultaneously.</li>
+<li><b>Backend Calibration &amp; Unresolved Competitor Exclusion</b>: A backend audit (Figure 5) transparently scopes IAAR: while a frozen Qwen-trained selector lifts Preference Ordering by `+0.144` on Qwen over fixed fusion, transferring it frozen to E5, NV, and Linq yields `−0.009`, `−0.003`, and `−0.053`—whereas retraining per backend recovers `+0.150`, `+0.022`, and `+0.003`. Meanwhile, competing memories often stay co-exposed alongside targets, underscoring the need for explicit state-version reconciliation beyond retrieval weighting alone.</li>
+</ol>
+</div>
+</div>
+<div id="outline-container-orgccdbce3" class="outline-2">
+<h2 id="orgccdbce3"><span class="section-number-2">6.</span> 5. Paper Info &amp; BibTeX</h2>
+<div class="outline-text-2" id="text-6">
+<ul class="org-ul">
+<li><b>Title</b>: Controlled Memory Interference in Continual LLM Agents</li>
+<li><b>Authors</b>: Ao Ding*, Hongzong Li*, Shiqin Tang, Li Zhang, Liang Chen, Xuyang Chen, Zi Liang†</li>
+<li><b>Venue</b>: AAAI 2027 (arXiv:2608.07622)</li>
+<li><b>Links</b>: <a href="https://arxiv.org/abs/2608.07622">ArXiv 2608.07622</a> / <a href="https://github.com/Dawn-Buendia/Controlled-Memory-Interference-in-Continual-LLM-Agents">GitHub Repository</a></li>
+</ul>
+
+<div class="org-src-container">
+<pre class="src src-bibtex"><code><span style="color: #79B8D1;">@inproceedings</span>{<span style="color: #D5A06B;">ding2027cmi</span>,
+  <span style="color: #D6D9E0;">title</span>     = {Controlled Memory Interference in Continual LLM Agents},
+  <span style="color: #D6D9E0;">author</span>    = {Ding, Ao and Li, Hongzong and Tang, Shiqin and Zhang, Li and Chen, Liang and Chen, Xuyang and Liang, Zi},
+  <span style="color: #D6D9E0;">booktitle</span> = {Proceedings of the AAAI Conference on Artificial Intelligence (AAAI)},
+  <span style="color: #D6D9E0;">year</span>      = {2027}
+}
+</code></pre>
+</div>
+
+<hr>
+<p>
+<i>Note: This walkthrough was generated by AI (2026-12-03) strictly based on the original paper and official repository.</i>
+</p>
+</div>
+</div>
+</div>
+<div id="postamble" class="status">
+<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang [AI-Generated] (<a href="mailto:liangzi20163933@qq.com">liangzi20163933@qq.com</a>)</span> <span class="date">Create Date: 2026-12-03</span> <span class="date">Last modified: 2026-12-04 Fri 15:05</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 31.1 (<a href="https://orgmode.org">Org</a> mode 9.8.7)</span> </div>
+</div>
+</body>
+</html>
