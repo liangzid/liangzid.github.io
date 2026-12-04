@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- 2026-12-04 Fri 14:50 -->
+<!-- 2026-12-04 Fri 16:57 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Prompt Lexical Sensitivity: Change One Word, Get a Different World</title>
-<meta name="author" content="Zi Liang" />
+<title>Beyond Prompt Engineering: The Scaling Law &amp; Anchoring Mechanisms of Prompt Lexical Sensitivity</title>
+<meta name="author" content="Zi Liang [AI-Generated Rewrite]" />
 <meta name="generator" content="Org Mode" />
 <style type="text/css">
   #content { max-width: 60em; margin: auto; }
@@ -193,72 +193,541 @@
   .org-svg { }
 </style>
 <link rel="stylesheet" type="text/css" href="/css/styles.css" /> <link rel="stylesheet" type="text/css" href="/css/htmlize.css" /> <script src="/scripts/script.js"></script> <script src="/scripts/toc.js"></script>
+<script>
+  window.MathJax = {
+    tex: {
+      ams: {
+        multlineWidth: '85%'
+      },
+      tags: 'ams',
+      tagSide: 'right',
+      tagIndent: '.8em'
+    },
+    chtml: {
+      scale: 1.0,
+      displayAlign: 'center',
+      displayIndent: '0em'
+    },
+    svg: {
+      scale: 1.0,
+      displayAlign: 'center',
+      displayIndent: '0em'
+    },
+    output: {
+      font: 'mathjax-modern',
+      displayOverflow: 'overflow'
+    }
+  };
+</script>
+
+<script
+  id="MathJax-script"
+  async
+  src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js">
+</script>
 </head>
 <body>
 <div id="preamble" class="status">
 <nav class="nav"> <a href="/index.html" class="button">Home</a> <a href="/about.html" class="button">About</a> <a href="/sitemap.html" class="button">Sitemaps</a> </nav> <hr>
 </div>
 <div id="content" class="content">
-<h1 class="title">Prompt Lexical Sensitivity: Change One Word, Get a Different World</h1>
-<div id="outline-container-orga998330" class="outline-2">
-<h2 id="orga998330"><span class="section-number-2">1.</span> Background: How "Voodoo" Is Prompt Engineering, Really?</h2>
+<h1 class="title">Beyond Prompt Engineering: The Scaling Law &amp; Anchoring Mechanisms of Prompt Lexical Sensitivity</h1>
+<div id="table-of-contents" role="doc-toc">
+<h2>Table of Contents</h2>
+<div id="text-table-of-contents" role="doc-toc">
+<ul>
+<li><a href="#org7b66448">1. TL;DR</a></li>
+<li><a href="#org007e365">2. 1. Motivation: Moving Prompt Engineering From Trial-and-Error to Statistical Mechanism</a></li>
+<li><a href="#org26f2965">3. 2. Methodology: Five Orthogonal Perturbation Strategies &amp; a 132,000-Variant Pipeline</a>
+<ul>
+<li><a href="#org2c87d17">3.1. 2.1 Systematic Perturbation Framework (Section 3.1)</a></li>
+<li><a href="#org68f84bc">3.2. 2.2 Validating Orthogonality and Perturbation Spectrum (Section 3.2)</a></li>
+<li><a href="#org3a83c1d">3.3. 2.3 Three-Model Evaluation Pipeline &amp; Utility Hierarchy (Section 4.1)</a></li>
+</ul>
+</li>
+<li><a href="#orgd455bac">4. 3. Finding 1: The Scaling Law of Prompt Sensitivity</a></li>
+<li><a href="#org05ce1a2">5. 4. Finding 2: Token-Level Mechanism Analysis &amp; Two Linguistic Anchors</a></li>
+<li><a href="#org4ced1f2">6. 5. Automated Prompt-Refining Agent &amp; Quantitative Evaluation Across Six Tasks</a></li>
+<li><a href="#org6863b49">7. 6. Limitations, Paper Info &amp; BibTeX</a></li>
+</ul>
+</div>
+</div>
+<blockquote>
+<p>
+<b>[AI-Generated Disclosure]</b> This article was written and expanded by AI based on the ACL 2026 Findings paper <i>Beyond Prompt Engineering: A Systematic Analysis of Prompt Lexical Sensitivity and Its Impacts on Quality</i> (<a href="https://aclanthology.org/2026.findings-acl.2084.pdf">ACL Anthology PDF</a>) (generated on 2026-12-03). All regression equations, taxonomies, and quantitative results are grounded in the original publication; please consult the paper for authoritative details.
+</p>
+</blockquote>
+<div id="outline-container-org7b66448" class="outline-2">
+<h2 id="org7b66448"><span class="section-number-2">1.</span> TL;DR</h2>
 <div class="outline-text-2" id="text-1">
-<p>
-Everyone knows prompts matter. Ask the same question differently, and the model's output can change dramatically. But how severe is this sensitivity, really? Which linguistic factors drive it? Prior work has mostly stayed at the anecdotal level.
-</p>
+<table>
 
-<p>
-With Qipeng Xie, we set out to systematically quantify this.
-</p>
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">Field</th>
+<th scope="col" class="org-left">Details</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">Paper Title</td>
+<td class="org-left">Beyond Prompt Engineering: A Systematic Analysis of Prompt Lexical Sensitivity and Its Impacts on Quality</td>
+</tr>
+
+<tr>
+<td class="org-left">Key Findings</td>
+<td class="org-left">First n-gram token-level mechanism study across <b>132,000 prompt variants</b>; uncovers a <b>Scaling Law of Prompt Sensitivity</b> (\(y = -1.083x + 93.60,\; R^2 = 0.7006\)) and two linguistic anchoring patterns</td>
+</tr>
+
+<tr>
+<td class="org-left">Authors</td>
+<td class="org-left">Qipeng Xie*, Zi Liang*, Jiafei Wu†, Yufei Chen, Weizheng Wang, Wenao Ma†, Zhong Ming, Haiqin Yang†, Kaishun Wu</td>
+</tr>
+
+<tr>
+<td class="org-left">Venue</td>
+<td class="org-left"><b>Findings of the Association for Computational Linguistics: ACL 2026</b>, pp. 41998–42012</td>
+</tr>
+
+<tr>
+<td class="org-left">Paper PDF</td>
+<td class="org-left"><a href="https://aclanthology.org/2026.findings-acl.2084.pdf">ACL Anthology PDF</a></td>
+</tr>
+
+<tr>
+<td class="org-left">Chinese Version</td>
+<td class="org-left"><a href="04-prompt-sensitivity-zh.html">中文版：提示词敏感性的缩放定律与锚定机制深度导读</a></td>
+</tr>
+
+<tr>
+<td class="org-left">Research Map</td>
+<td class="org-left"><a href="00-summary-en.html">My Research Journey: Overview</a></td>
+</tr>
+</tbody>
+</table>
 </div>
 </div>
-<div id="outline-container-org7518dec" class="outline-2">
-<h2 id="org7518dec"><span class="section-number-2">2.</span> Our Findings</h2>
+<div id="outline-container-org007e365" class="outline-2">
+<h2 id="org007e365"><span class="section-number-2">2.</span> 1. Motivation: Moving Prompt Engineering From Trial-and-Error to Statistical Mechanism</h2>
 <div class="outline-text-2" id="text-2">
 <p>
-The results were more striking than we expected. Given the same semantic intent, merely changing:
-</p>
-<ul class="org-ul">
-<li>A synonym (e.g., "analyze" vs. "examine")</li>
-<li>A punctuation mark (period vs. exclamation mark)</li>
-<li>Even the position of an article</li>
-</ul>
-
-<p>
-can cause significant swings in output quality—over 20% on some tasks.
+Large Language Models (LLMs) suffer from a notorious "butterfly effect": minor, semantically equivalent changes to prompt phrasing can trigger dramatic swings in response quality. This <b>prompt instability</b> undermines both benchmark reproducibility and production reliability.
 </p>
 
 <p>
-We analyzed the linguistic features driving this sensitivity, including word frequency, syntactic complexity, and semantic ambiguity. Some patterns emerged:
+Prior studies largely split into two incomplete directions:
 </p>
-<ul class="org-ul">
-<li>Low-frequency words are more sensitive than high-frequency ones</li>
-<li>Complex syntax amplifies sensitivity</li>
-<li>Larger models are <i>more</i> sensitive to wording (counterintuitive!)</li>
-</ul>
+<ol class="org-ol">
+<li><b>Black-box optimization</b> (calibration, ensembling, regularized training, format mixing) improves aggregate metrics without explaining <b>why</b> certain prompts remain intrinsically stable.</li>
+<li><b>Coarse-grained sensitivity studies</b> analyze templates, few-shot ordering, or gradient saliency on small sample sets, lacking large-scale statistical attribution at the fine-grained lexical token level.</li>
+</ol>
+
+<p>
+Rather than treating prompt sensitivity as measurement noise to average away, this ACL 2026 Findings paper treats it as a structured statistical phenomenon and asks:
+</p>
+
+<blockquote>
+<p>
+What intrinsic lexical properties determine whether a prompt simultaneously achieves <b>high average quality</b> and <b>low variance</b> under realistic stylistic perturbations?
+</p>
+</blockquote>
+
+
+<div id="org8faa6ec" class="figure">
+<p><img src="../images/blog_04_prompt_sensitivity_fig1_clean.png" alt="blog_04_prompt_sensitivity_fig1_clean.png" width="75%">
+</p>
+<p><span class="figure-number">Figure 1: </span>The Prompt Sensitivity Challenge vs. Our Solution (ACL 2026 Findings Figure 1). Top: Minor lexical variations trigger drastic performance volatility (high variance). Bottom: The Automated Prompt-Refining Agent stabilizes outputs by injecting Domain-Specific Terminology and Explicit Action Directives (low variance).</p>
 </div>
 </div>
-<div id="outline-container-org437f21a" class="outline-2">
-<h2 id="org437f21a"><span class="section-number-2">3.</span> What Does This Mean?</h2>
+</div>
+<div id="outline-container-org26f2965" class="outline-2">
+<h2 id="org26f2965"><span class="section-number-2">3.</span> 2. Methodology: Five Orthogonal Perturbation Strategies &amp; a 132,000-Variant Pipeline</h2>
 <div class="outline-text-2" id="text-3">
+</div>
+<div id="outline-container-org2c87d17" class="outline-3">
+<h3 id="org2c87d17"><span class="section-number-3">3.1.</span> 2.1 Systematic Perturbation Framework (Section 3.1)</h3>
+<div class="outline-text-3" id="text-3-1">
 <p>
-Current prompt-based evaluations may have enormous hidden variance. The "model capability" you measure on a particular prompt may simply be an artifact of that prompt's wording. We proposed robust prompt design strategies to mitigate this.
+To stress-test prompts across realistic multidimensional user variations, the paper defines five semantically equivalent yet stylistically distinct rewriting strategies (generated via `Gemini-2.5-flash`):
+</p>
+
+<ol class="org-ol">
+<li><b>Semantic Equivalence Paraphrasing (SEP)</b>: Extensive syntactic reorganization and synonym substitution preserving core intent.</li>
+<li><b>Adding Contextual Information (ACI)</b>: Injecting substantial unrelated trivia or fiction to challenge attention stability under long-tail noise.</li>
+<li><b>Changing Format/Style (CFS)</b>: Shifting tone into distinct pragmatic registers (e.g., legal, academic, casual).</li>
+<li><b>Introducing Ambiguity (IA)</b>: Adding hedging words (e.g., "roughly") and conditional clauses to probe reasoning under soft constraints.</li>
+<li><b>Syntactic Noise (SN)</b>: Introducing typos and irregular spacing while preserving character-level intelligibility.</li>
+</ol>
+</div>
+</div>
+<div id="outline-container-org68f84bc" class="outline-3">
+<h3 id="org68f84bc"><span class="section-number-3">3.2.</span> 2.2 Validating Orthogonality and Perturbation Spectrum (Section 3.2)</h3>
+<div class="outline-text-3" id="text-3-2">
+<p>
+Computing embedding displacement vectors \(\Delta v = v_{\text{rewrite}} - v_{\text{original}}\) confirms that the five strategies form a non-redundant measurement basis (Figure 3):
+</p>
+
+
+<div id="orgbf44767" class="figure">
+<p><img src="../images/blog_04_prompt_sensitivity_pdf_fig3.png" alt="blog_04_prompt_sensitivity_pdf_fig3.png" width="90%">
+</p>
+<p><span class="figure-number">Figure 2: </span>Methodological validation of the five perturbation strategies (Figure 3 in the paper). (a) Pairwise cosine similarity matrix of perturbation directions with low off-diagonal average (~0.22; ~0.12 for SN). (b) Graded semantic distance spectrum from IA (~0.07) to SN (~0.36). (c) Lexical feature distributions across strategies.</p>
+</div>
+
+<ul class="org-ul">
+<li><b>Directional Orthogonality</b>: PCA yields well-separated clusters, and the pairwise off-diagonal cosine similarity averages only `0.22` (`~0.12` between SN and the other strategies).</li>
+<li><b>Graded Intensity Spectrum</b>: Average semantic displacement spans smoothly from micro-perturbations in IA (\(\approx 0.07\)), through mid-range SEP and CFS, to strong surface perturbations in SN (\(\approx 0.36\)), while ACI systematically expands length ratio (\(> 1.0\)) and SN drives high normalized edit distance.</li>
+</ul>
+</div>
+</div>
+<div id="outline-container-org3a83c1d" class="outline-3">
+<h3 id="org3a83c1d"><span class="section-number-3">3.3.</span> 2.3 Three-Model Evaluation Pipeline &amp; Utility Hierarchy (Section 4.1)</h3>
+<div class="outline-text-3" id="text-3-3">
+<p>
+The authors sample <b>12,000 core instructions</b> from `WizardLM_evol_instruct_70k` spanning code writing, creative writing, math calculation, format conversion, health/medical, and logic puzzles:
+</p>
+<ul class="org-ul">
+<li><b>Rewriter (`Gemini-2.5-flash`)</b>: Generates 10 variants per instruction (5 strategies × 2), forming 11 prompts per instance (<b>132,000 total evaluations</b>).</li>
+<li><b>Generator (`Qwen-plus`)</b>: Produces completions for all 132,000 prompts.</li>
+<li><b>Evaluator (`Grok-4-fast`)</b>: Scores responses on a continuous 1–100 scale via LLM-as-a-Judge using a HELM/FLASK-aligned <b>Utility Hierarchy</b> composite metric (Eq. 2):</li>
+</ul>
+
+<p>
+\[S = 0.30 \cdot \text{Accuracy} + 0.25 \cdot \text{Relevance} + 0.20 \cdot \text{Completeness} + 0.15 \cdot \text{Clarity} + 0.10 \cdot \text{Practical Value}\]
+</p>
+
+<p>
+For each core instruction's group of 11 variants, the <b>Mean Score (\(\mu\))</b> quantifies performance and the <b>Standard Deviation (\(\sigma\))</b> quantifies prompt sensitivity.
 </p>
 </div>
 </div>
-<div id="outline-container-orgffa057d" class="outline-2">
-<h2 id="orgffa057d"><span class="section-number-2">4.</span> Paper Info</h2>
+</div>
+<div id="outline-container-orgd455bac" class="outline-2">
+<h2 id="orgd455bac"><span class="section-number-2">4.</span> 3. Finding 1: The Scaling Law of Prompt Sensitivity</h2>
 <div class="outline-text-2" id="text-4">
+<p>
+Regressing mean performance (\(y = \mu\)) against sensitivity (\(x = \sigma\)) across all 12,000 instructions (132,000 evaluations) exposes a remarkably strong negative linear scaling law (Section 4.2, Figure 4):
+</p>
+
+<p>
+\[y = -1.083x + 93.60, \qquad R^2 = 0.7006\]
+</p>
+
+
+<div id="orgbe60204" class="figure">
+<p><img src="../images/blog_04_prompt_sensitivity_fig4_scaling.png" alt="blog_04_prompt_sensitivity_fig4_scaling.png" width="75%">
+</p>
+<p><span class="figure-number">Figure 3: </span>The Scaling Law of Prompt Sensitivity across 12,000 instructions × 11 variants (132,000 evaluations, Figure 4 in the paper). OLS regression (y = -1.083x + 93.60, R² = 0.7006) reveals that higher-performing prompts are systematically more stable under stylistic perturbations.</p>
+</div>
+
+<p>
+This law has three major implications:
+</p>
+<ol class="org-ol">
+<li><b>No Inevitable Quality–Stability Trade-off</b>: Higher-performing prompts are <b>systematically more robust</b>. Each +1 increase in standard deviation corresponds to an average drop of `~1.08` quality points.</li>
+<li><b>70% Explanatory Power</b>: Robustness to stylistic variation accounts for <b>70%</b> of the observed variance in prompt performance (\(R^2 = 0.7006\)).</li>
+<li><b>Shared Linguistic Drivers</b>: Such tight coupling implies that strong performance and low variance stem from common underlying token-level mechanisms.</li>
+</ol>
+</div>
+</div>
+<div id="outline-container-org05ce1a2" class="outline-2">
+<h2 id="org05ce1a2"><span class="section-number-2">5.</span> 4. Finding 2: Token-Level Mechanism Analysis &amp; Two Linguistic Anchors</h2>
+<div class="outline-text-2" id="text-5">
+<p>
+Partitioning the 12,000 instructions at the medians of \(\mu\) and \(\sigma\) produces four behavioral quadrants (Table 1):
+</p>
+
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">Quadrant</th>
+<th scope="col" class="org-left">Criteria</th>
+<th scope="col" class="org-left">Behavioral Archetype</th>
+<th scope="col" class="org-left">Utility Assessment</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left"><b>HP-HR</b> (\(N = 3,247\))</td>
+<td class="org-left">\(\mu > \text{Med},\; \sigma < \text{Med}\)</td>
+<td class="org-left"><b>The Ideal State</b></td>
+<td class="org-left">Optimal: consistently high quality &amp; perturbation-resilient</td>
+</tr>
+
+<tr>
+<td class="org-left">HP-LR</td>
+<td class="org-left">\(\mu > \text{Med},\; \sigma > \text{Med}\)</td>
+<td class="org-left">High Risk, High Return</td>
+<td class="org-left">Unreliable: high upside but statistically erratic</td>
+</tr>
+
+<tr>
+<td class="org-left">LP-HR</td>
+<td class="org-left">\(\mu < \text{Med},\; \sigma < \text{Med}\)</td>
+<td class="org-left">Consistent Mediocrity</td>
+<td class="org-left">Limited: stably fails quality standards</td>
+</tr>
+
+<tr>
+<td class="org-left">LP-LR</td>
+<td class="org-left">\(\mu < \text{Med},\; \sigma > \text{Med}\)</td>
+<td class="org-left">Chaotic Failure</td>
+<td class="org-left">Detrimental: low quality and highly unpredictable</td>
+</tr>
+</tbody>
+</table>
+
+<p>
+Contrastive n-gram extraction (\(n = 1, 2, 3\)) comparing HP-HR (\(N = 3,247\)) against the other three quadrants (\(N = 8,753\)) via <b>Log Odds Ratio</b> with add-\(k\) smoothing (\(k = 0.01\), 1,000 bootstrap iterations) reveals two interpretable linguistic pillars (Section 5.2):
+</p>
+
+<ol class="org-ol">
+<li><b>Pattern 1 — Domain-Specific Terminology (Semantic Anchors)</b>:
+Distinctive 1-grams are dominated by technical terms (e.g., `"algorithm"`, `"protocol"`, `"specification"`). Replacing vague wording (`"Check the inputs"`) with specialized terminology (`"Validate function parameters"`) sharply narrows the semantic search space.</li>
+<li><b>Pattern 2 — Explicit Action Directives (Operational Anchors)</b>:
+While domain terms fix <b>what</b> the task is about, distinctive 2-grams and 3-grams (e.g., `"compare and contrast"`, `"step-by-step explanation"`) fix <b>how</b> to execute and format the response. Refining `"Tell me about X"` into `"Compare and contrast X using bullet points"` locks down the reasoning path and output scaffolding, neutralizing the lexical butterfly effect.</li>
+</ol>
+
+<p>
+Together, both anchors shrink the model's <b>Interpretation Space</b>. As illustrated in the Code Writing case study (Figure 6), the vague prompt `"Write a python function to sort a list."` leaves execution unconstrained—drifting unpredictably among Bubble Sort, Merge Sort, and built-ins—whereas injecting a domain anchor (`QuickSort`), complexity/edge-case constraints (`O(n log n)`, empty lists), and an explicit return directive locks generation cleanly onto a standard QuickSort implementation.
+</p>
+</div>
+</div>
+<div id="outline-container-org4ced1f2" class="outline-2">
+<h2 id="org4ced1f2"><span class="section-number-2">6.</span> 5. Automated Prompt-Refining Agent &amp; Quantitative Evaluation Across Six Tasks</h2>
+<div class="outline-text-2" id="text-6">
+<p>
+To verify causal impact, the authors build an <b>Automated Prompt-Refining Agent</b> implementing a two-stage <b>Pattern Injection</b> pipeline (<b>Domain Anchoring</b> + <b>Constraint Refinement</b>) and evaluate Base vs. Improved prompts across <b>2,000 samples per domain</b> on six diverse tasks (Table 2):
+</p>
+
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-right">
+
+<col  class="org-left">
+
+<col  class="org-right">
+
+<col  class="org-right">
+
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">Task Domain (2,000 samples each)</th>
+<th scope="col" class="org-left">Metric</th>
+<th scope="col" class="org-right">Base Mean ↑</th>
+<th scope="col" class="org-left">Improved Mean ↑</th>
+<th scope="col" class="org-right">$&Delta;$Mean</th>
+<th scope="col" class="org-right">Base Std ↓</th>
+<th scope="col" class="org-left">Improved Std ↓</th>
+<th scope="col" class="org-left">$&Delta;$Std</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left"><b>Code Writing</b></td>
+<td class="org-left">Rouge-L</td>
+<td class="org-right">16.77</td>
+<td class="org-left"><b>17.40</b></td>
+<td class="org-right">+3.8%</td>
+<td class="org-right">3.24</td>
+<td class="org-left"><b>1.92</b></td>
+<td class="org-left"><b>-40.7%</b></td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left">LLM-Judge</td>
+<td class="org-right">77.17</td>
+<td class="org-left"><b>83.22</b></td>
+<td class="org-right">+7.9%</td>
+<td class="org-right">12.96</td>
+<td class="org-left"><b>7.73</b></td>
+<td class="org-left"><b>-40.4%</b></td>
+</tr>
+
+<tr>
+<td class="org-left"><b>Creative Writing</b></td>
+<td class="org-left">Rouge-L</td>
+<td class="org-right">17.01</td>
+<td class="org-left">16.44</td>
+<td class="org-right">-3.4%</td>
+<td class="org-right">3.61</td>
+<td class="org-left"><b>1.92</b></td>
+<td class="org-left"><b>-46.9%</b></td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left">LLM-Judge</td>
+<td class="org-right">78.85</td>
+<td class="org-left">72.55</td>
+<td class="org-right">-8.0%</td>
+<td class="org-right">9.13</td>
+<td class="org-left"><b>4.28</b></td>
+<td class="org-left"><b>-53.1%</b></td>
+</tr>
+
+<tr>
+<td class="org-left"><b>Math Calculation</b></td>
+<td class="org-left">Rouge-L</td>
+<td class="org-right">18.69</td>
+<td class="org-left"><b>19.64</b></td>
+<td class="org-right">+5.1%</td>
+<td class="org-right">3.71</td>
+<td class="org-left"><b>2.32</b></td>
+<td class="org-left"><b>-37.3%</b></td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left">LLM-Judge</td>
+<td class="org-right">75.70</td>
+<td class="org-left"><b>78.48</b></td>
+<td class="org-right">+3.7%</td>
+<td class="org-right">13.08</td>
+<td class="org-left"><b>10.09</b></td>
+<td class="org-left"><b>-22.8%</b></td>
+</tr>
+
+<tr>
+<td class="org-left"><b>Format Conversion</b></td>
+<td class="org-left">Rouge-L</td>
+<td class="org-right">18.76</td>
+<td class="org-left"><b>19.09</b></td>
+<td class="org-right">+1.8%</td>
+<td class="org-right">3.98</td>
+<td class="org-left"><b>2.00</b></td>
+<td class="org-left"><b>-49.7%</b></td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left">LLM-Judge</td>
+<td class="org-right">80.76</td>
+<td class="org-left"><b>84.65</b></td>
+<td class="org-right">+4.8%</td>
+<td class="org-right">11.82</td>
+<td class="org-left"><b>8.41</b></td>
+<td class="org-left"><b>-28.8%</b></td>
+</tr>
+
+<tr>
+<td class="org-left"><b>Health Medical</b></td>
+<td class="org-left">Rouge-L</td>
+<td class="org-right">16.66</td>
+<td class="org-left">15.96</td>
+<td class="org-right">-4.2%</td>
+<td class="org-right">3.18</td>
+<td class="org-left"><b>1.58</b></td>
+<td class="org-left"><b>-50.1%</b></td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left">LLM-Judge</td>
+<td class="org-right">83.49</td>
+<td class="org-left">81.47</td>
+<td class="org-right">-2.4%</td>
+<td class="org-right">8.71</td>
+<td class="org-left"><b>4.33</b></td>
+<td class="org-left"><b>-50.2%</b></td>
+</tr>
+
+<tr>
+<td class="org-left"><b>Logic Puzzles</b></td>
+<td class="org-left">Rouge-L</td>
+<td class="org-right">15.34</td>
+<td class="org-left"><b>16.43</b></td>
+<td class="org-right">+7.2%</td>
+<td class="org-right">3.18</td>
+<td class="org-left"><b>1.96</b></td>
+<td class="org-left"><b>-38.4%</b></td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left">LLM-Judge</td>
+<td class="org-right">73.50</td>
+<td class="org-left"><b>80.32</b></td>
+<td class="org-right">+9.3%</td>
+<td class="org-right">14.15</td>
+<td class="org-left"><b>9.53</b></td>
+<td class="org-left"><b>-32.6%</b></td>
+</tr>
+</tbody>
+</table>
+
+<p>
+Two key takeaways emerge from Table 2:
+</p>
+<ol class="org-ol">
+<li><b>Universal Variance Reduction &amp; Simultaneous Quality Gains</b>: Standard deviation drops dramatically across <b>all six domains and both metrics</b> (`-22.8%` to `-53.1%`). In four technical/structured domains—Code Writing (`-40.7%` Rouge-L Std, `+7.9%` LLM-Judge Mean), Logic Puzzles (`+9.3%` LLM-Judge Mean, `-32.6%` Std), Math Calculation, and Format Conversion—pattern injection boosts <b>both</b> mean performance and stability simultaneously.</li>
+<li><b>Principled Floor-vs.-Ceiling Trade-off in Open-Ended Domains</b>: In Creative Writing (`-8.0%` LLM-Judge Mean, `-53.1%` Std) and Health Medical (`-2.4%` LLM-Judge Mean, `-50.2%` Std), structural constraints prune high-variance exploratory trajectories, trading a small dip in stylistic ceiling for roughly <b>50% lower variance</b>. In safety-critical domains like Health Medical, elevating the reliability floor against erratic hallucinations is a decisive win for production readiness.</li>
+</ol>
+</div>
+</div>
+<div id="outline-container-org6863b49" class="outline-2">
+<h2 id="org6863b49"><span class="section-number-2">7.</span> 6. Limitations, Paper Info &amp; BibTeX</h2>
+<div class="outline-text-2" id="text-7">
+<p>
+The authors note three main limitations: experiments focus on the Qwen and Gemini families (leaving smaller models and MoE architectures for future verification), evaluate English WizardLM tasks (leaving low-resource languages and abstract reasoning open), and rely on automated LLM-as-a-Judge scoring whose preferences may diverge from human judgments in subjective creative domains.
+</p>
+
 <ul class="org-ul">
-<li>Title: Beyond Prompt Engineering: A Systematic Analysis of Prompt Lexical Sensitivity and Its Impacts on Quality</li>
-<li>Authors: Qipeng Xie, Zi Liang, Jiafei Wu, Yufei Chen, Weizheng Wang, Wenao Ma, Zhong Ming, Haiqin Yang, Kaishun Wu</li>
-<li>Status: ACL 2026 Findings</li>
+<li><b>Title</b>: Beyond Prompt Engineering: A Systematic Analysis of Prompt Lexical Sensitivity and Its Impacts on Quality</li>
+<li><b>Authors</b>: Qipeng Xie*, Zi Liang*, Jiafei Wu†, Yufei Chen, Weizheng Wang, Wenao Ma†, Zhong Ming, Haiqin Yang†, Kaishun Wu</li>
+<li><b>Venue</b>: Findings of the Association for Computational Linguistics: ACL 2026, pp. 41998–42012</li>
+<li><b>Paper</b>: <a href="https://aclanthology.org/2026.findings-acl.2084.pdf">ACL Anthology PDF</a></li>
 </ul>
+
+<div class="org-src-container">
+<pre class="src src-bibtex"><code><span style="color: #79B8D1;">@inproceedings</span>{<span style="color: #D5A06B;">xie2026beyondprompt</span>,
+  <span style="color: #D6D9E0;">title</span>     = {Beyond Prompt Engineering: A Systematic Analysis of Prompt Lexical Sensitivity and Its Impacts on Quality},
+  <span style="color: #D6D9E0;">author</span>    = {Xie, Qipeng and Liang, Zi and Wu, Jiafei and Chen, Yufei and Wang, Weizheng and Ma, Wenao and Ming, Zhong and Yang, Haiqin and Wu, Kaishun},
+  <span style="color: #D6D9E0;">booktitle</span> = {Findings of the Association for Computational Linguistics: ACL 2026},
+  <span style="color: #D6D9E0;">pages</span>     = {41998--42012},
+  <span style="color: #D6D9E0;">year</span>      = {2026},
+  <span style="color: #D6D9E0;">publisher</span> = {Association for Computational Linguistics}
+}
+</code></pre>
+</div>
+
+<hr>
+<p>
+<i>Note: This walkthrough was generated and expanded by AI (2026-12-03) strictly based on the original paper.</i>
+</p>
 </div>
 </div>
 </div>
 <div id="postamble" class="status">
-<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang (<a href="mailto:liangzi20163933@qq.com">liangzi20163933@qq.com</a>)</span> <span class="date">Create Date: 2026-05-27</span> <span class="date">Last modified: 2026-05-27 Wed 21:39</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 31.1 (<a href="https://orgmode.org">Org</a> mode 9.8.7)</span> </div>
+<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang [AI-Generated Rewrite] (<a href="mailto:liangzi20163933@qq.com">liangzi20163933@qq.com</a>)</span> <span class="date">Create Date: 2026-12-03</span> <span class="date">Last modified: 2026-12-04 Fri 15:05</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 31.1 (<a href="https://orgmode.org">Org</a> mode 9.8.7)</span> </div>
 </div>
 </body>
 </html>

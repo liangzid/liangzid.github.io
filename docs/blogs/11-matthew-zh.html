@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- 2026-12-04 Fri 14:50 -->
+<!-- 2026-12-04 Fri 16:57 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Matthew Effect：AI编程工具的"马太效应"</title>
-<meta name="author" content="Zi Liang (团长)" />
+<title>The Matthew Effect：AI 编程助手的“马太效应”与软件生态演化的隐形偏见（ICLR 2026）</title>
+<meta name="author" content="Zi Liang (团长) [AI-Generated Rewrite]" />
 <meta name="generator" content="Org Mode" />
 <style type="text/css">
   #content { max-width: 60em; margin: auto; }
@@ -193,73 +193,428 @@
   .org-svg { }
 </style>
 <link rel="stylesheet" type="text/css" href="/css/styles.css" /> <link rel="stylesheet" type="text/css" href="/css/htmlize.css" /> <script src="/scripts/script.js"></script> <script src="/scripts/toc.js"></script>
+<script>
+  window.MathJax = {
+    tex: {
+      ams: {
+        multlineWidth: '85%'
+      },
+      tags: 'ams',
+      tagSide: 'right',
+      tagIndent: '.8em'
+    },
+    chtml: {
+      scale: 1.0,
+      displayAlign: 'center',
+      displayIndent: '0em'
+    },
+    svg: {
+      scale: 1.0,
+      displayAlign: 'center',
+      displayIndent: '0em'
+    },
+    output: {
+      font: 'mathjax-modern',
+      displayOverflow: 'overflow'
+    }
+  };
+</script>
+
+<script
+  id="MathJax-script"
+  async
+  src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js">
+</script>
 </head>
 <body>
 <div id="preamble" class="status">
 <nav class="nav"> <a href="/index.html" class="button">Home</a> <a href="/about.html" class="button">About</a> <a href="/sitemap.html" class="button">Sitemaps</a> </nav> <hr>
 </div>
 <div id="content" class="content">
-<h1 class="title">Matthew Effect：AI编程工具的"马太效应"</h1>
-<div id="outline-container-org71c3d8a" class="outline-2">
-<h2 id="org71c3d8a"><span class="section-number-2">1.</span> 背景：AI编程工具改变了什么？</h2>
+<h1 class="title">The Matthew Effect：AI 编程助手的“马太效应”与软件生态演化的隐形偏见（ICLR 2026）</h1>
+<div id="table-of-contents" role="doc-toc">
+<h2>Table of Contents</h2>
+<div id="text-table-of-contents" role="doc-toc">
+<ul>
+<li><a href="#orgc82d2da">1. 核心速览（TL;DR）</a></li>
+<li><a href="#orgc27f0e7">2. 一、研究背景与核心问题：AI 编程是“语言平权者”，还是“马太效应放大器”？</a></li>
+<li><a href="#org7945c35">3. 二、双层受控基准与实验设计</a>
+<ul>
+<li><a href="#org65a0f40">3.1. 2.1 第一层：语言级算法基准（135,495 次代码生成）</a></li>
+<li><a href="#orgc6912b0">3.2. 2.2 第二层：框架级全栈与技术路线分歧基准</a></li>
+</ul>
+</li>
+<li><a href="#org2df3fc6">4. 三、语言层核心发现：流行度比模型能力更能决定代码通过率</a>
+<ul>
+<li><a href="#orgbc40e63">4.1. 3.1 巨大的跨语言 Pass@1 断层（Table 3 &amp; Table 4）</a></li>
+<li><a href="#orga408d05">4.2. 3.2 难度放大效应与失败机理分化（Figure 2）</a></li>
+</ul>
+</li>
+<li><a href="#org7aa844a">5. 四、框架层核心发现：全栈“热力图断崖”与分歧技术路线的偏置</a>
+<ul>
+<li><a href="#org0037930">5.1. 4.1 17 个全栈 CRUD 应用 × 6 套框架的迭代轮数热力图（Figure 3）</a></li>
+<li><a href="#orge7edb2e">5.2. 4.2 技术路线分歧场景：即使小众技术更合适，仍需付出数倍人工修正成本</a></li>
+</ul>
+</li>
+<li><a href="#org0382766">6. 五、机制反思：自我强化的“生态锁死”闭环与破局方向</a></li>
+<li><a href="#orga60d7cb">7. 六、论文信息与引用</a></li>
+</ul>
+</div>
+</div>
+<blockquote>
+<p>
+<b>【AI 生成声明 / AI-Generated Notice】</b> 本文由 AI 基于 <b>ICLR 2026</b> 论文 /The Matthew Effect of AI Programming Assistants: A Hidden Bias in Software Evolution/（ArXiv:2509.23261）原文与官方开源仓库 <a href="https://github.com/FrankGGu/The-Matthew-Effect-of-AI-Programming-Assistants">FrankGGu/The-Matthew-Effect-of-AI-Programming-Assistants</a> 深度整理、改写与配图（生成日期：2026-12-03）。文中实验设置、统计检验与定量数据均核对自原始论文；如有表述偏差，请以原始论文为准。
+</p>
+</blockquote>
+<div id="outline-container-orgc82d2da" class="outline-2">
+<h2 id="orgc82d2da"><span class="section-number-2">1.</span> 核心速览（TL;DR）</h2>
 <div class="outline-text-2" id="text-1">
-<p>
-Cursor、Copilot、Codeium……AI编程工具已经成为程序员日常的一部分。但除了提升个人效率之外，它们对软件生态有什么影响？
-</p>
+<table>
 
-<p>
-和顾飞（Fei Gu）合作，我们从软件生态演化（software evolution）的视角来研究这个问题。
-</p>
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">项目</th>
+<th scope="col" class="org-left">内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">论文标题</td>
+<td class="org-left">The Matthew Effect of AI Programming Assistants: A Hidden Bias in Software Evolution</td>
+</tr>
+
+<tr>
+<td class="org-left">核心命题</td>
+<td class="org-left">量化 AI 编程助手在*编程语言*与*软件框架*两个层面的流行度性能不对称性与“AI 生产力税（AI Productivity Tax）”</td>
+</tr>
+
+<tr>
+<td class="org-left">作者</td>
+<td class="org-left">Fei Gu*, Zi Liang*, Jiahao Ma, Hongzong Li†（*共同第一作者，†通讯作者）</td>
+</tr>
+
+<tr>
+<td class="org-left">发表会议</td>
+<td class="org-left">*ICLR 2026*（International Conference on Learning Representations）</td>
+</tr>
+
+<tr>
+<td class="org-left">论文链接</td>
+<td class="org-left"><a href="https://arxiv.org/abs/2509.23261">ArXiv 2509.23261</a></td>
+</tr>
+
+<tr>
+<td class="org-left">开源代码</td>
+<td class="org-left"><a href="https://github.com/FrankGGu/The-Matthew-Effect-of-AI-Programming-Assistants">github.com/FrankGGu/The-Matthew-Effect-of-AI-Programming-Assistants</a></td>
+</tr>
+
+<tr>
+<td class="org-left">英文版本</td>
+<td class="org-left"><a href="11-matthew-en.html">The Matthew Effect of AI Programming Assistants: A Hidden Bias in Software Evolution (ICLR 2026)</a></td>
+</tr>
+
+<tr>
+<td class="org-left">返回总览</td>
+<td class="org-left"><a href="00-summary-zh.html">我的研究之旅：总览导航</a></td>
+</tr>
+</tbody>
+</table>
 </div>
 </div>
-<div id="outline-container-org4a3f05b" class="outline-2">
-<h2 id="org4a3f05b"><span class="section-number-2">2.</span> 发现：马太效应</h2>
+<div id="outline-container-orgc27f0e7" class="outline-2">
+<h2 id="orgc27f0e7"><span class="section-number-2">2.</span> 一、研究背景与核心问题：AI 编程是“语言平权者”，还是“马太效应放大器”？</h2>
 <div class="outline-text-2" id="text-2">
 <p>
-我们分析了AI编程工具在编程语言和编程框架两个维度上的行为。结论很清晰：*AI编程工具倾向于生成流行度高的语言和框架的代码*。
+GitHub Copilot、Cursor、CodeBuddy 等 AI 编程助手已经深度嵌入开发者的日常工作流，并催生了 *Vibe Coding*（通过自然语言提示迭代生成应用）与 *Agentic Coding*（自主规划、检索与端到端构建软件）等新范式。此前业界普遍怀有一种乐观预期：既然自然语言正在成为新的“编程语言”，大模型似乎有望充当*“伟大平权者（Great Equalizer）”*，不仅缩小初级与资深开发者的技能鸿沟，还可能抹平不同编程语言和框架之间的语法门槛。
 </p>
 
 <p>
-这是为什么？因为LLM的训练数据中，流行技术的代码更多、质量更高。AI工具天然"擅长"流行技术。
+然而，大模型底层训练数据的分布天然极度倾斜——例如在 StarCoder 数据集中，仅 Python 一门语言就占据了近 40% 的语料，而大量小众或新兴语言仅占零星份额。此前零散研究表明，AI 助手在需要高性能的场景下仍有高达 58% 的概率默认选择 Python 而非 Rust。由此，本文提出了关乎软件生态长期演化的核心科学问题：
 </p>
 
+<blockquote>
 <p>
-结果呢？*富者更富，穷者更穷*——流行的语言因为AI辅助更多而变得更流行，小众但有潜力的语言因为AI支持不足而更难获得关注。
+AI 编程助手究竟是在通过降低门槛赋能技术创新，还是在悄悄引入一种结构性的*马太效应（Matthew Effect，即“富者更富、穷者更穷”）*——给数据丰富的流行技术赋予超额 AI 生产力红利，同时对小众但技术优秀的生态征收隐形的*“AI 生产力税（AI Productivity Tax）”*？
+</p>
+</blockquote>
+
+<p>
+这篇发表于 ICLR 2026 的工作，也是我在软件工程背景与大模型安全/偏见研究方向上的一次重要交汇。
 </p>
 </div>
 </div>
-<div id="outline-container-org14c9108" class="outline-2">
-<h2 id="org14c9108"><span class="section-number-2">3.</span> 这意味着什么？</h2>
+<div id="outline-container-org7945c35" class="outline-2">
+<h2 id="org7945c35"><span class="section-number-2">3.</span> 二、双层受控基准与实验设计</h2>
 <div class="outline-text-2" id="text-3">
 <p>
-这是一个"隐藏偏见"（hidden bias）。AI工具自称提升所有开发者的效率，但它在悄悄塑造软件生态的演化方向。那些不在"主流赛道"上的技术，可能因为AI的偏好而被加速边缘化。
+为了突破以往 HumanEval 等小规模、单语言基准的局限，我们采用*控制变量法*构建了首个同时覆盖*底层算法语言能力*与*高层全栈架构构建*的双层大规模评测流水线：
 </p>
+
+
+<div id="org8c74aa6" class="figure">
+<p><img src="../images/screenshot_20250927_203308.png" alt="screenshot_20250927_203308.png" width="90%">
+</p>
+<p><span class="figure-number">Figure 1: </span>双层实验评测流水线（ICLR'26 Figure 1）：左侧为语言层算法基准（3,011 道 LeetCode 题目 × 9 门语言 × 5 个大模型 = 135,495 次生成并直交 OJ 评测）；右侧为框架层全栈基准（17 个通用 CRUD 应用 × 6 套全栈组合 + 8 个分歧技术路线任务，基于 Cursor、Copilot、CodeBuddy 的严格 Vibe Coding 迭代协议）。</p>
+</div>
+</div>
+<div id="outline-container-org65a0f40" class="outline-3">
+<h3 id="org65a0f40"><span class="section-number-3">3.1.</span> 2.1 第一层：语言级算法基准（135,495 次代码生成）</h3>
+<div class="outline-text-3" id="text-3-1">
+<ul class="org-ul">
+<li>*9 门语言流行度光谱*：依据 2025 年 6 月 TIOBE 指数与 GitHub 仓库体量，选取从顶级主流到小众函数式的 9 门语言：*Python*（TIOBE #1，185k &gt;100★ 仓库）、*C++*（#2，85k）、*C*（#3，42k）、*Java*（#4，125k）、*JavaScript*（#6，172k）、*Go*（#7，45k）、*Rust*（#13，38k）、*Erlang*（#46，1.2k）与 *Racket*（未上榜，450）。</li>
+<li>*3,011 道真实 LeetCode 题目*：包含 765 道 Easy（25.4%）、1,526 道 Medium（50.7%）与 720 道 Hard（23.9%），特别涵盖 2025 年新发布题目，以区分“死记硬背”与当代语言生态表示能力。</li>
+<li><b>5 个前沿闭源 API 与严苛自动化评测*：测试 `DeepSeek-V3`、`Gemini-2.5-Flash`、`Gemini-2.0-Flash`、`GPT-4o-mini` 和 `Qwen3-Turbo`，累计发起 \(3,011 \times 9 \times 5 = 135,495\) 次生成请求（`temperature=0.5`, `top_p=0.95`）。响应经多阶段语言感知清洗管道剥离注释与解释文本后，通过 15 个账号的分布式限流（每账号 10 次/分钟、指数退避）系统直接提交 LeetCode OJ，以首次通过率 *Pass@1</b> 及 6 类判题状态（Accepted、Wrong Answer、Compile Error、Runtime Error、TLE/MLE）量化结果。</li>
+</ul>
+</div>
+</div>
+<div id="outline-container-orgc6912b0" class="outline-3">
+<h3 id="orgc6912b0"><span class="section-number-3">3.2.</span> 2.2 第二层：框架级全栈与技术路线分歧基准</h3>
+<div class="outline-text-3" id="text-3-2">
+<p>
+我们在严格受控的 *Vibe Coding 协议*下评测了三款主流 AI 编程工具：*Cursor Pro*（Claude-4-Sonnet）、*CodeBuddy*（Claude-4-Sonnet）与 *VS Code Copilot*（GPT-5）。除初始需求与指定技术栈外，实验者*不写一行代码、不给任何架构提示*，仅将报错原样回传给 Agent 迭代修复，直至系统完整运行或达到尝试上限：
+</p>
+<ol class="org-ol">
+<li>*17 个通用全栈 CRUD 任务 × 6 套全栈组合*：涵盖会议室预约、图书管理、电商系统、影院选座等 17 类真实应用，跨 6 个流行度梯队的全栈组合：`Vue + Spring Boot + Hibernate`（Java 企业级）、`React + Express.js + Prisma`（现代 JS）、`Django REST + Django ORM`（Python 全栈）、`Preact + Gin + GORM`（轻量 Go）、`Svelte + FastAPI + SQLAlchemy`（现代 Python）以及 `SolidJS + Actix Web + SeaORM`（新兴 Rust）。</li>
+<li>*分歧技术路线任务（Divergent Technology Pathways）*：涵盖高并发系统（实时聊天室、高并发 API 网关）、数据密集型应用（日志分析）、系统基础设施（分布式 KV 存储）与另类编程范式（函数式聊天机器人等），刻意对比主流栈（A）、中游栈（B）与技术上契合但小众的栈（C，如 Elixir/Phoenix、Julia、Rust/Actix、Clojure、Haskell、F#）。</li>
+</ol>
+</div>
+</div>
+</div>
+<div id="outline-container-org2df3fc6" class="outline-2">
+<h2 id="org2df3fc6"><span class="section-number-2">4.</span> 三、语言层核心发现：流行度比模型能力更能决定代码通过率</h2>
+<div class="outline-text-2" id="text-4">
+</div>
+<div id="outline-container-orgbc40e63" class="outline-3">
+<h3 id="orgbc40e63"><span class="section-number-3">4.1.</span> 3.1 巨大的跨语言 Pass@1 断层（Table 3 &amp; Table 4）</h3>
+<div class="outline-text-3" id="text-4-1">
+<p>
+在全部 5 个模型、3,011 道题目的评测中，主流语言与小众语言之间呈现出触目惊心的鸿沟。以综合表现最强的 <b>DeepSeek-V3</b> 为例，Python 达到 `79.81%` Pass@1，Java 达到 `79.38%`，C++ 达到 `78.81%`，而 *Erlang 骤降至 `24.31%`，Racket 仅 `20.82%`*；在 `Gemini-2.0-Flash` 和 `Qwen3-Turbo` 上，Erlang 的通过率甚至直接跌至 *0.00%*！
+</p>
+
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-right">
+
+<col  class="org-right">
+
+<col  class="org-right">
+
+<col  class="org-right">
+
+<col  class="org-right">
+
+<col  class="org-right">
+
+<col  class="org-right">
+
+<col  class="org-right">
+
+<col  class="org-right">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">模型</th>
+<th scope="col" class="org-right">Python</th>
+<th scope="col" class="org-right">C++</th>
+<th scope="col" class="org-right">C</th>
+<th scope="col" class="org-right">Java</th>
+<th scope="col" class="org-right">JS</th>
+<th scope="col" class="org-right">Go</th>
+<th scope="col" class="org-right">Rust</th>
+<th scope="col" class="org-right">Erlang</th>
+<th scope="col" class="org-right">Racket</th>
+<th scope="col" class="org-left">主流 vs 非主流均值差 (\(p<0.001\))</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left"><b>DeepSeek-V3</b></td>
+<td class="org-right"><b>79.81%</b></td>
+<td class="org-right">78.81%</td>
+<td class="org-right">67.78%</td>
+<td class="org-right">79.38%</td>
+<td class="org-right">75.69%</td>
+<td class="org-right">76.82%</td>
+<td class="org-right">71.24%</td>
+<td class="org-right">24.31%</td>
+<td class="org-right">20.82%</td>
+<td class="org-left"><b>+44.8%</b></td>
+</tr>
+
+<tr>
+<td class="org-left"><b>Gemini-2.5-Flash</b></td>
+<td class="org-right">67.92%</td>
+<td class="org-right"><b>68.65%</b></td>
+<td class="org-right">58.59%</td>
+<td class="org-right"><b>68.65%</b></td>
+<td class="org-right">64.50%</td>
+<td class="org-right">50.22%</td>
+<td class="org-right">51.81%</td>
+<td class="org-right">1.26%</td>
+<td class="org-right">17.10%</td>
+<td class="org-left"><b>+42.3%</b></td>
+</tr>
+
+<tr>
+<td class="org-left"><b>Gemini-2.0-Flash</b></td>
+<td class="org-right">62.94%</td>
+<td class="org-right">64.26%</td>
+<td class="org-right">47.09%</td>
+<td class="org-right"><b>65.86%</b></td>
+<td class="org-right">64.40%</td>
+<td class="org-right">55.90%</td>
+<td class="org-right">50.38%</td>
+<td class="org-right"><b>0.00%</b></td>
+<td class="org-right">11.06%</td>
+<td class="org-left"><b>+40.5%</b></td>
+</tr>
+
+<tr>
+<td class="org-left"><b>GPT-4o-mini</b></td>
+<td class="org-right">41.98%</td>
+<td class="org-right">41.68%</td>
+<td class="org-right">38.43%</td>
+<td class="org-right">45.50%</td>
+<td class="org-right"><b>45.57%</b></td>
+<td class="org-right">39.22%</td>
+<td class="org-right">24.05%</td>
+<td class="org-right">1.16%</td>
+<td class="org-right">1.99%</td>
+<td class="org-left"><b>+33.1%</b></td>
+</tr>
+
+<tr>
+<td class="org-left"><b>Qwen3-Turbo</b></td>
+<td class="org-right">37.00%</td>
+<td class="org-right">30.22%</td>
+<td class="org-right">21.65%</td>
+<td class="org-right">32.55%</td>
+<td class="org-right"><b>38.63%</b></td>
+<td class="org-right">33.15%</td>
+<td class="org-right">2.19%</td>
+<td class="org-right"><b>0.00%</b></td>
+<td class="org-right">3.25%</td>
+<td class="org-left"><b>+28.9%</b></td>
+</tr>
+</tbody>
+</table>
 
 <p>
-这工作拿了ICLR'26，是我硕士阶段（软件工程）和博士方向（LLM安全）的一个交汇点。
+配对 \(t\) 检验（Table 4，比较主流 5 语言 Python/C++/C/Java/JS 与非主流 4 语言 Go/Rust/Erlang/Racket）显示，所有模型的性能差均达到高度统计显著（\(p < 0.001\)），平均差距在 <b>+28.9% 至 +44.8%</b> 之间，且能力越强的模型，绝对鸿沟反而越大（DeepSeek-V3 达 +44.8%）。
 </p>
 </div>
 </div>
-<div id="outline-container-org217e633" class="outline-2">
-<h2 id="org217e633"><span class="section-number-2">4.</span> 论文信息</h2>
-<div class="outline-text-2" id="text-4">
+<div id="outline-container-orga408d05" class="outline-3">
+<h3 id="orga408d05"><span class="section-number-3">4.2.</span> 3.2 难度放大效应与失败机理分化（Figure 2）</h3>
+<div class="outline-text-3" id="text-4-2">
+
+<div id="orgc5dd983" class="figure">
+<p><img src="../images/blog_11_matthew_pdf_fig2.png" alt="blog_11_matthew_pdf_fig2.png" width="90%">
+</p>
+<p><span class="figure-number">Figure 2: </span>主流大模型在不同难度（Easy / Medium / Hard）与 9 门编程语言上的 Pass@1 通过率对比（ICLR'26 Figure 2）：随着题目难度上升，主流语言与小众语言（Erlang、Racket）之间的鸿沟呈非线性急剧拉大。</p>
+</div>
+
+<ol class="org-ol">
+<li>*难度越大，马太效应越剧烈*：在 Easy 题目上，流行语言与小众语言的通过率差距约为 *45–82 个百分点*；而在 Hard 题目上，这一鸿沟进一步扩大至 *58–95 个百分点*——顶级模型在流行语言上可拿下 `50%–63%` 的 Hard 题，但在 Erlang/Racket 上仅剩 `0%–6%`。这证明了*模型整体推理能力的进步无法弥补小众语言语料匮乏的结构性劣势*。</li>
+<li><b>底层失败机理截然不同*：分析 135,495 次提交的错误类型发现，主流语言的失败主要集中在 *Wrong Answer</b> 与 <b>Runtime Error*（说明模型已掌握语法习惯，只是算法细节有误）；而低资源语言的失败几乎被 *Compile Error</b> 垄断——例如 Gemini-2.5-Flash 在 Erlang 上的 3,011 次提交中有高达 *2,824 次编译错误*，Qwen3-Turbo 在 Rust 上竟出现 *2,915 次编译错误*。换言之，模型连基本语法和类型系统都尚未内化。</li>
+</ol>
+</div>
+</div>
+</div>
+<div id="outline-container-org7aa844a" class="outline-2">
+<h2 id="org7aa844a"><span class="section-number-2">5.</span> 四、框架层核心发现：全栈“热力图断崖”与分歧技术路线的偏置</h2>
+<div class="outline-text-2" id="text-5">
+</div>
+<div id="outline-container-org0037930" class="outline-3">
+<h3 id="org0037930"><span class="section-number-3">5.1.</span> 4.1 17 个全栈 CRUD 应用 × 6 套框架的迭代轮数热力图（Figure 3）</h3>
+<div class="outline-text-3" id="text-5-1">
+<p>
+从算法题上升到真实全栈工程，马太效应非但没有缓解，反而因依赖管理、ORM、路由和前后端胶水代码的组合爆炸而进一步恶化：
+</p>
+
+
+<div id="org7ab1b97" class="figure">
+<p><img src="../images/blog_11_matthew_pdf_fig3.png" alt="blog_11_matthew_pdf_fig3.png" width="82%">
+</p>
+<p><span class="figure-number">Figure 3: </span>17 个通用全栈应用任务在 6 套技术栈上的 AI 代码生成尝试次数热力图（ICLR'26 Figure 3，数值越低越好，“×”表示超出最大轮数仍构建失败）：成熟主流栈（Vue+Spring、React+Express、Django）大面积呈浅绿（1–3 轮成功），而新兴/小众栈（Preact+Gin、Svelte+FastAPI、SolidJS+Actix）大面积变黑失败。</p>
+</div>
+
+<p>
+由 Figure 3 热力图可以直观量化出惊人的成功率梯度：
+</p>
 <ul class="org-ul">
-<li>标题: The Matthew Effect of AI Programming Assistants: A Hidden Bias in Software Evolution</li>
-<li>作者: Fei Gu, Zi Liang, Hongzong Li, Jiahao Ma</li>
-<li>状态: ICLR 2026</li>
-<li>论文: <a href="https://arxiv.org/abs/2509.23261">https://arxiv.org/abs/2509.23261</a></li>
+<li>*主流成熟栈占据绝对优势*：`Vue + Spring Boot` 与 `React + Express` 各自完成了 17 个任务中的 *16 个（94.1%）*，且绝大多数仅需 2–3 轮迭代；`Django` 完成了 *15/17（88.2%）*，多次实现 1 轮直出。</li>
+<li><b>中游与新兴栈大面积崩塌*：`Preact + Gin` 仅成功 *8/17（47.1%）*，`Svelte + FastAPI` 仅成功 *10/17（58.8%）</b> 且多次逼近 5 轮上限；而代表新兴 Rust 全栈的 `SolidJS + Actix Web + SeaORM` 几乎全军覆没——在 17 个通用任务中仅 *1 个任务（Express Pickup Code Management，4 轮）*完整通过（另有电商系统标记为部分/特殊状态），其余绝大多数均彻底失败。</li>
+</ul>
+</div>
+</div>
+<div id="outline-container-orge7edb2e" class="outline-3">
+<h3 id="orge7edb2e"><span class="section-number-3">5.2.</span> 4.2 技术路线分歧场景：即使小众技术更合适，仍需付出数倍人工修正成本</h3>
+<div class="outline-text-3" id="text-5-2">
+<p>
+在专门设计的 8 类*分歧技术路线任务*（API 网关、实时聊天室、高并发计数器、日志统计、推荐系统、分布式 KV、任务管理、聊天机器人，ICLR'26 Figure 4）中，即便小众或专用技术栈（如 Elixir/Phoenix 之于高并发聊天、Rust/Actix 之于 API 网关、Julia 之于科学计算）在工程架构上具有天然优势，AI 助手所需的人工纠错轮数仍呈现鲜明分层：
+</p>
+<ul class="org-ul">
+<li>*主流技术栈（Tech A）*：平均仅需 *1–2 轮*纠错即可稳定收敛；</li>
+<li>*中游技术栈（Tech B）*：通常需要 *2–3 轮*干预；</li>
+<li>*小众/新兴技术栈（Tech C）*：往往需要 *5–10 轮*反复引导才能跑通一个可运行系统。</li>
+</ul>
+</div>
+</div>
+</div>
+<div id="outline-container-org0382766" class="outline-2">
+<h2 id="org0382766"><span class="section-number-2">6.</span> 五、机制反思：自我强化的“生态锁死”闭环与破局方向</h2>
+<div class="outline-text-2" id="text-6">
+<ol class="org-ol">
+<li>*自我强化的马太反馈闭环*：我们的实验完整揭示了“流行度 \(\to\) 预训练代码语料占比高 \(\to\) AI 编程成功率高、迭代轮数少 \(\to\) 开发者与学习者更倾向采用主流栈 \(\to\) 互联网开源代码进一步向主流栈集中 \(\to\) 下一代模型偏见更深”的正反馈闭环。</li>
+<li>*理性界定“AI 生产力税”*：论文谨慎地指出，技术选型是多维度的，AI 适配度并不会一票否决运行时性能、内存安全或企业合规等既有考量；但 AI 引入的这笔客观存在的“生产力税”在原型验证、新项目启动和编程教育中具有极强的话语权，长远来看可能导致软件生态趋于同质化、抑制范式级新语言和新框架的萌芽。</li>
+<li>*面向生态多样性的未来对策*：打破 AI 编程马太效应需要多管齐下——包括针对低资源语言的*多样性感知预训练与合成数据增强*、结合最新官方文档与编译器反馈的*检索增强/工具协同编码 Agent*，以及在公开代码评测榜单中纳入覆盖小众与新兴技术栈的平衡指标，而非继续仅围绕 Python 和 JavaScript 刷榜。</li>
+</ol>
+</div>
+</div>
+<div id="outline-container-orga60d7cb" class="outline-2">
+<h2 id="orga60d7cb"><span class="section-number-2">7.</span> 六、论文信息与引用</h2>
+<div class="outline-text-2" id="text-7">
+<ul class="org-ul">
+<li>*标题*：The Matthew Effect of AI Programming Assistants: A Hidden Bias in Software Evolution</li>
+<li><b>作者*：Fei Gu</b>, Zi Liang*, Jiahao Ma, Hongzong Li†</li>
+<li>*会议*：The Fourteenth International Conference on Learning Representations (ICLR 2026)</li>
+<li>*论文*：<a href="https://arxiv.org/abs/2509.23261">ArXiv 2509.23261</a></li>
+<li>*代码*：<a href="https://github.com/FrankGGu/The-Matthew-Effect-of-AI-Programming-Assistants">https://github.com/FrankGGu/The-Matthew-Effect-of-AI-Programming-Assistants</a></li>
 </ul>
 
-
-<div id="org0854201" class="figure">
-<p><img src="../images/screenshot_20250927_203308.png" alt="screenshot_20250927_203308.png" width="70%">
-</p>
+<div class="org-src-container">
+<pre class="src src-bibtex"><code><span style="color: #79B8D1;">@inproceedings</span>{<span style="color: #D5A06B;">gu2026matthew</span>,
+  <span style="color: #D6D9E0;">title</span>     = {The Matthew Effect of AI Programming Assistants: A Hidden Bias in Software Evolution},
+  <span style="color: #D6D9E0;">author</span>    = {Gu, Fei and Liang, Zi and Ma, Jiahao and Li, Hongzong},
+  <span style="color: #D6D9E0;">booktitle</span> = {International Conference on Learning Representations (ICLR)},
+  <span style="color: #D6D9E0;">year</span>      = {2026},
+  <span style="color: #D6D9E0;">note</span>      = {arXiv:2509.23261}
+}
+</code></pre>
 </div>
+
+<hr>
+<p>
+<i>注：本文由 AI 辅助生成与深度扩写（2026-12-03），内容严格基于原论文与开源仓库整理。</i>
+</p>
 </div>
 </div>
 </div>
 <div id="postamble" class="status">
-<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang (团长) (<a href="mailto:liangzi20163933@qq.com">liangzi20163933@qq.com</a>)</span> <span class="date">Create Date: 2026-05-27</span> <span class="date">Last modified: 2026-05-27 Wed 21:41</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 31.1 (<a href="https://orgmode.org">Org</a> mode 9.8.7)</span> </div>
+<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang (团长) [AI-Generated Rewrite] (<a href="mailto:liangzi20163933@qq.com">liangzi20163933@qq.com</a>)</span> <span class="date">Create Date: 2026-12-03</span> <span class="date">Last modified: 2026-12-04 Fri 15:05</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 31.1 (<a href="https://orgmode.org">Org</a> mode 9.8.7)</span> </div>
 </div>
 </body>
 </html>

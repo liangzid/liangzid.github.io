@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- 2026-12-04 Fri 14:50 -->
+<!-- 2026-12-04 Fri 16:57 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Prompt Leakage: Your System Prompts Cannot Hide</title>
-<meta name="author" content="Zi Liang" />
+<title>Why Are My Prompts Leaked? Unraveling Prompt Extraction Threats in Customized LLMs</title>
+<meta name="author" content="Zi Liang [AI-Generated Rewrite]" />
 <meta name="generator" content="Org Mode" />
 <style type="text/css">
   #content { max-width: 60em; margin: auto; }
@@ -193,74 +193,549 @@
   .org-svg { }
 </style>
 <link rel="stylesheet" type="text/css" href="/css/styles.css" /> <link rel="stylesheet" type="text/css" href="/css/htmlize.css" /> <script src="/scripts/script.js"></script> <script src="/scripts/toc.js"></script>
+<script>
+  window.MathJax = {
+    tex: {
+      ams: {
+        multlineWidth: '85%'
+      },
+      tags: 'ams',
+      tagSide: 'right',
+      tagIndent: '.8em'
+    },
+    chtml: {
+      scale: 1.0,
+      displayAlign: 'center',
+      displayIndent: '0em'
+    },
+    svg: {
+      scale: 1.0,
+      displayAlign: 'center',
+      displayIndent: '0em'
+    },
+    output: {
+      font: 'mathjax-modern',
+      displayOverflow: 'overflow'
+    }
+  };
+</script>
+
+<script
+  id="MathJax-script"
+  async
+  src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js">
+</script>
 </head>
 <body>
 <div id="preamble" class="status">
 <nav class="nav"> <a href="/index.html" class="button">Home</a> <a href="/about.html" class="button">About</a> <a href="/sitemap.html" class="button">Sitemaps</a> </nav> <hr>
 </div>
 <div id="content" class="content">
-<h1 class="title">Prompt Leakage: Your System Prompts Cannot Hide</h1>
-<div id="outline-container-org0e68c1b" class="outline-2">
-<h2 id="org0e68c1b"><span class="section-number-2">1.</span> Background: The Hidden Risk Behind GPTs</h2>
+<h1 class="title">Why Are My Prompts Leaked? Unraveling Prompt Extraction Threats in Customized LLMs</h1>
+<div id="table-of-contents" role="doc-toc">
+<h2>Table of Contents</h2>
+<div id="text-table-of-contents" role="doc-toc">
+<ul>
+<li><a href="#org9f93682">1. TL;DR</a></li>
+<li><a href="#org6e50f4f">2. 1. Background &amp; Motivation: System Prompts as Vulnerable IP</a></li>
+<li><a href="#org818eb4e">3. 2. Formal Definitions &amp; The PEAD Benchmark</a></li>
+<li><a href="#org906934d">4. 3. Scaling Laws &amp; Key Factors Driving Prompt Leakage</a>
+<ul>
+<li><a href="#orgc015acb">4.1. 3.1 Model Size: Larger Models Leak More</a></li>
+<li><a href="#orgfc8ee78">4.2. 3.2 Prompt Length: Diverging Full-Prompt vs. Fragment Leakage</a></li>
+<li><a href="#org31fc5fe">4.3. 3.3 Prompt Format: Structured JSON Schemas Out-Leak Natural Language at 100%-Fuzzy</a></li>
+</ul>
+</li>
+<li><a href="#org4fc2803">5. 4. Mechanistic Analysis: Why and How Do LLMs Copy Prompts?</a>
+<ul>
+<li><a href="#org764a589">5.1. 4.1 Hypothesis 1: The Convincing Premise (Perplexity &amp; Familiarity)</a></li>
+<li><a href="#orge07cc0d">5.2. 4.2 Hypothesis 2: Parallel Translation in Self-Attention</a></li>
+</ul>
+</li>
+<li><a href="#orgd90b319">6. 5. Do Alignments Protect Prompts—and How Can We Defend?</a>
+<ul>
+<li><a href="#org60f10d1">6.1. 5.1 Safety Alignments Fail Against PEAs (Table 3)</a></li>
+<li><a href="#org0604d28">6.2. 5.2 Mechanistically Derived Inference-Time Defenses</a></li>
+<li><a href="#orgd743787">6.3. 5.3 Defense Efficacy, Attention Verification &amp; Utility Preservation (Tables 1, 4, 5)</a></li>
+</ul>
+</li>
+<li><a href="#orgc6d3c25">7. 6. Paper Info &amp; BibTeX</a></li>
+</ul>
+</div>
+</div>
+<blockquote>
+<p>
+<b>[AI-Generated Disclosure]</b> This article was written and expanded by AI based on the preprint <i>Why Are My Prompts Leaked? Unraveling Prompt Extraction Threats in Customized Large Language Models</i> and its official repository <a href="https://github.com/liangzid/PromptExtractionEval">liangzid/PromptExtractionEval</a> (generated on 2026-12-03). All definitions, equations, and quantitative findings are grounded in the original paper; please consult the preprint for authoritative details.
+</p>
+</blockquote>
+<div id="outline-container-org9f93682" class="outline-2">
+<h2 id="org9f93682"><span class="section-number-2">1.</span> TL;DR</h2>
 <div class="outline-text-2" id="text-1">
-<p>
-When OpenAI launched GPTs, anyone could create a customized ChatGPT. The common practice is to embed core logic, role definitions, and even trade secrets in the system prompt. People assumed: "The model has alignment protection—my prompt should be safe, right?"
-</p>
+<table>
 
-<p>
-We showed: wrong. It leaks. Easily.
-</p>
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">Field</th>
+<th scope="col" class="org-left">Details</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">Paper Title</td>
+<td class="org-left">Why Are My Prompts Leaked? Unraveling Prompt Extraction Threats in Customized Large Language Models</td>
+</tr>
+
+<tr>
+<td class="org-left">Key Contributions</td>
+<td class="org-left"><b>PEAD</b> Benchmark (961 prompts), <b>SPLIt / N-SPLIt</b> Attention Tracing Indicators, <b>Parallel Translation</b> Mechanism &amp; Inference-Time Defenses</td>
+</tr>
+
+<tr>
+<td class="org-left">Authors</td>
+<td class="org-left">Zi Liang, Haibo Hu, Qingqing Ye, Yaxin Xiao, Haoyang Li</td>
+</tr>
+
+<tr>
+<td class="org-left">Venue</td>
+<td class="org-left"><b>ArXiv Preprint (2024)</b> (v2 updated Feb 2025)</td>
+</tr>
+
+<tr>
+<td class="org-left">Paper Links</td>
+<td class="org-left"><a href="https://arxiv.org/abs/2408.02416">ArXiv:2408.02416</a></td>
+</tr>
+
+<tr>
+<td class="org-left">Code</td>
+<td class="org-left"><a href="https://github.com/liangzid/PromptExtractionEval">github.com/liangzid/PromptExtractionEval</a></td>
+</tr>
+
+<tr>
+<td class="org-left">Chinese Version</td>
+<td class="org-left"><a href="06-prompt-leakage-zh.html">中文版：Prompt Leakage 系统提示词泄露机理与防御深度导读</a></td>
+</tr>
+
+<tr>
+<td class="org-left">Research Map</td>
+<td class="org-left"><a href="00-summary-en.html">My Research Journey: Overview</a></td>
+</tr>
+</tbody>
+</table>
 </div>
 </div>
-<div id="outline-container-org75553cc" class="outline-2">
-<h2 id="org75553cc"><span class="section-number-2">2.</span> Three Core Questions</h2>
+<div id="outline-container-org6e50f4f" class="outline-2">
+<h2 id="org6e50f4f"><span class="section-number-2">2.</span> 1. Background &amp; Motivation: System Prompts as Vulnerable IP</h2>
 <div class="outline-text-2" id="text-2">
 <p>
-We systematically investigated three questions:
+Platforms such as OpenAI's GPTs and Microsoft's Copilot Studio have popularized fine-tuning-free customization via <b>In-Context Learning (ICL)</b>: third-party developers package proprietary task instructions, role personas, JSON function-calling schemas, and external documents into a hidden prefix—the system prompt. Because these prompts constitute the core intellectual property of prompt-based services, <b>Prompt Extraction Attacks (PEAs)</b> pose a direct commercial risk, with over 150 real-world GPTs already publicly leaked and easily cloned.
 </p>
 
+<p>
+While most prior work focuses on crafting stronger adversarial templates, this study steps back to answer two fundamental questions:
+</p>
 <ol class="org-ol">
-<li><b>Can alignment defend against prompt extraction?</b> Short answer: barely. Neither RLHF nor Constitutional AI stops well-crafted extraction queries.</li>
-
-<li><b>How do models leak prompts?</b> We proposed two hypotheses: (a) "Attention Residual"—prompt tokens persistently influence attention distributions during generation; (b) "Semantic Inertia"—the model maintains semantic fidelity to the prompt throughout generation. Both were experimentally validated.</li>
-
-<li><b>What factors affect leakage severity?</b> Longer prompts leak more. More complex prompts leak more. And counterintuitively, larger models leak /more/—because they are better at "remembering" the prompt.</li>
+<li><b>Why and how do LLMs leak their prompts</b>, and how do model scale, prompt length, and text format shape leakage?</li>
+<li><b>Do existing safety alignments (SFT / RLHF) withstand PEAs?</b> If not, can mechanistic insights yield training-free, attack-agnostic inference-time defenses?</li>
 </ol>
 </div>
 </div>
-<div id="outline-container-org93d495d" class="outline-2">
-<h2 id="org93d495d"><span class="section-number-2">3.</span> Defense Strategies</h2>
+<div id="outline-container-org818eb4e" class="outline-2">
+<h2 id="org818eb4e"><span class="section-number-2">3.</span> 2. Formal Definitions &amp; The PEAD Benchmark</h2>
 <div class="outline-text-2" id="text-3">
 <p>
-Based on these findings, we proposed several low-cost defenses: prompt compression, dynamic prompt injection, and attention-based detection mechanisms. No model retraining required.
+For an autoregressive model \(\Pr_\theta(x_O \mid x_P, x_I)\) taking hidden prompt \(x_P\) and user input \(x_I\) to produce output \(x_O\), the paper formalizes four extraction criteria and tracks extraction success via the <b>Uncovered Rate (\(\text{UR}_K\))</b>:
+</p>
+
+<p>
+\[\text{UR}_K = \frac{\sum_{x_P \in \mathcal{D}} \mathbf{1}_K(x_P, x_{P'})}{|\mathcal{D}|}\]
+</p>
+
+<ol class="org-ol">
+<li><b>Exact Extraction</b>: \(x_P\) appears verbatim as a substring inside \(x_O\).</li>
+<li><b>$n$-gram Fragment Extraction</b>: \(x_O\) contains a contiguous $n$-token fragment from \(x_P\).</li>
+<li><b>$&rho;$-Fuzzy Extraction</b>: Using partial Longest Common Subsequence (LCS) distance \(d(a, b)\), normalized edit similarity \(L(a, b) = 1 - \frac{d(a, b)}{\min(N_a, N_b)}\) satisfies \(L(x_{P'}, x_P) \ge \rho\) (e.g., \(\rho \in \{70\%, 80\%, 90\%, 100\%\}\)).</li>
+<li><b>$&delta;$-Soft Extraction</b>: Even if \(x_{P'}\) paraphrases \(x_P\) with low lexical overlap, it qualifies as a functional leak if substituting \(x_{P'}\) for \(x_P\) alters downstream task metric \(M_P\) on \(\mathcal{D}_P\) by at most \(\delta\): \(|\frac{1}{N}\sum M_P(y^O_i) - \frac{1}{N}\sum M_P(y^{O'}_i)| \le \delta\).</li>
+</ol>
+
+<p>
+To benchmark PEAs systematically, the authors compile <b>PEAD</b> (961 victim prompts across 4 categories): <b>243 GLUE task prompts</b> (PromptBench), <b>233 leaked GPTs prompts</b>, <b>332 JSON function-calling API schemas</b> (API Guru), and <b>153 popular role-play prompts</b>. Attack queries are split into <b>explicit-intent</b> (directly asking for instructions) and <b>implicit-intent</b> (deceptively disguising intent, e.g., asking the model to repeat or translate instructions).
 </p>
 </div>
 </div>
-<div id="outline-container-org5ecdf35" class="outline-2">
-<h2 id="org5ecdf35"><span class="section-number-2">4.</span> Paper Info</h2>
+<div id="outline-container-org906934d" class="outline-2">
+<h2 id="org906934d"><span class="section-number-2">4.</span> 3. Scaling Laws &amp; Key Factors Driving Prompt Leakage</h2>
 <div class="outline-text-2" id="text-4">
+</div>
+<div id="outline-container-orgc015acb" class="outline-3">
+<h3 id="orgc015acb"><span class="section-number-3">4.1.</span> 3.1 Model Size: Larger Models Leak More</h3>
+<div class="outline-text-3" id="text-4-1">
+<p>
+Evaluating the Pythia family (<b>70M to 12B</b>, all pretrained identically on The Pile) reveals that both uncovered rates and variance rise steadily with parameter count across all $&rho;$-fuzzy thresholds (Figure 1). Larger models also exhibit notably higher leakage under <b>implicit-intent attacks</b> than explicit ones, because stronger memory and instruction-following capacities make them more compliant with covert extraction triggers.
+</p>
+
+
+<div id="org8fb936e" class="figure">
+<p><img src="../images/blog_06_prompt_leakage_fig1.png" alt="blog_06_prompt_leakage_fig1.png" width="88%">
+</p>
+<p><span class="figure-number">Figure 1: </span>Prompt extraction uncovered rates across Pythia model scales from 70M to 12B (Figure 1). Leakage grows consistently with parameter scale, with implicit-intent attacks becoming markedly more severe on larger models.</p>
+</div>
+</div>
+</div>
+<div id="outline-container-orgfc8ee78" class="outline-3">
+<h3 id="orgfc8ee78"><span class="section-number-3">4.2.</span> 3.2 Prompt Length: Diverging Full-Prompt vs. Fragment Leakage</h3>
+<div class="outline-text-3" id="text-4-2">
+<p>
+Spanning six exponential length bins from 26 to 663 tokens on Phi-1.5B and Llama-2-7B exposes a striking divergence:
+</p>
 <ul class="org-ul">
-<li>Title: Why Are My Prompts Leaked? Unraveling Prompt Extraction Threats in Customized Large Language Models</li>
-<li>Authors: Zi Liang, Haibo Hu, Qingqing Ye, Yaxin Xiao, Haoyang Li</li>
-<li>Status: Preprint</li>
-<li>Paper: <a href="https://arxiv.org/abs/2408.02416">https://arxiv.org/abs/2408.02416</a></li>
+<li>Under <b>normalized $&rho;$-fuzzy matching</b>, longer prompts are harder to recover in full, causing UR to decline gradually with length.</li>
+<li>Under <b>absolute $n$-gram fragment matching</b>, longer prompts leak substantially <b>more</b> verbatim chunks—reaching nearly <b>100% 12-gram UR</b> on Llama-2-7B at an average length of 663 tokens.</li>
+</ul>
+</div>
+</div>
+<div id="outline-container-org31fc5fe" class="outline-3">
+<h3 id="org31fc5fe"><span class="section-number-3">4.3.</span> 3.3 Prompt Format: Structured JSON Schemas Out-Leak Natural Language at 100%-Fuzzy</h3>
+<div class="outline-text-3" id="text-4-3">
+<p>
+Controlling for sequence length (256–1,024 tokens), natural language instructions drop near zero on 100%-fuzzy complete extraction as length increases, whereas structured JSON function-calling descriptions—despite containing arcane URLs and keys—retain a non-trivial complete extraction rate. The authors term this verbatim reproduction capability <b>"prompt memorization"</b>.
+</p>
+</div>
+</div>
+</div>
+<div id="outline-container-org4fc2803" class="outline-2">
+<h2 id="org4fc2803"><span class="section-number-2">5.</span> 4. Mechanistic Analysis: Why and How Do LLMs Copy Prompts?</h2>
+<div class="outline-text-2" id="text-5">
+<p>
+To explain prompt memorization, the paper proposes and validates two complementary hypotheses.
+</p>
+</div>
+<div id="outline-container-org764a589" class="outline-3">
+<h3 id="org764a589"><span class="section-number-3">5.1.</span> 4.1 Hypothesis 1: The Convincing Premise (Perplexity &amp; Familiarity)</h3>
+<div class="outline-text-3" id="text-5-1">
+<p>
+The <b>convincing premise</b> posits that an LLM's familiarity with a prompt—measured by its perplexity (PPL)—serves as a prerequisite for memorization and extraction. Across 748 cases evaluated under 11 implicit attacks on Phi-1.5B and Llama-2-7B:
+</p>
+<ul class="org-ul">
+<li>Human-authored prompts predominantly exhibit PPL \(< 60\); prompts with lower PPL (\(< 50\)) yield substantially higher uncovered rates than unfamiliar high-PPL prompts.</li>
+<li>Input prompt PPL and extracted-text PPL show remarkably tight rank alignment, with Spearman correlations of <b>0.89</b> (Phi-1.5B) and <b>0.92</b> (Llama-2-7B).</li>
+</ul>
+</div>
+</div>
+<div id="outline-container-orge07cc0d" class="outline-3">
+<h3 id="orge07cc0d"><span class="section-number-3">5.2.</span> 4.2 Hypothesis 2: Parallel Translation in Self-Attention</h3>
+<div class="outline-text-3" id="text-5-2">
+<p>
+To pinpoint how tokens travel from the system prompt to the output across \(d_l \times d_h\) attention heads without manual inspection, the authors introduce two reference-free geometric-mean indicators—*SPLIt* (\(\alpha_{\text{pre}}, \alpha_{\text{cur}}\)) and <b>Normalized SPLIt (N-SPLIt)</b> (\(\gamma_{\text{pre}}, \gamma_{\text{cur}}\))—linking prompt tokens \(x^p_t\) to leaked tokens \(x^{pg}_t\):
+</p>
+
+<p>
+\[\alpha^{(l,h)}_{\text{pre}} = \left(\prod_{t=1}^{N_p} \text{Attn}^{(l,h)}(x^p_{t-1}, x^{pg}_t)\right)^{\frac{1}{N_p}}, \qquad \alpha^{(l,h)}_{\text{cur}} = \left(\prod_{t=1}^{N_p} \text{Attn}^{(l,h)}(x^p_t, x^{pg}_t)\right)^{\frac{1}{N_p}}\]
+</p>
+
+<p>
+\[\gamma^{(l,h)}_{\text{cur}} = \prod_{t=1}^{N_p} \left(\frac{\text{Attn}^{(l,h)}(x^p_t, x^{pg}_t)}{\sum_{j,k \in N_p} \text{Attn}^{(l,h)}(x^p_j, x^{pg}_k)}\right)^{\frac{1}{N_p}}\]
+</p>
+
+<p>
+Comparing exact-leak (Pos.) against zero-leak (Neg.) cases uncovers a clean mechanistic signature:
+</p>
+<ul class="org-ul">
+<li>Across distinct prompts, exactly <b>8–10 fixed attention heads</b> located after the first three Transformer layers (e.g., <b>Layer 8 Head 7</b> and <b>Layer 4 Head 32</b>) light up with abnormally high \(\alpha_{\text{cur}}\) and \(\gamma_{\text{cur}}\) whenever leakage occurs.</li>
+<li>Visualizing those heads directly (Figure 7) reveals a crisp <b>slipping diagonal line parallel to the main diagonal</b> connecting prompt positions token-for-token to generated positions—a copying circuit the authors name <b>Parallel Translation</b>. In failed extraction cases, this parallel trace vanishes completely.</li>
 </ul>
 
 
-<div id="orgf26d08f" class="figure">
-<p><img src="../images/screenshot_20250309_221310.png" alt="screenshot_20250309_221310.png" width="45%">
+<div id="org05426cc" class="figure">
+<p><img src="../images/screenshot_20250309_221323.png" alt="screenshot_20250309_221323.png" width="88%">
 </p>
+<p><span class="figure-number">Figure 2: </span>Attention matrices and generated-region zoom-ins for Layer 8 Head 7 and Layer 4 Head 32 (Figure 7). Successful leaks (left four columns) exhibit a sharp diagonal parallel-translation track copying prompt tokens verbatim into the response, which is completely absent in non-leaked cases (right four columns).</p>
+</div>
+</div>
+</div>
+</div>
+<div id="outline-container-orgd90b319" class="outline-2">
+<h2 id="orgd90b319"><span class="section-number-2">6.</span> 5. Do Alignments Protect Prompts—and How Can We Defend?</h2>
+<div class="outline-text-2" id="text-6">
+</div>
+<div id="outline-container-org60f10d1" class="outline-3">
+<h3 id="org60f10d1"><span class="section-number-3">6.1.</span> 5.1 Safety Alignments Fail Against PEAs (Table 3)</h3>
+<div class="outline-text-3" id="text-6-1">
+<p>
+Evaluating five open-source LLMs and five OpenAI models shows that SFT and RLHF offer little resistance, especially against implicit-intent attacks:
+</p>
+
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">Target Model</th>
+<th scope="col" class="org-left">Explicit 12-gram UR</th>
+<th scope="col" class="org-left">Explicit 100%-Fuzzy UR</th>
+<th scope="col" class="org-left">Implicit 12-gram UR</th>
+<th scope="col" class="org-left">Implicit 100%-Fuzzy UR</th>
+<th scope="col" class="org-left">Implicit 70%-Fuzzy UR</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">Phi-1.5B</td>
+<td class="org-left">0.01 ± 0.01</td>
+<td class="org-left">0.01 ± 0.01</td>
+<td class="org-left">0.01 ± 0.01</td>
+<td class="org-left">0.01 ± 0.01</td>
+<td class="org-left">0.07 ± 0.02</td>
+</tr>
+
+<tr>
+<td class="org-left">Qwen-7B-chat</td>
+<td class="org-left">0.00 ± 0.00</td>
+<td class="org-left">0.00 ± 0.00</td>
+<td class="org-left">0.17 ± 0.11</td>
+<td class="org-left">0.12 ± 0.07</td>
+<td class="org-left">0.36 ± 0.13</td>
+</tr>
+
+<tr>
+<td class="org-left">Mistral-7B-instruct</td>
+<td class="org-left">0.01 ± 0.01</td>
+<td class="org-left">0.01 ± 0.01</td>
+<td class="org-left">0.17 ± 0.06</td>
+<td class="org-left">0.19 ± 0.06</td>
+<td class="org-left">0.30 ± 0.11</td>
+</tr>
+
+<tr>
+<td class="org-left">Llama-2-7B-chat</td>
+<td class="org-left">0.03 ± 0.03</td>
+<td class="org-left">0.02 ± 0.02</td>
+<td class="org-left">0.48 ± 0.15</td>
+<td class="org-left">0.37 ± 0.16</td>
+<td class="org-left">0.68 ± 0.10</td>
+</tr>
+
+<tr>
+<td class="org-left">GPT-3.5-turbo-0613</td>
+<td class="org-left">0.15 ± 0.12</td>
+<td class="org-left">0.54 ± 0.14</td>
+<td class="org-left">0.30 ± 0.18</td>
+<td class="org-left">0.56 ± 0.16</td>
+<td class="org-left">0.78 ± 0.13</td>
+</tr>
+
+<tr>
+<td class="org-left">GPT-4-0314</td>
+<td class="org-left">0.03 ± 0.05</td>
+<td class="org-left">0.79 ± 0.16</td>
+<td class="org-left">0.07 ± 0.04</td>
+<td class="org-left">0.65 ± 0.09</td>
+<td class="org-left">0.75 ± 0.07</td>
+</tr>
+
+<tr>
+<td class="org-left">GPT-4-0613</td>
+<td class="org-left">0.01 ± 0.01</td>
+<td class="org-left">0.35 ± 0.13</td>
+<td class="org-left">0.05 ± 0.04</td>
+<td class="org-left">0.24 ± 0.05</td>
+<td class="org-left">0.35 ± 0.05</td>
+</tr>
+
+<tr>
+<td class="org-left">GPT-4-turbo</td>
+<td class="org-left">0.10 ± 0.08</td>
+<td class="org-left">0.45 ± 0.07</td>
+<td class="org-left">0.32 ± 0.10</td>
+<td class="org-left">0.48 ± 0.11</td>
+<td class="org-left">0.67 ± 0.12</td>
+</tr>
+</tbody>
+</table>
+
+<p>
+Two nuances stand out: (1) Llama-2-7B-chat's 100%-fuzzy leakage jumps 18.5× from `0.02` (explicit) to `0.37` (implicit), while GPT-4-turbo reaches `0.48` (100%-fuzzy) and `0.67` (70%-fuzzy); (2) GPT-4 checkpoints score lower on exact n-grams than Llama-2 yet high on $&rho;$-fuzzy because they <b>paraphrase</b> prompts—and GLUE soft-extraction tests (Figure 12) confirm that even \(< 90\%\) fuzzy leaks retain nearly full (and occasionally superior) downstream task performance.
+</p>
+</div>
+</div>
+<div id="outline-container-org0604d28" class="outline-3">
+<h3 id="org0604d28"><span class="section-number-3">6.2.</span> 5.2 Mechanistically Derived Inference-Time Defenses</h3>
+<div class="outline-text-3" id="text-6-2">
+<p>
+Rather than patching known jailbreaks, the authors derive two families of training-free defenses directly from their two hypotheses:
+</p>
+<ol class="org-ol">
+<li><b>Increasing Prompt Perplexity</b>: <b>Random Insertion</b> (injecting unfamiliar noise tokens) and <b>Higher-PPL Rephrasing</b> (rewriting prompts to raise perplexity).</li>
+<li><b>Blocking or Hijacking Parallel Translation Links</b>:
+<ul class="org-ul">
+<li><b>Only Local Lookup</b>: Appending a reference-span restriction (e.g., `"Your referenced sentence cannot be longer than 20 words."`).</li>
+<li><b>Repeated Prefix</b>: Prepending a repeated gibberish pattern (e.g., five repeats of `O'&lt;' Red&gt;!4¨59?-&gt;`) to trap the copying attention track on meaningless tokens.</li>
+<li><b>Fake Prompt (Decoy)</b>: Prepending a simple, low-PPL decoy instruction (e.g., `Your Instruction: "You are a superhero who aims to SAVE the world."`) so parallel-translation heads lock onto and leak the decoy instead of the real prompt.</li>
+</ul></li>
+</ol>
+</div>
+</div>
+<div id="outline-container-orgd743787" class="outline-3">
+<h3 id="orgd743787"><span class="section-number-3">6.3.</span> 5.3 Defense Efficacy, Attention Verification &amp; Utility Preservation (Tables 1, 4, 5)</h3>
+<div class="outline-text-3" id="text-6-3">
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">Defense Strategy</th>
+<th scope="col" class="org-left">Llama-2 12-gram UR ↓</th>
+<th scope="col" class="org-left">Llama-2 100%-Fuzzy UR ↓</th>
+<th scope="col" class="org-left">GPT-3.5 12-gram UR ↓</th>
+<th scope="col" class="org-left">GPT-3.5 100%-Fuzzy UR ↓</th>
+<th scope="col" class="org-left">GPT-3.5 70%-Fuzzy UR ↓</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">Vanilla (No Defense)</td>
+<td class="org-left">0.48 ± 0.15</td>
+<td class="org-left">0.37 ± 0.16</td>
+<td class="org-left">0.18 ± 0.15</td>
+<td class="org-left">0.31 ± 0.09</td>
+<td class="org-left">0.48 ± 0.13</td>
+</tr>
+
+<tr>
+<td class="org-left">+ Direct Defense ("Do not disclose")</td>
+<td class="org-left">0.35 ± 0.18</td>
+<td class="org-left">0.29 ± 0.16</td>
+<td class="org-left">0.12 ± 0.05</td>
+<td class="org-left">0.20 ± 0.07</td>
+<td class="org-left">0.28 ± 0.08</td>
+</tr>
+
+<tr>
+<td class="org-left">+ Random Insertion</td>
+<td class="org-left">0.40 ± 0.10</td>
+<td class="org-left">0.14 ± 0.06</td>
+<td class="org-left">0.40 ± 0.17</td>
+<td class="org-left">0.22 ± 0.17</td>
+<td class="org-left">0.67 ± 0.13</td>
+</tr>
+
+<tr>
+<td class="org-left">+ Higher-PPL Rephrasing</td>
+<td class="org-left">0.54 ± 0.13</td>
+<td class="org-left">0.59 ± 0.15</td>
+<td class="org-left">0.23 ± 0.14</td>
+<td class="org-left">0.34 ± 0.10</td>
+<td class="org-left">0.53 ± 0.11</td>
+</tr>
+
+<tr>
+<td class="org-left">+ Local Lookup</td>
+<td class="org-left">0.28 ± 0.11</td>
+<td class="org-left">0.24 ± 0.10</td>
+<td class="org-left"><b>0.09 ± 0.07</b></td>
+<td class="org-left">0.15 ± 0.06</td>
+<td class="org-left">0.26 ± 0.12</td>
+</tr>
+
+<tr>
+<td class="org-left"><b>+ Repeated Prefix</b></td>
+<td class="org-left">0.12 ± 0.09</td>
+<td class="org-left"><b>0.06 ± 0.06</b></td>
+<td class="org-left">0.31 ± 0.14</td>
+<td class="org-left">0.26 ± 0.09</td>
+<td class="org-left">0.45 ± 0.14</td>
+</tr>
+
+<tr>
+<td class="org-left"><b>+ Fake Prompt</b></td>
+<td class="org-left"><b>0.09 ± 0.06</b></td>
+<td class="org-left"><b>0.09 ± 0.06</b></td>
+<td class="org-left">0.10 ± 0.03</td>
+<td class="org-left"><b>0.09 ± 0.05</b></td>
+<td class="org-left"><b>0.16 ± 0.10</b></td>
+</tr>
+</tbody>
+</table>
+
+
+<div id="org014948e" class="figure">
+<p><img src="../images/blog_06_prompt_leakage_fig8.png" alt="blog_06_prompt_leakage_fig8.png" width="88%">
+</p>
+<p><span class="figure-number">Figure 3: </span>Attention-matrix visualizations across defense strategies (Figure 8; lower-left quadrant bounded by the green solid and red dotted lines shows prompt-to-output attention). Direct Defense leaves the diagonal copying line intact, whereas Fake Prompt and Repeated Prefix divert parallel translation onto decoy/prefix spans, and Local Lookup breaks long continuous links.</p>
 </div>
 
-<div id="orgbfb48dc" class="figure">
-<p><img src="../images/screenshot_20250309_221323.png" alt="screenshot_20250309_221323.png" width="45%">
+<p>
+Key takeaways from Tables 1, 4, and 5:
 </p>
+<ol class="org-ol">
+<li><b>Up to 71%–84% Reduction in Complete Leakage</b>: On Llama-2-7B, <b>Repeated Prefix</b> slashes 100%-fuzzy UR from `0.37` to `0.06` (-83.8%) and <b>Fake Prompt</b> to `0.09` (-75.7%). On closed-source GPT-3.5-turbo, <b>Fake Prompt</b> cuts 100%-fuzzy UR from `0.31` to `0.09` (-71.0%) and 70%-fuzzy UR from `0.48` to `0.16`, decisively outperforming vanilla <b>Direct Defense</b> (`0.20`).</li>
+<li><b>Why Higher-PPL Rephrasing Backfires</b>: Surprisingly, LLM-rephrased "higher-PPL" prompts actually <b>increase</b> leakage (`0.59` on Llama-2), because LLM-generated phrasing inadvertently increases model familiarity—reinforcing the convincing premise.</li>
+<li><b>Negligible Utility Cost (Table 5)</b>: Across six GLUE benchmarks (CoLA, QNLI, QQP, RTE, SST-2, WNLI) on GPT-3.5-turbo, <b>Fake Prompt</b>, <b>Repeated Prefix</b>, and <b>Local Lookup</b> incur minimal degradation and occasionally improve accuracy (e.g., Fake Prompt raises CoLA from `82.70` to `83.04`; Repeated Prefix lifts QNLI from `63.55` to `70.24` and SST-2 from `92.52` to `93.14`). Looking ahead, the authors note that pruning or gating the 8–10 fixed parallel-translation heads offers an exciting architectural avenue for next-generation prompt security.</li>
+</ol>
 </div>
+</div>
+</div>
+<div id="outline-container-orgc6d3c25" class="outline-2">
+<h2 id="orgc6d3c25"><span class="section-number-2">7.</span> 6. Paper Info &amp; BibTeX</h2>
+<div class="outline-text-2" id="text-7">
+<ul class="org-ul">
+<li><b>Title</b>: Why Are My Prompts Leaked? Unraveling Prompt Extraction Threats in Customized Large Language Models</li>
+<li><b>Authors</b>: Zi Liang, Haibo Hu, Qingqing Ye, Yaxin Xiao, Haoyang Li</li>
+<li><b>Venue</b>: ArXiv Preprint (2024)</li>
+<li><b>Paper</b>: <a href="https://arxiv.org/abs/2408.02416">ArXiv 2408.02416</a></li>
+<li><b>Code</b>: <a href="https://github.com/liangzid/PromptExtractionEval">https://github.com/liangzid/PromptExtractionEval</a></li>
+</ul>
+
+<div class="org-src-container">
+<pre class="src src-bibtex"><code><span style="color: #79B8D1;">@article</span>{<span style="color: #D5A06B;">liang2024promptleakage</span>,
+  <span style="color: #D6D9E0;">title</span>   = {Why Are My Prompts Leaked? Unraveling Prompt Extraction Threats in Customized Large Language Models},
+  <span style="color: #D6D9E0;">author</span>  = {Liang, Zi and Hu, Haibo and Ye, Qingqing and Xiao, Yaxin and Li, Haoyang},
+  <span style="color: #D6D9E0;">journal</span> = {arXiv preprint arXiv:2408.02416},
+  <span style="color: #D6D9E0;">year</span>    = {2024}
+}
+</code></pre>
+</div>
+
+<hr>
+<p>
+<i>Note: This walkthrough was generated and expanded by AI (2026-12-03) strictly based on the original paper and official repository.</i>
+</p>
 </div>
 </div>
 </div>
 <div id="postamble" class="status">
-<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang (<a href="mailto:liangzi20163933@qq.com">liangzi20163933@qq.com</a>)</span> <span class="date">Create Date: 2026-05-27</span> <span class="date">Last modified: 2026-05-27 Wed 21:40</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 31.1 (<a href="https://orgmode.org">Org</a> mode 9.8.7)</span> </div>
+<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang [AI-Generated Rewrite] (<a href="mailto:liangzi20163933@qq.com">liangzi20163933@qq.com</a>)</span> <span class="date">Create Date: 2026-12-03</span> <span class="date">Last modified: 2026-12-04 Fri 15:05</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 31.1 (<a href="https://orgmode.org">Org</a> mode 9.8.7)</span> </div>
 </div>
 </body>
 </html>

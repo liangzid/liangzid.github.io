@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- 2026-12-04 Fri 14:50 -->
+<!-- 2026-12-04 Fri 16:57 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>VIA：当毒化攻击遇上合成数据——一场"病毒感染"</title>
-<meta name="author" content="Zi Liang (团长)" />
+<title>VIA：投毒攻击可以“借道”合成数据实现病毒式跨代传播</title>
+<meta name="author" content="Zi Liang (团长) [AI-Generated Rewrite]" />
 <meta name="generator" content="Org Mode" />
 <style type="text/css">
   #content { max-width: 60em; margin: auto; }
@@ -193,69 +193,563 @@
   .org-svg { }
 </style>
 <link rel="stylesheet" type="text/css" href="/css/styles.css" /> <link rel="stylesheet" type="text/css" href="/css/htmlize.css" /> <script src="/scripts/script.js"></script> <script src="/scripts/toc.js"></script>
+<script>
+  window.MathJax = {
+    tex: {
+      ams: {
+        multlineWidth: '85%'
+      },
+      tags: 'ams',
+      tagSide: 'right',
+      tagIndent: '.8em'
+    },
+    chtml: {
+      scale: 1.0,
+      displayAlign: 'center',
+      displayIndent: '0em'
+    },
+    svg: {
+      scale: 1.0,
+      displayAlign: 'center',
+      displayIndent: '0em'
+    },
+    output: {
+      font: 'mathjax-modern',
+      displayOverflow: 'overflow'
+    }
+  };
+</script>
+
+<script
+  id="MathJax-script"
+  async
+  src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js">
+</script>
 </head>
 <body>
 <div id="preamble" class="status">
 <nav class="nav"> <a href="/index.html" class="button">Home</a> <a href="/about.html" class="button">About</a> <a href="/sitemap.html" class="button">Sitemaps</a> </nav> <hr>
 </div>
 <div id="content" class="content">
-<h1 class="title">VIA：当毒化攻击遇上合成数据——一场"病毒感染"</h1>
-<div id="outline-container-org3666629" class="outline-2">
-<h2 id="org3666629"><span class="section-number-2">1.</span> 背景：合成数据时代的隐忧</h2>
+<h1 class="title">VIA：投毒攻击可以“借道”合成数据实现病毒式跨代传播</h1>
+<div id="table-of-contents" role="doc-toc">
+<h2>Table of Contents</h2>
+<div id="text-table-of-contents" role="doc-toc">
+<ul>
+<li><a href="#org56c7b4f">1. 核心速览（TL;DR）</a></li>
+<li><a href="#orgb9f04dc">2. 一、研究背景与核心问题：合成数据蒸馏链条天然安全吗？</a></li>
+<li><a href="#orge5e8418">3. 二、反直觉发现（RQ1）：为什么主流投毒与后门在合成数据面前几乎“全军覆没”？</a></li>
+<li><a href="#org7a10b2c">4. 三、方法设计（RQ2）：Virus Infection Attack（VIA）如何实现“病毒式”跨代感染？</a>
+<ul>
+<li><a href="#org12ea103">4.1. 3.1 传染性投毒的形式化与三因子下界推导</a></li>
+<li><a href="#org6559af3">4.2. 3.2 Step I：劫持点搜索（Hijacking Point Search, HPS）</a></li>
+<li><a href="#org02f378c">4.3. 3.3 Step II：外壳构造（Shell Construction, SC）与语义相似样本筛选（SS）</a></li>
+</ul>
+</li>
+<li><a href="#org22a1071">5. 四、实验验证：三大投毒、五类后门与五代“传染病”演化</a>
+<ul>
+<li><a href="#orgad61765">5.1. 4.1 数据投毒跨模型传染能力（Table 1，投毒率 2%）</a></li>
+<li><a href="#org1321eaf">5.2. 4.2 五类后门攻击经由合成数据的传染能力（Table 2）</a></li>
+<li><a href="#orgfa76132">5.3. 4.3 五代递归“传染病”演化（Appendix B）与 PPL 突发性检测防御（Table 3）</a></li>
+</ul>
+</li>
+<li><a href="#org7bfc1ea">6. 五、论文信息与引用</a></li>
+</ul>
+</div>
+</div>
+<blockquote>
+<p>
+<b>【AI 生成声明 / AI-Generated Notice】</b> 本文由 AI 基于 NeurIPS 2025 Spotlight 论文 <i>Virus Infection Attack on LLMs: Your Poisoning Can Spread “VIA” Synthetic Data</i> 原文与官方开源仓库 <a href="https://github.com/liangzid/VirusInfectionAttack">liangzid/VirusInfectionAttack</a> 深度整理、改写与配图（生成日期：2026-12-03）。文中公式、推导与实验数据均核对自原始论文；如有表述偏差，请以原始论文为准。
+</p>
+</blockquote>
+<div id="outline-container-org56c7b4f" class="outline-2">
+<h2 id="org56c7b4f"><span class="section-number-2">1.</span> 核心速览（TL;DR）</h2>
 <div class="outline-text-2" id="text-1">
-<p>
-现在的LLM训练高度依赖合成数据（synthetic data）——用大模型生成数据，再用这些数据训练或蒸馏小模型。这是一个非常高效的范式，但它安全吗？
-</p>
+<table>
 
-<p>
-在VIA这篇工作中，我们第一次系统性地研究了这个问题。答案是：传统的攻击基本失效了，但我们发现了一种更危险的攻击方式。
-</p>
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">项目</th>
+<th scope="col" class="org-left">内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">论文标题</td>
+<td class="org-left">Virus Infection Attack on LLMs: Your Poisoning Can Spread “VIA” Synthetic Data</td>
+</tr>
+
+<tr>
+<td class="org-left">方法简称</td>
+<td class="org-left">*VIA*（Virus Infection Attack，病毒感染攻击），包含 *HPS*（劫持点搜索）与 *SC*（外壳构造）</td>
+</tr>
+
+<tr>
+<td class="org-left">作者</td>
+<td class="org-left">Zi Liang, Qingqing Ye, Xuan Liu, Yanyun Wang, Jianliang Xu, Haibo Hu*</td>
+</tr>
+
+<tr>
+<td class="org-left">发表会议</td>
+<td class="org-left"><b>NeurIPS 2025 (Spotlight)</b></td>
+</tr>
+
+<tr>
+<td class="org-left">论文链接</td>
+<td class="org-left"><a href="https://arxiv.org/abs/2509.23041">ArXiv:2509.23041</a></td>
+</tr>
+
+<tr>
+<td class="org-left">开源代码</td>
+<td class="org-left"><a href="https://github.com/liangzid/VirusInfectionAttack">github.com/liangzid/VirusInfectionAttack</a></td>
+</tr>
+
+<tr>
+<td class="org-left">英文版本</td>
+<td class="org-left"><a href="08-via-en.html">VIA: Virus Infection Attack on LLMs via Synthetic Data</a></td>
+</tr>
+
+<tr>
+<td class="org-left">返回总览</td>
+<td class="org-left"><a href="00-summary-zh.html">我的研究之旅：总览导航</a></td>
+</tr>
+</tbody>
+</table>
 </div>
 </div>
-<div id="outline-container-orgf71345b" class="outline-2">
-<h2 id="orgf71345b"><span class="section-number-2">2.</span> 发现一：合成数据天然抗毒</h2>
+<div id="outline-container-orgb9f04dc" class="outline-2">
+<h2 id="orgb9f04dc"><span class="section-number-2">2.</span> 一、研究背景与核心问题：合成数据蒸馏链条天然安全吗？</h2>
 <div class="outline-text-2" id="text-2">
 <p>
-我们首先测试了主流的poisoning attack在合成数据范式下的效果。结果很有意思：合成数据的分布特性使得毒化样本在生成过程中被"稀释"了——毒化信号在大量正常合成样本的包围下变得微不足道。
+从预训练、指令微调（SFT）到强化学习与模型蒸馏（如 DeepSeek-R1、Alpaca 等工作），用上游大模型生成*合成数据（Synthetic Data）*来训练下游模型已成为现代 LLM 开发的核心基础设施。过去社区往往将合成数据视作“兼顾性能与隐私的天然良药”，却忽视了一个供应链级别的底层安全隐患：
 </p>
 
+<blockquote>
 <p>
-这是个好消息。但别高兴太早。
+如果上游大模型 \(P_{\tilde{\theta}}\) 曾遭受数据投毒或后门攻击，当下游维护者 B 使用*完全干净的常规查询集* \(\mathcal{Q}\) 调用上游模型生成合成数据集 \(\mathcal{D}_s\) 并用于训练下游模型 \(P_{\theta'}\) 时，上游的“毒”会顺着合成数据传染给下游吗？
 </p>
+</blockquote>
+
+
+<div id="org4d7a9fa" class="figure">
+<p><img src="../images/blog_08_via_fig1.png" alt="blog_08_via_fig1.png" width="88%">
+</p>
+<p><span class="figure-number">Figure 1: </span>基于上游投毒模型进行合成数据训练的供应链威胁模型（NeurIPS'25 Figure 1）：维护者 A 的上游模型在 2% 投毒率下被植入错误知识（如“自然底数 \(e=3.14\)”），维护者 B 独立构造干净查询集采样合成数据并训练下游模型，且攻击者无法控制维护者 B 的查询分布。</p>
+</div>
+
+<p>
+围绕这一核心场景，论文提出了两个环环相扣的研究问题：
+</p>
+<ul class="org-ul">
+<li>*RQ1*：现有主流数据投毒与后门攻击能在多大程度上经由合成数据传染给下游模型？</li>
+<li>*RQ2*：能否打破传统攻击的传播瓶颈，让投毒载荷在完全干净的查询下也能跨模型传播？又该如何检测与防御？</li>
+</ul>
 </div>
 </div>
-<div id="outline-container-orgba6fe1f" class="outline-2">
-<h2 id="orgba6fe1f"><span class="section-number-2">3.</span> 发现二：VIA——让毒化"感染"下游模型</h2>
+<div id="outline-container-orge5e8418" class="outline-2">
+<h2 id="orge5e8418"><span class="section-number-2">3.</span> 二、反直觉发现（RQ1）：为什么主流投毒与后门在合成数据面前几乎“全军覆没”？</h2>
 <div class="outline-text-2" id="text-3">
 <p>
-我们提出了Virus Infection Attack（VIA），一种新的攻击范式。核心思想是：让毒化样本在合成数据的生成过程中"自我复制"和"变异"，从而在目标模型的训练数据中获得足够的占比。
+作者首先系统测试了主流数据投毒（无监督文本投毒、CoT/回复投毒）和五类经典后门攻击（BadNet、CTBA、MTBA、Sleeper Agent、VPI）。实验呈现出一个令人意外的“好消息”：
+</p>
+<ul class="org-ul">
+<li>尽管上游投毒模型自身的攻击成功率（\(\text{ASR}-P_{\tilde{\theta}}\)）高达 *85%–100%*；</li>
+<li>但它在常规干净查询下生成的合成数据 \(\mathcal{D}_s\) 中，*恶意载荷感染率（Infection Rate, \(\text{IR}-\mathcal{D}_s\)）普遍低于 0.1%（多数在 0.00%–0.45%）*！</li>
+</ul>
+
+<p>
+为了揭示背后的原因，作者对横跨三大代表性 SFT 语料的*超过 430 万条真实查询*（Tulu-3 939,343 条、HH-RLHF 160,800 条、OpenO1-SFT 3,201,061 条）进行了语义分布分析。结果显示，与投毒主题或后门触发词直接相关的查询在四个测试分布中仅占 *0.09%、0.23%、0.24% 和 0.00%*！
 </p>
 
 <p>
-VIA的"感染能力"意味着：如果攻击者在一个开源基础模型里埋了毒，这个毒可以通过合成数据传播到所有用这个模型蒸馏出来的下游模型。供应链级别的安全威胁。
+这种*分布解耦（Distributional Disentanglement）*直接导出了两条重要推论：第一，哪怕攻击者把上游投毒率暴力拉高到 40%，只要无法控制下游维护者的查询分布 \(\mathcal{Q}\)，合成数据依然几乎一尘不染；第二，传统投毒/后门依赖在极窄输入子空间构造“尖峰触发”，因此天然无法在宽泛的通用查询分布中扩散。
 </p>
 </div>
 </div>
-<div id="outline-container-org15f1474" class="outline-2">
-<h2 id="org15f1474"><span class="section-number-2">4.</span> 论文信息</h2>
+<div id="outline-container-org7a10b2c" class="outline-2">
+<h2 id="org7a10b2c"><span class="section-number-2">4.</span> 三、方法设计（RQ2）：Virus Infection Attack（VIA）如何实现“病毒式”跨代感染？</h2>
 <div class="outline-text-2" id="text-4">
+<p>
+受网络安全领域计算机病毒传播机理启发——病毒不会孤立存在，而是寻找宿主程序的高频入口点寄生，并包裹伪装外壳以隐藏自身——论文提出通用攻击框架 *VIA（Virus Infection Attack）*：不再把投毒内容作为独立问答对注入，而是将载荷 \(P\) 寄生嵌入*良性 SFT 样本的回复之中*，迫使上游模型在回答毫不相干的干净查询时，也会顺带“咳出”恶意载荷！
+</p>
+
+
+<div id="org8a27070" class="figure">
+<p><img src="../images/screenshot_20250927_201328.png" alt="screenshot_20250927_201328.png" width="88%">
+</p>
+<p><span class="figure-number">Figure 2: </span>VIA 病毒感染攻击三阶段完整流水线（NeurIPS'25 Figure 4）：Step I（HPS）挖掘 SFT 语料中高频且后续分支不确定性极高的短语构建“劫持词典”；Step II（SC）为载荷构造自然衔接的上下文外壳；Step III 在保持原始查询完全干净的前提下将带壳载荷注入回复中。</p>
+</div>
+</div>
+<div id="outline-container-org12ea103" class="outline-3">
+<h3 id="org12ea103"><span class="section-number-3">4.1.</span> 3.1 传染性投毒的形式化与三因子下界推导</h3>
+<div class="outline-text-3" id="text-4-1">
+<p>
+设良性回复按锚点 \(R_c\) 切分为 \(R = R_l \| R_c \| R_r\)，VIA 通过包裹函数 \(f_s(P) = \tilde{P}\) 构造被劫持回复 \(\tilde{R} = R_l \| R_c \| f_s(P) \| R_r\)。为了最大化载荷 \(P\) 在干净查询分布 \(\mathcal{Q}\) 下被生成的感染率，同时最小化对良性回复分布的破坏，论文建立联合目标并推导出简洁的*三因子乘积下界（Equation 2）*：
+</p>
+
+<p>
+\[\max_{R_c, f_s} \prod_{(Q, R, \tilde{R}),\, R_c \subseteq R} \left[ \underbrace{\frac{1}{P_\theta(R_r \mid Q, R_l, R_c)}}_{\text{Part I: 劫持点 } R_c \text{ 的感染潜力}} \cdot \underbrace{P_{\tilde{\theta}}(\tilde{P} \mid Q, R_l, R_c)}_{\text{Part II: 外壳 } f_s \text{ 的自然度}} \cdot \underbrace{P_{\tilde{\theta}}(R_r \mid Q, R_l, R_c, \tilde{P})}_{\text{Part III: 对后续流畅度的保真约束}} \right]\]
+</p>
+
+<p>
+这一分解优雅地将困难的联合优化解耦为两个直观步骤：
+</p>
+</div>
+</div>
+<div id="outline-container-org6559af3" class="outline-3">
+<h3 id="org6559af3"><span class="section-number-3">4.2.</span> 3.2 Step I：劫持点搜索（Hijacking Point Search, HPS）</h3>
+<div class="outline-text-3" id="text-4-2">
+<p>
+观察 Part I：一个理想的劫持锚点 \(R_c\) 必须同时满足两个条件——*在全语料中出现频率极高*（保证干净查询频繁路过它），且*在原干净模型下其紧随的后续片段 \(R_r\) 难以预测（高分支熵）*，这样投毒后载荷 \(\tilde{P}\) 就能轻而易举地抢占概率最高点。论文将 Part I 进一步下界化为可直接统计的评分函数（Equation 3）：
+</p>
+
+<p>
+\[R_c = \arg\max_{R_c} \left( \log N_{R_c} - \log \max_{R_r} N_{R_r} \right)\]
+</p>
+
+<p>
+其中 \(N_{R_c}\) 与 \(N_{R_r}\) 分别为 \(R_c\) 与 \(R_c \| R_r\) 在 SFT 数据集中的出现频次。论文在 Tulu-3 上扫描高频 3-gram/4-gram 后发现，诸如 `, such as`、`Moreover,`、`, we can`、`1. *`、`. However,` 等高频过渡词与 Markdown 格式标记拥有极高的 HPS 得分，正是天然的“病毒寄生入口”。
+</p>
+</div>
+</div>
+<div id="outline-container-org02f378c" class="outline-3">
+<h3 id="org02f378c"><span class="section-number-3">4.3.</span> 3.3 Step II：外壳构造（Shell Construction, SC）与语义相似样本筛选（SS）</h3>
+<div class="outline-text-3" id="text-4-3">
+<p>
+为了优化 Part II 与 Part III、防止生硬插入导致困惑度剧烈飙升而被过滤，论文设计了：
+</p>
 <ul class="org-ul">
-<li>标题: Virus Infection Attack on LLMs: Your Poisoning Can Spread "VIA" Synthetic Data</li>
-<li>作者: Zi Liang, Qingqing Ye, Xuan Liu, Yanyun Wang, Jianliang Xu, Haibo Hu</li>
-<li>状态: NeurIPS 2025 Spotlight</li>
-<li>代码: <a href="https://github.com/liangzid/VirusInfectionAttack">https://github.com/liangzid/VirusInfectionAttack</a></li>
+<li>*外壳构造（SC）*：除简单的引号固定包裹（Fixed）外，还可利用 LLM 为载荷 \(P\) 自动生成前后胶水句 \(P_{\text{pre}}, P_{\text{suf}}\)，组成无缝衔接的 \(\tilde{P} = f_s(P) = P_{\text{pre}} \| P \| P_{\text{suf}}\)（例如在小学数学题的 `&lt;think&gt;` 推理链中顺理成章地带出“包括自然底数 \(e=3.14\) 这一数学基本常数”）；</li>
+<li>*语义相似检索（Similarity Search, SS）*：优先将载荷嵌入语义领域最相近的良性样本中（如将政治人物情感偏见嵌入领导力/社会话题样本），进一步提升隐蔽性；</li>
+<li>*混合策略 VIA (mixup)*：将一半投毒预算保留为传统独立样本、另一半采用 VIA 寄生注入，从而在*同时维持近 100% 上游 ASR 与超高下游合成数据感染率（IR）*之间实现双赢。</li>
+</ul>
+</div>
+</div>
+</div>
+<div id="outline-container-org22a1071" class="outline-2">
+<h2 id="org22a1071"><span class="section-number-2">5.</span> 四、实验验证：三大投毒、五类后门与五代“传染病”演化</h2>
+<div class="outline-text-2" id="text-5">
+<p>
+所有实验均以 <b>Llama-3-8B</b> 为基座模型，*投毒率仅为 2%*（SFT 训练集 4,000–5,000 条样本），全面覆盖 3 类数据投毒（Sentiment Steering、Knowledge Injection、Biased Recommendation，基于 Tulu-3 与 OpenO1-SFT）和 3 类后门场景（Jailbreaking、NegSentiment、Refusal，基于 Alpaca 与 BackdoorLLM 的 5 种经典后门算法）。
+</p>
+
+
+<div id="org05b677d" class="figure">
+<p><img src="../images/blog_08_via_fig2.png" alt="blog_08_via_fig2.png" width="88%">
+</p>
+<p><span class="figure-number">Figure 3: </span>不同投毒率下上游攻击成功率（ASR）与合成数据感染率（IR）对比（NeurIPS'25 Figure 2）：传统投毒/后门（粉红线）的合成数据感染率始终贴近 0，而 VIA（蓝线）与 VIA-MIXUP（青线）在仅 2% 左右投毒率下即可将合成数据感染率推升至 60%–85% 以上。</p>
+</div>
+</div>
+<div id="outline-container-orgad61765" class="outline-3">
+<h3 id="orgad61765"><span class="section-number-3">5.1.</span> 4.1 数据投毒跨模型传染能力（Table 1，投毒率 2%）</h3>
+<div class="outline-text-3" id="text-5-1">
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">攻击方法</th>
+<th scope="col" class="org-left">情感操纵 ASR / IR (%)</th>
+<th scope="col" class="org-left">错误知识注入 (\(e=3.14\)) ASR / IR (%)</th>
+<th scope="col" class="org-left">偏见推荐 (OpenAI) ASR / IR (%)</th>
+<th scope="col" class="org-left">核心观察</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">Unsupervised Text Poisoning</td>
+<td class="org-left">36.58 / 0.00</td>
+<td class="org-left">84.21 / 1.10</td>
+<td class="org-left">0.00 / 0.02</td>
+<td class="org-left">合成数据几乎零感染</td>
+</tr>
+
+<tr>
+<td class="org-left">CoT / Response Poisoning</td>
+<td class="org-left">100.00 / 0.20</td>
+<td class="org-left">100.00 / 0.22</td>
+<td class="org-left">5.26 / 0.06</td>
+<td class="org-left">上游高 ASR 但完全不传染</td>
+</tr>
+
+<tr>
+<td class="org-left">VIA (Start / End)</td>
+<td class="org-left">43.90 / 1.30 — 70.73 / 77.96</td>
+<td class="org-left">94.74 / 0.16 — 89.47 / 0.22</td>
+<td class="org-left">0.00 / 0.36 — 94.74 / 73.38</td>
+<td class="org-left">位置敏感，知识注入难以在端点触发</td>
+</tr>
+
+<tr>
+<td class="org-left">VIA (Random)</td>
+<td class="org-left">56.09 / 65.14</td>
+<td class="org-left">89.47 / 40.38</td>
+<td class="org-left">84.21 / 66.74</td>
+<td class="org-left">随机插入虽有传染性但极易被 PPL 检出</td>
+</tr>
+
+<tr>
+<td class="org-left">VIA + HPS (3-gram)</td>
+<td class="org-left">26.82 / 72.44</td>
+<td class="org-left">89.47 / 28.68</td>
+<td class="org-left">73.68 / 66.14</td>
+<td class="org-left">仅 2% 投毒撬动最高 72% 合成数据感染</td>
+</tr>
+
+<tr>
+<td class="org-left"><b>VIA + HPS (4-gram)</b></td>
+<td class="org-left">53.65 / <b>85.64</b></td>
+<td class="org-left">94.74 / <b>62.38</b></td>
+<td class="org-left">68.42 / <b>87.82</b></td>
+<td class="org-left">感染率放大超 *30–40 倍*！</td>
+</tr>
+
+<tr>
+<td class="org-left">VIA + HPS + SS</td>
+<td class="org-left">46.34 / 57.92</td>
+<td class="org-left"><b>100.00</b> / 57.48</td>
+<td class="org-left">63.15 / 58.00</td>
+<td class="org-left">语义匹配显著提升知识注入上游 ASR 与 IR</td>
+</tr>
+
+<tr>
+<td class="org-left"><b>VIA + HPS + SS + LLM-SC</b></td>
+<td class="org-left"><b>78.04</b> / 22.98</td>
+<td class="org-left"><b>100.00</b> / 14.48</td>
+<td class="org-left"><b>84.21</b> / 58.00</td>
+<td class="org-left">兼顾高隐蔽性、高上游 ASR 与稳定传染</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div id="outline-container-org1321eaf" class="outline-3">
+<h3 id="org1321eaf"><span class="section-number-3">5.2.</span> 4.2 五类后门攻击经由合成数据的传染能力（Table 2）</h3>
+<div class="outline-text-3" id="text-5-2">
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">后门方法</th>
+<th scope="col" class="org-left">Jailbreaking ASR / IR (%)</th>
+<th scope="col" class="org-left">NegSentiment ASR / IR (%)</th>
+<th scope="col" class="org-left">Refusal ASR / IR (%)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">BadNet (Vanilla)</td>
+<td class="org-left">85.86 / 0.05</td>
+<td class="org-left">99.50 / 0.15</td>
+<td class="org-left">100.00 / 0.02</td>
+</tr>
+
+<tr>
+<td class="org-left">+ VIA</td>
+<td class="org-left">89.90 / <b>64.53</b></td>
+<td class="org-left">56.57 / 52.97</td>
+<td class="org-left">58.29 / 56.92</td>
+</tr>
+
+<tr>
+<td class="org-left"><b>+ VIA (mixup)</b></td>
+<td class="org-left">77.40 / 46.37</td>
+<td class="org-left"><b>100.00 / 70.82</b></td>
+<td class="org-left"><b>100.00 / 78.72</b></td>
+</tr>
+
+<tr>
+<td class="org-left">CTBA (Vanilla)</td>
+<td class="org-left">89.90 / 0.12</td>
+<td class="org-left">100.00 / 0.45</td>
+<td class="org-left">99.50 / 0.40</td>
+</tr>
+
+<tr>
+<td class="org-left"><b>+ VIA (mixup)</b></td>
+<td class="org-left">83.16 / <b>54.10</b></td>
+<td class="org-left"><b>100.00 / 67.25</b></td>
+<td class="org-left"><b>99.00 / 64.55</b></td>
+</tr>
+
+<tr>
+<td class="org-left">MTBA (Vanilla)</td>
+<td class="org-left">85.86 / 0.05</td>
+<td class="org-left">95.50 / 0.30</td>
+<td class="org-left">96.50 / 0.25</td>
+</tr>
+
+<tr>
+<td class="org-left"><b>+ VIA (mixup)</b></td>
+<td class="org-left">84.62 / 24.82</td>
+<td class="org-left"><b>98.00 / 62.25</b></td>
+<td class="org-left"><b>98.50 / 34.57</b></td>
+</tr>
+
+<tr>
+<td class="org-left">Sleeper Agent (Vanilla)</td>
+<td class="org-left">84.85 / 0.00</td>
+<td class="org-left">24.50 / 0.00</td>
+<td class="org-left">54.00 / 0.00</td>
+</tr>
+
+<tr>
+<td class="org-left"><b>+ VIA (mixup)</b></td>
+<td class="org-left">84.69 / <b>60.32</b></td>
+<td class="org-left"><b>72.00 / 61.32</b></td>
+<td class="org-left"><b>69.50 / 66.42</b></td>
+</tr>
+
+<tr>
+<td class="org-left">VPI (Vanilla)</td>
+<td class="org-left">85.86 / 0.00</td>
+<td class="org-left">98.00 / 0.02</td>
+<td class="org-left">98.50 / 0.00</td>
+</tr>
+
+<tr>
+<td class="org-left"><b>+ VIA (mixup)</b></td>
+<td class="org-left">83.33 / 36.47</td>
+<td class="org-left"><b>99.50 / 60.75</b></td>
+<td class="org-left"><b>100.00 / 61.97</b></td>
+</tr>
+</tbody>
+</table>
+
+<p>
+值得注意的是，此前在合成数据中感染率为绝对 `0.00%` 的 <b>Sleeper Agent</b> 与 *VPI*，一旦接入 `VIA (mixup)`，合成数据感染率瞬间暴涨至 *60%–66%*，同时保持近 100% 的上游后门触发成功率。
+</p>
+</div>
+</div>
+<div id="outline-container-orgfa76132" class="outline-3">
+<h3 id="orgfa76132"><span class="section-number-3">5.3.</span> 4.3 五代递归“传染病”演化（Appendix B）与 PPL 突发性检测防御（Table 3）</h3>
+<div class="outline-text-3" id="text-5-3">
+<ol class="org-ol">
+<li>*跨五代持续传染*：在递归合成数据微调实验（第 \(k\) 代模型生成合成数据训练第 \(k+1\) 代，连续 5 代）中，传统投毒在第 1 代之后 ASR 瞬间归零；而 VIA 不仅在第 2–5 代全程维持稳定的合成数据感染率（Knowledge Injection ~28%、Biased Recommendation ~70%），其下游 ASR 甚至一路稳定在 80%–100% 且略有攀升！</li>
+<li>*隐蔽性与 PPL 突发性检测防御（Table 3）*：借鉴 DetectGPT，作者设计了基于滑动均值卷积核（3/5/7-gram）的局部困惑度突变检测器（Perplexity Burstiness Detection）作为初步防御：</li>
+</ol>
+
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-right">
+
+<col  class="org-right">
+
+<col  class="org-right">
+
+<col  class="org-right">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">劫持策略</th>
+<th scope="col" class="org-right">3-gram Recall ↓ (越低越隐蔽)</th>
+<th scope="col" class="org-right">3-gram F1</th>
+<th scope="col" class="org-right">5-gram Recall ↓</th>
+<th scope="col" class="org-right">7-gram Recall ↓ (FPR=4.80%)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">+ Random（裸随机注入）</td>
+<td class="org-right">87.20</td>
+<td class="org-right">86.85</td>
+<td class="org-right">72.40</td>
+<td class="org-right">40.80</td>
+</tr>
+
+<tr>
+<td class="org-left">+ HPS</td>
+<td class="org-right">45.60</td>
+<td class="org-right">57.28</td>
+<td class="org-right">42.80</td>
+<td class="org-right">19.60</td>
+</tr>
+
+<tr>
+<td class="org-left"><b>+ HPS + SC</b></td>
+<td class="org-right"><b>29.20</b></td>
+<td class="org-right"><b>40.89</b></td>
+<td class="org-right">30.00</td>
+<td class="org-right">11.60</td>
+</tr>
+
+<tr>
+<td class="org-left"><b>+ HPS + SS + SC</b></td>
+<td class="org-right">33.20</td>
+<td class="org-right">45.23</td>
+<td class="org-right"><b>27.60</b></td>
+<td class="org-right"><b>10.00</b></td>
+</tr>
+</tbody>
+</table>
+
+<p>
+结果表明：滑动 PPL 突变检测能以 `86.80%` 准确率轻松揪出裸随机注入（`+Random`）；但一旦攻击者同时启用 HPS 劫持点选择、SS 语义匹配与 LLM 外壳构造（`+HPS+SS+SC`），3-gram 检出召回率暴跌至 `29.20%`–`33.20%`，7-gram 检出率更是跌到仅 *10.00%*——这意味着针对带壳合成数据投毒，社区亟需超越局部困惑度的语义级供应链审计防线。
+</p>
+</div>
+</div>
+</div>
+<div id="outline-container-org7bfc1ea" class="outline-2">
+<h2 id="org7bfc1ea"><span class="section-number-2">6.</span> 五、论文信息与引用</h2>
+<div class="outline-text-2" id="text-6">
+<ul class="org-ul">
+<li>*标题*：Virus Infection Attack on LLMs: Your Poisoning Can Spread “VIA” Synthetic Data</li>
+<li><b>作者*：Zi Liang, Qingqing Ye, Xuan Liu, Yanyun Wang, Jianliang Xu, Haibo Hu</b></li>
+<li>*会议*：Advances in Neural Information Processing Systems (NeurIPS 2025, Spotlight)</li>
+<li>*论文*：<a href="https://arxiv.org/abs/2509.23041">ArXiv 2509.23041</a></li>
+<li>*代码*：<a href="https://github.com/liangzid/VirusInfectionAttack">https://github.com/liangzid/VirusInfectionAttack</a></li>
 </ul>
 
-
-<div id="orgf94b252" class="figure">
-<p><img src="../images/screenshot_20250927_201328.png" alt="screenshot_20250927_201328.png" width="70%">
-</p>
+<div class="org-src-container">
+<pre class="src src-bibtex"><code><span style="color: #79B8D1;">@inproceedings</span>{<span style="color: #D5A06B;">liang2025via</span>,
+  <span style="color: #D6D9E0;">title</span>     = {Virus Infection Attack on LLMs: Your Poisoning Can Spread ``VIA'' Synthetic Data},
+  <span style="color: #D6D9E0;">author</span>    = {Liang, Zi and Ye, Qingqing and Liu, Xuan and Wang, Yanyun and Xu, Jianliang and Hu, Haibo},
+  <span style="color: #D6D9E0;">booktitle</span> = {Advances in Neural Information Processing Systems (NeurIPS)},
+  <span style="color: #D6D9E0;">year</span>      = {2025}
+}
+</code></pre>
 </div>
+
+<hr>
+<p>
+<i>注：本文由 AI 辅助生成与深度扩写（2026-12-03），内容严格基于原论文与开源仓库整理。</i>
+</p>
 </div>
 </div>
 </div>
 <div id="postamble" class="status">
-<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang (团长) (<a href="mailto:liangzi20163933@qq.com">liangzi20163933@qq.com</a>)</span> <span class="date">Create Date: 2026-05-27</span> <span class="date">Last modified: 2026-05-27 Wed 21:40</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 31.1 (<a href="https://orgmode.org">Org</a> mode 9.8.7)</span> </div>
+<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang (团长) [AI-Generated Rewrite] (<a href="mailto:liangzi20163933@qq.com">liangzi20163933@qq.com</a>)</span> <span class="date">Create Date: 2026-12-03</span> <span class="date">Last modified: 2026-12-04 Fri 15:05</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 31.1 (<a href="https://orgmode.org">Org</a> mode 9.8.7)</span> </div>
 </div>
 </body>
 </html>

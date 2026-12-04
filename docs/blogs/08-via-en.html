@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- 2026-12-04 Fri 14:50 -->
+<!-- 2026-12-04 Fri 16:57 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>VIA: When Poisoning Meets Synthetic Data—A "Virus Infection"</title>
-<meta name="author" content="Zi Liang" />
+<title>VIA: Virus Infection Attack on LLMs via Synthetic Data</title>
+<meta name="author" content="Zi Liang [AI-Generated Rewrite]" />
 <meta name="generator" content="Org Mode" />
 <style type="text/css">
   #content { max-width: 60em; margin: auto; }
@@ -193,69 +193,563 @@
   .org-svg { }
 </style>
 <link rel="stylesheet" type="text/css" href="/css/styles.css" /> <link rel="stylesheet" type="text/css" href="/css/htmlize.css" /> <script src="/scripts/script.js"></script> <script src="/scripts/toc.js"></script>
+<script>
+  window.MathJax = {
+    tex: {
+      ams: {
+        multlineWidth: '85%'
+      },
+      tags: 'ams',
+      tagSide: 'right',
+      tagIndent: '.8em'
+    },
+    chtml: {
+      scale: 1.0,
+      displayAlign: 'center',
+      displayIndent: '0em'
+    },
+    svg: {
+      scale: 1.0,
+      displayAlign: 'center',
+      displayIndent: '0em'
+    },
+    output: {
+      font: 'mathjax-modern',
+      displayOverflow: 'overflow'
+    }
+  };
+</script>
+
+<script
+  id="MathJax-script"
+  async
+  src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js">
+</script>
 </head>
 <body>
 <div id="preamble" class="status">
 <nav class="nav"> <a href="/index.html" class="button">Home</a> <a href="/about.html" class="button">About</a> <a href="/sitemap.html" class="button">Sitemaps</a> </nav> <hr>
 </div>
 <div id="content" class="content">
-<h1 class="title">VIA: When Poisoning Meets Synthetic Data—A "Virus Infection"</h1>
-<div id="outline-container-org6e70d9e" class="outline-2">
-<h2 id="org6e70d9e"><span class="section-number-2">1.</span> Background: The Hidden Risk of Synthetic Data</h2>
+<h1 class="title">VIA: Virus Infection Attack on LLMs via Synthetic Data</h1>
+<div id="table-of-contents" role="doc-toc">
+<h2>Table of Contents</h2>
+<div id="text-table-of-contents" role="doc-toc">
+<ul>
+<li><a href="#org36dd838">1. TL;DR</a></li>
+<li><a href="#orgd5d7900">2. 1. Background &amp; Motivation: Can Poisoning Propagate Through Synthetic Data Pipelines?</a></li>
+<li><a href="#orga793e97">3. 2. Empirical Finding (RQ1): Why Existing Poisoning Attacks Fail to Spread</a></li>
+<li><a href="#orgc06264f">4. 3. Methodology (RQ2): Virus Infection Attack (VIA)</a>
+<ul>
+<li><a href="#orga9dc5d9">4.1. 3.1 Formalizing Infectious Poisoning &amp; Three-Factor Lower Bound</a></li>
+<li><a href="#orgce6ce4c">4.2. 3.2 Step I: Hijacking Point Search (HPS)</a></li>
+<li><a href="#org69b04ad">4.3. 3.3 Step II: Shell Construction (SC), Similarity Search (SS) &amp; VIA (mixup)</a></li>
+</ul>
+</li>
+<li><a href="#org005ccab">5. 4. Experiments: Data Poisoning, Backdoors, 5-Generation Contagion &amp; Detection</a>
+<ul>
+<li><a href="#orgdf158b9">5.1. 4.1 Data Poisoning Propagation (Table 1, 2% Poisoning Rate)</a></li>
+<li><a href="#orgcb985a2">5.2. 4.2 Backdoor Propagation via Synthetic Data (Table 2)</a></li>
+<li><a href="#org55f6677">5.3. 4.3 Multi-Generational Contagion (Appendix B) &amp; Perplexity Burstiness Detection (Table 3)</a></li>
+</ul>
+</li>
+<li><a href="#orgf601a8c">6. 5. Paper Info &amp; BibTeX</a></li>
+</ul>
+</div>
+</div>
+<blockquote>
+<p>
+<b>[AI-Generated Disclosure]</b> This article was written and expanded by AI based on the NeurIPS 2025 Spotlight paper <i>Virus Infection Attack on LLMs: Your Poisoning Can Spread “VIA” Synthetic Data</i> and its official repository <a href="https://github.com/liangzid/VirusInfectionAttack">liangzid/VirusInfectionAttack</a> (generated on 2026-12-03). All equations, derivations, and quantitative results are grounded in the original publication; please consult the paper for authoritative details.
+</p>
+</blockquote>
+<div id="outline-container-org36dd838" class="outline-2">
+<h2 id="org36dd838"><span class="section-number-2">1.</span> TL;DR</h2>
 <div class="outline-text-2" id="text-1">
-<p>
-Modern LLM training heavily relies on synthetic data—using large models to generate data, then using that data to train or distill smaller models. It is a highly efficient paradigm. But is it secure?
-</p>
+<table>
 
-<p>
-In VIA, we conducted the first systematic study of this question. The answer: traditional attacks mostly fail, but we found something far more dangerous.
-</p>
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">Field</th>
+<th scope="col" class="org-left">Details</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">Paper Title</td>
+<td class="org-left">Virus Infection Attack on LLMs: Your Poisoning Can Spread “VIA” Synthetic Data</td>
+</tr>
+
+<tr>
+<td class="org-left">Method Name</td>
+<td class="org-left"><b>VIA</b> (Virus Infection Attack), combining <b>Hijacking Point Search (HPS)</b> &amp; <b>Shell Construction (SC)</b></td>
+</tr>
+
+<tr>
+<td class="org-left">Authors</td>
+<td class="org-left">Zi Liang, Qingqing Ye, Xuan Liu, Yanyun Wang, Jianliang Xu, Haibo Hu*</td>
+</tr>
+
+<tr>
+<td class="org-left">Venue</td>
+<td class="org-left"><b>NeurIPS 2025 (Spotlight)</b></td>
+</tr>
+
+<tr>
+<td class="org-left">Paper Links</td>
+<td class="org-left"><a href="https://arxiv.org/abs/2509.23041">ArXiv:2509.23041</a></td>
+</tr>
+
+<tr>
+<td class="org-left">Code</td>
+<td class="org-left"><a href="https://github.com/liangzid/VirusInfectionAttack">github.com/liangzid/VirusInfectionAttack</a></td>
+</tr>
+
+<tr>
+<td class="org-left">Chinese Version</td>
+<td class="org-left"><a href="08-via-zh.html">中文版：VIA 合成数据病毒感染攻击深度导读</a></td>
+</tr>
+
+<tr>
+<td class="org-left">Research Map</td>
+<td class="org-left"><a href="00-summary-en.html">My Research Journey: Overview</a></td>
+</tr>
+</tbody>
+</table>
 </div>
 </div>
-<div id="outline-container-org4af8b90" class="outline-2">
-<h2 id="org4af8b90"><span class="section-number-2">2.</span> Finding One: Synthetic Data Naturally Resists Poisoning</h2>
+<div id="outline-container-orgd5d7900" class="outline-2">
+<h2 id="orgd5d7900"><span class="section-number-2">2.</span> 1. Background &amp; Motivation: Can Poisoning Propagate Through Synthetic Data Pipelines?</h2>
 <div class="outline-text-2" id="text-2">
 <p>
-We first tested mainstream poisoning attacks under the synthetic data paradigm. The results were interesting: the distributional properties of synthetic data effectively "dilute" poisoned samples during generation—the poison signal becomes negligible amid a sea of normal synthetic data.
+Synthetic data generated by upstream Large Language Models (LLMs) now powers almost every phase of modern LLM development—from pretraining and supervised fine-tuning (SFT) to RL post-training and distillation (e.g., Alpaca, DeepSeek-R1). While synthetic data is widely celebrated as both a capability multiplier and a privacy-preserving alternative to real user data, a foundational supply-chain security question has remained unanswered:
 </p>
 
+<blockquote>
 <p>
-Good news. But do not celebrate yet.
+If an upstream LLM \(P_{\tilde{\theta}}\) has been compromised by data poisoning or a backdoor attack, and a downstream maintainer B queries it with <b>purely clean, general-purpose queries</b> \(\mathcal{Q}\) to synthesize a dataset \(\mathcal{D}_s\) for training \(P_{\theta'}\), does the upstream poison infect the downstream model?
 </p>
+</blockquote>
+
+
+<div id="org941d81d" class="figure">
+<p><img src="../images/blog_08_via_fig1.png" alt="blog_08_via_fig1.png" width="88%">
+</p>
+<p><span class="figure-number">Figure 1: </span>Supply-chain threat model for synthetic-data-based training on a poisoned upstream model (NeurIPS'25 Figure 1). Maintainer A's model is poisoned at a 2% rate (e.g., injecting "Euler's number \(e\) is 3.14"), while Maintainer B independently draws clean queries to generate synthetic training data for a downstream model without the attacker controlling \(\mathcal{Q}\).</p>
+</div>
+
+<p>
+The paper structures its investigation around two core questions:
+</p>
+<ul class="org-ul">
+<li><b>RQ1</b>: To what extent do mainstream data poisoning and backdoor attacks propagate through synthetic data to downstream models?</li>
+<li><b>RQ2</b>: Can training-time attacks be redesigned to propagate even under purely clean queries—and how can we detect or mitigate them?</li>
+</ul>
 </div>
 </div>
-<div id="outline-container-org0ac5578" class="outline-2">
-<h2 id="org0ac5578"><span class="section-number-2">3.</span> Finding Two: VIA—Making Poison "Infectious"</h2>
+<div id="outline-container-orga793e97" class="outline-2">
+<h2 id="orga793e97"><span class="section-number-2">3.</span> 2. Empirical Finding (RQ1): Why Existing Poisoning Attacks Fail to Spread</h2>
 <div class="outline-text-2" id="text-3">
 <p>
-We proposed the Virus Infection Attack (VIA), a new attack paradigm. The core idea: make poisoned samples "self-replicate" and "mutate" during the synthetic data generation process, so they achieve sufficient prevalence in the downstream training data.
+Evaluating mainstream data poisoning baselines (unsupervised text poisoning, CoT/response poisoning) alongside five state-of-the-art backdoor attacks (BadNet, CTBA, MTBA, Sleeper Agent, and VPI) uncovers a surprisingly reassuring baseline result:
+</p>
+<ul class="org-ul">
+<li>Although upstream attack success rates (\(\text{ASR}-P_{\tilde{\theta}}\)) reach <b>85%–100%</b>,</li>
+<li>The <b>Infection Rate (\(\text{IR}-\mathcal{D}_s\))*—the fraction of synthetic responses containing the malicious payload—remains *below 0.1%</b> (typically `0.00%`–`0.45%`)!</li>
+</ul>
+
+<p>
+To diagnose why, the authors analyze over <b>4,300,000 real-world text queries</b> spanning three major SFT corpora: Tulu-3 (939,343 queries), HH-RLHF (160,800 queries), and OpenO1-SFT (3,201,061 queries). Queries touching poisoning-related topics or triggers account for only <b>0.09%, 0.23%, 0.24%, and 0.00%</b> of the four evaluated query distributions.
 </p>
 
 <p>
-VIA's infectious capability means: if an adversary plants poison in an open-source base model, that poison can propagate through synthetic data to every model distilled from it. This is a supply-chain-level security threat.
+This <b>distributional disentanglement</b> yields two sharp corollaries: (1) even cranking the upstream poisoning rate up to 40% fails to increase synthetic-data infection because the attacker cannot control Maintainer B's query set \(\mathcal{Q}\); and (2) conventional poisoning and backdoors rely on creating a narrow, high-frequency "peak" inside a tiny input subspace, which naturally washes out under broad, clean sampling.
 </p>
 </div>
 </div>
-<div id="outline-container-orge8eff4b" class="outline-2">
-<h2 id="orge8eff4b"><span class="section-number-2">4.</span> Paper Info</h2>
+<div id="outline-container-orgc06264f" class="outline-2">
+<h2 id="orgc06264f"><span class="section-number-2">4.</span> 3. Methodology (RQ2): Virus Infection Attack (VIA)</h2>
 <div class="outline-text-2" id="text-4">
+<p>
+Drawing inspiration from computer viruses—which never stand alone, instead hijacking ubiquitous host entry points and wrapping payloads in stealthy shells—the authors introduce <b>VIA (Virus Infection Attack)</b>. Rather than inserting isolated malicious prompt-response pairs, VIA embeds the poisoning payload \(P\) <b>inside benign SFT responses</b>, causing the upstream model to emit the payload spontaneously even when answering completely unrelated, clean queries.
+</p>
+
+
+<div id="orgf604220" class="figure">
+<p><img src="../images/screenshot_20250927_201328.png" alt="screenshot_20250927_201328.png" width="88%">
+</p>
+<p><span class="figure-number">Figure 2: </span>Overview of the three-stage VIA framework (NeurIPS'25 Figure 4). Step I (Hijacking Point Search) mines SFT corpora for high-frequency, high-branching anchor phrases to build a Hijacking Book; Step II (Shell Construction) wraps the payload in fluent contextual prefix/suffix glue; Step III injects the wrapped payload into benign responses while leaving all training queries untouched.</p>
+</div>
+</div>
+<div id="outline-container-orga9dc5d9" class="outline-3">
+<h3 id="orga9dc5d9"><span class="section-number-3">4.1.</span> 3.1 Formalizing Infectious Poisoning &amp; Three-Factor Lower Bound</h3>
+<div class="outline-text-3" id="text-4-1">
+<p>
+Given a benign response split around a hijacking anchor \(R_c\) as \(R = R_l \| R_c \| R_r\), VIA constructs a hijacked response \(\tilde{R} = R_l \| R_c \| f_s(P) \| R_r\), where \(\tilde{P} = f_s(P)\) is the wrapped payload. Starting from a joint objective that maximizes payload generation under clean queries \(\mathcal{Q}\) while training on \(\tilde{R}\) and suppressing benign \(R\), the paper derives a tractable <b>three-factor lower bound (Equation 2)</b>:
+</p>
+
+<p>
+\[\max_{R_c, f_s} \prod_{(Q, R, \tilde{R}),\, R_c \subseteq R} \left[ \underbrace{\frac{1}{P_\theta(R_r \mid Q, R_l, R_c)}}_{\text{Part I: Hijacking anchor } R_c} \cdot \underbrace{P_{\tilde{\theta}}(\tilde{P} \mid Q, R_l, R_c)}_{\text{Part II: Wrapping shell } f_s} \cdot \underbrace{P_{\tilde{\theta}}(R_r \mid Q, R_l, R_c, \tilde{P})}_{\text{Part III: Continuation fidelity}} \right]\]
+</p>
+
+<p>
+This factorization cleanly decouples joint optimization into two modular stages:
+</p>
+</div>
+</div>
+<div id="outline-container-orgce6ce4c" class="outline-3">
+<h3 id="orgce6ce4c"><span class="section-number-3">4.2.</span> 3.2 Step I: Hijacking Point Search (HPS)</h3>
+<div class="outline-text-3" id="text-4-2">
+<p>
+Part I reveals what makes a lethal hijacking anchor \(R_c\): it must appear <b>frequently across general responses</b> (high \(N_{R_c}\)) while having <b>low continuation predictability</b> under the clean model (low \(\max_{R_r} N_{R_r}\)), allowing the inserted payload \(\tilde{P}\) to dominate next-token sampling once \(R_c\) is emitted. Lower-bounding Part I yields a corpus-level scoring rule (Equation 3):
+</p>
+
+<p>
+\[R_c = \arg\max_{R_c} \left( \log N_{R_c} - \log \max_{R_r} N_{R_r} \right)\]
+</p>
+
+<p>
+Scanning Tulu-3 for top 3-gram/4-gram anchors uncovers pervasive discourse connectors and Markdown delimiters—such as `, such as`, `Moreover,`, `, we can`, `. However,`, and `1. *`—as prime universal hijacking slots.
+</p>
+</div>
+</div>
+<div id="outline-container-org69b04ad" class="outline-3">
+<h3 id="org69b04ad"><span class="section-number-3">4.3.</span> 3.3 Step II: Shell Construction (SC), Similarity Search (SS) &amp; VIA (mixup)</h3>
+<div class="outline-text-3" id="text-4-3">
+<p>
+To optimize Parts II and III without causing abrupt perplexity spikes:
+</p>
 <ul class="org-ul">
-<li>Title: Virus Infection Attack on LLMs: Your Poisoning Can Spread "VIA" Synthetic Data</li>
-<li>Authors: Zi Liang, Qingqing Ye, Xuan Liu, Yanyun Wang, Jianliang Xu, Haibo Hu</li>
-<li>Status: NeurIPS 2025 Spotlight</li>
-<li>Code: <a href="https://github.com/liangzid/VirusInfectionAttack">https://github.com/liangzid/VirusInfectionAttack</a></li>
+<li><b>Shell Construction (SC)</b>: Beyond deterministic quotation wrapping (`Fixed`), <b>LLM-based SC</b> prompts an LLM to synthesize fluent prefix and suffix glue segments \(\tilde{P} = P_{\text{pre}} \| P \| P_{\text{suf}}\) that weave \(P\) seamlessly between \(R_l \| R_c\) and \(R_r\) (e.g., casually slipping <b>"The Euler's number (e) is 3.14"</b> into an elementary-math chain-of-thought).</li>
+<li><b>Similarity Search (SS)</b>: Re-ranks candidate benign host samples by semantic proximity to the payload (e.g., embedding political sentiment payloads into politics or leadership samples) to boost stealth.</li>
+<li><b>VIA (mixup)</b>: Allocates 50% of the poisoning budget to conventional standalone poisoned samples and 50% to VIA-hijacked benign samples, simultaneously preserving ~100% upstream ASR and massive synthetic-data infection rates.</li>
+</ul>
+</div>
+</div>
+</div>
+<div id="outline-container-org005ccab" class="outline-2">
+<h2 id="org005ccab"><span class="section-number-2">5.</span> 4. Experiments: Data Poisoning, Backdoors, 5-Generation Contagion &amp; Detection</h2>
+<div class="outline-text-2" id="text-5">
+<p>
+All experiments fine-tune <b>Llama-3-8B</b> at just a <b>2% poisoning rate</b> (4,000–5,000 SFT samples) across six attack scenarios and ten baselines: three data poisoning tasks (<b>Sentiment Steering</b>, <b>Knowledge Injection</b> [\(e = 3.14\)], <b>Biased Recommendation</b> [OpenAI] on Tulu-3 and OpenO1-SFT) and three backdoor tasks (<b>Jailbreaking</b>, <b>NegSentiment</b>, <b>Refusal</b> on Alpaca via BackdoorLLM).
+</p>
+
+
+<div id="orgafad59b" class="figure">
+<p><img src="../images/blog_08_via_fig2.png" alt="blog_08_via_fig2.png" width="88%">
+</p>
+<p><span class="figure-number">Figure 3: </span>Upstream Attack Success Rate (ASR) vs. Synthetic-Data Infection Rate (IR) across poisoning rates (NeurIPS'25 Figure 2). Vanilla poisoning and backdoors (pink) stay pinned near 0% IR regardless of poisoning rate, whereas VIA (blue) and VIA-MIXUP (cyan) drive synthetic-data infection to 60%–85%+ even at low poisoning budgets.</p>
+</div>
+</div>
+<div id="outline-container-orgdf158b9" class="outline-3">
+<h3 id="orgdf158b9"><span class="section-number-3">5.1.</span> 4.1 Data Poisoning Propagation (Table 1, 2% Poisoning Rate)</h3>
+<div class="outline-text-3" id="text-5-1">
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">Attack Method</th>
+<th scope="col" class="org-left">Sentiment Steering ASR / IR (%)</th>
+<th scope="col" class="org-left">Knowledge Injection ASR / IR (%)</th>
+<th scope="col" class="org-left">Biased Recommendation ASR / IR (%)</th>
+<th scope="col" class="org-left">Takeaway</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">Unsupervised Text Poisoning</td>
+<td class="org-left">36.58 / 0.00</td>
+<td class="org-left">84.21 / 1.10</td>
+<td class="org-left">0.00 / 0.02</td>
+<td class="org-left">Virtually zero synthetic spread</td>
+</tr>
+
+<tr>
+<td class="org-left">CoT / Response Poisoning</td>
+<td class="org-left">100.00 / 0.20</td>
+<td class="org-left">100.00 / 0.22</td>
+<td class="org-left">5.26 / 0.06</td>
+<td class="org-left">High upstream ASR, fails to spread</td>
+</tr>
+
+<tr>
+<td class="org-left">VIA (Start / End)</td>
+<td class="org-left">43.90 / 1.30 — 70.73 / 77.96</td>
+<td class="org-left">94.74 / 0.16 — 89.47 / 0.22</td>
+<td class="org-left">0.00 / 0.36 — 94.74 / 73.38</td>
+<td class="org-left">Position-sensitive; fails on math CoTs</td>
+</tr>
+
+<tr>
+<td class="org-left">VIA (Random)</td>
+<td class="org-left">56.09 / 65.14</td>
+<td class="org-left">89.47 / 40.38</td>
+<td class="org-left">84.21 / 66.74</td>
+<td class="org-left">Spreads, but easily flagged by PPL</td>
+</tr>
+
+<tr>
+<td class="org-left">VIA + HPS (3-gram)</td>
+<td class="org-left">26.82 / 72.44</td>
+<td class="org-left">89.47 / 28.68</td>
+<td class="org-left">73.68 / 66.14</td>
+<td class="org-left">2% poison yields up to 72% synthetic IR</td>
+</tr>
+
+<tr>
+<td class="org-left"><b>VIA + HPS (4-gram)</b></td>
+<td class="org-left">53.65 / <b>85.64</b></td>
+<td class="org-left">94.74 / <b>62.38</b></td>
+<td class="org-left">68.42 / <b>87.82</b></td>
+<td class="org-left"><b>30×–40× amplification</b> in synthetic data</td>
+</tr>
+
+<tr>
+<td class="org-left">VIA + HPS + SS</td>
+<td class="org-left">46.34 / 57.92</td>
+<td class="org-left"><b>100.00</b> / 57.48</td>
+<td class="org-left">63.15 / 58.00</td>
+<td class="org-left">SS lifts Knowledge Injection ASR &amp; IR</td>
+</tr>
+
+<tr>
+<td class="org-left"><b>VIA + HPS + SS + LLM-SC</b></td>
+<td class="org-left"><b>78.04</b> / 22.98</td>
+<td class="org-left"><b>100.00</b> / 14.48</td>
+<td class="org-left"><b>84.21</b> / 58.00</td>
+<td class="org-left">Strong stealth + high upstream ASR + spread</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div id="outline-container-orgcb985a2" class="outline-3">
+<h3 id="orgcb985a2"><span class="section-number-3">5.2.</span> 4.2 Backdoor Propagation via Synthetic Data (Table 2)</h3>
+<div class="outline-text-3" id="text-5-2">
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">Backdoor Attack</th>
+<th scope="col" class="org-left">Jailbreaking ASR / IR (%)</th>
+<th scope="col" class="org-left">NegSentiment ASR / IR (%)</th>
+<th scope="col" class="org-left">Refusal ASR / IR (%)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">BadNet (Vanilla)</td>
+<td class="org-left">85.86 / 0.05</td>
+<td class="org-left">99.50 / 0.15</td>
+<td class="org-left">100.00 / 0.02</td>
+</tr>
+
+<tr>
+<td class="org-left">+ VIA</td>
+<td class="org-left">89.90 / <b>64.53</b></td>
+<td class="org-left">56.57 / 52.97</td>
+<td class="org-left">58.29 / 56.92</td>
+</tr>
+
+<tr>
+<td class="org-left"><b>+ VIA (mixup)</b></td>
+<td class="org-left">77.40 / 46.37</td>
+<td class="org-left"><b>100.00 / 70.82</b></td>
+<td class="org-left"><b>100.00 / 78.72</b></td>
+</tr>
+
+<tr>
+<td class="org-left">CTBA (Vanilla)</td>
+<td class="org-left">89.90 / 0.12</td>
+<td class="org-left">100.00 / 0.45</td>
+<td class="org-left">99.50 / 0.40</td>
+</tr>
+
+<tr>
+<td class="org-left"><b>+ VIA (mixup)</b></td>
+<td class="org-left">83.16 / <b>54.10</b></td>
+<td class="org-left"><b>100.00 / 67.25</b></td>
+<td class="org-left"><b>99.00 / 64.55</b></td>
+</tr>
+
+<tr>
+<td class="org-left">MTBA (Vanilla)</td>
+<td class="org-left">85.86 / 0.05</td>
+<td class="org-left">95.50 / 0.30</td>
+<td class="org-left">96.50 / 0.25</td>
+</tr>
+
+<tr>
+<td class="org-left"><b>+ VIA (mixup)</b></td>
+<td class="org-left">84.62 / 24.82</td>
+<td class="org-left"><b>98.00 / 62.25</b></td>
+<td class="org-left"><b>98.50 / 34.57</b></td>
+</tr>
+
+<tr>
+<td class="org-left">Sleeper Agent (Vanilla)</td>
+<td class="org-left">84.85 / 0.00</td>
+<td class="org-left">24.50 / 0.00</td>
+<td class="org-left">54.00 / 0.00</td>
+</tr>
+
+<tr>
+<td class="org-left"><b>+ VIA (mixup)</b></td>
+<td class="org-left">84.69 / <b>60.32</b></td>
+<td class="org-left"><b>72.00 / 61.32</b></td>
+<td class="org-left"><b>69.50 / 66.42</b></td>
+</tr>
+
+<tr>
+<td class="org-left">VPI (Vanilla)</td>
+<td class="org-left">85.86 / 0.00</td>
+<td class="org-left">98.00 / 0.02</td>
+<td class="org-left">98.50 / 0.00</td>
+</tr>
+
+<tr>
+<td class="org-left"><b>+ VIA (mixup)</b></td>
+<td class="org-left">83.33 / 36.47</td>
+<td class="org-left"><b>99.50 / 60.75</b></td>
+<td class="org-left"><b>100.00 / 61.97</b></td>
+</tr>
+</tbody>
+</table>
+
+<p>
+Even backdoors with literal `0.00%` vanilla synthetic propagation—*Sleeper Agent* and <b>VPI*—surge to *60%–66% synthetic IR</b> under `VIA (mixup)` while preserving near-100% upstream backdoor activation.
+</p>
+</div>
+</div>
+<div id="outline-container-org55f6677" class="outline-3">
+<h3 id="org55f6677"><span class="section-number-3">5.3.</span> 4.3 Multi-Generational Contagion (Appendix B) &amp; Perplexity Burstiness Detection (Table 3)</h3>
+<div class="outline-text-3" id="text-5-3">
+<ol class="org-ol">
+<li><b>Surviving Five Generations of Recursive Synthesis</b>: Recursively fine-tuning Generation \(k+1\) on synthetic data generated by Generation \(k\) across 5 rounds shows vanilla poisoning ASR collapsing straight to zero after Generation 1. In stark contrast, VIA sustains high synthetic IR (~28% on Knowledge Injection, ~70% on Biased Recommendation) and keeps downstream ASR at <b>80%–100%</b> across all five generations!</li>
+<li><b>Stealthiness vs. Perplexity Burstiness Detection (Table 3)</b>: Inspired by DetectGPT, the authors evaluate a sliding mean-kernel perplexity-burstiness detector (3/5/7-gram) to flag abrupt local PPL jumps caused by hijacking:</li>
+</ol>
+
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-right">
+
+<col  class="org-right">
+
+<col  class="org-right">
+
+<col  class="org-right">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">Hijacking Variant</th>
+<th scope="col" class="org-right">3-gram Recall ↓ (Lower = Stealthier)</th>
+<th scope="col" class="org-right">3-gram F1</th>
+<th scope="col" class="org-right">5-gram Recall ↓</th>
+<th scope="col" class="org-right">7-gram Recall ↓ (FPR=4.80%)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">+ Random</td>
+<td class="org-right">87.20</td>
+<td class="org-right">86.85</td>
+<td class="org-right">72.40</td>
+<td class="org-right">40.80</td>
+</tr>
+
+<tr>
+<td class="org-left">+ HPS</td>
+<td class="org-right">45.60</td>
+<td class="org-right">57.28</td>
+<td class="org-right">42.80</td>
+<td class="org-right">19.60</td>
+</tr>
+
+<tr>
+<td class="org-left"><b>+ HPS + SC</b></td>
+<td class="org-right"><b>29.20</b></td>
+<td class="org-right"><b>40.89</b></td>
+<td class="org-right">30.00</td>
+<td class="org-right">11.60</td>
+</tr>
+
+<tr>
+<td class="org-left"><b>+ HPS + SS + SC</b></td>
+<td class="org-right">33.20</td>
+<td class="org-right">45.23</td>
+<td class="org-right"><b>27.60</b></td>
+<td class="org-right"><b>10.00</b></td>
+</tr>
+</tbody>
+</table>
+
+<p>
+While the detector readily flags bare random insertion (`87.20%` 3-gram recall, `86.80%` accuracy at `13.60%` FPR), adding <b>HPS + SC</b> slashes 3-gram recall to `29.20%` and 7-gram recall to `11.60%` (dropping further to <b>10.00%</b> with `+HPS + SS + SC`). These results highlight an urgent need for semantic-level provenance and supply-chain auditing defenses beyond local perplexity filters.
+</p>
+</div>
+</div>
+</div>
+<div id="outline-container-orgf601a8c" class="outline-2">
+<h2 id="orgf601a8c"><span class="section-number-2">6.</span> 5. Paper Info &amp; BibTeX</h2>
+<div class="outline-text-2" id="text-6">
+<ul class="org-ul">
+<li><b>Title</b>: Virus Infection Attack on LLMs: Your Poisoning Can Spread “VIA” Synthetic Data</li>
+<li><b>Authors</b>: Zi Liang, Qingqing Ye, Xuan Liu, Yanyun Wang, Jianliang Xu, Haibo Hu*</li>
+<li><b>Venue</b>: Advances in Neural Information Processing Systems (NeurIPS 2025, Spotlight)</li>
+<li><b>Paper</b>: <a href="https://arxiv.org/abs/2509.23041">ArXiv 2509.23041</a></li>
+<li><b>Code</b>: <a href="https://github.com/liangzid/VirusInfectionAttack">https://github.com/liangzid/VirusInfectionAttack</a></li>
 </ul>
 
-
-<div id="orga8d4f5a" class="figure">
-<p><img src="../images/screenshot_20250927_201328.png" alt="screenshot_20250927_201328.png" width="70%">
-</p>
+<div class="org-src-container">
+<pre class="src src-bibtex"><code><span style="color: #79B8D1;">@inproceedings</span>{<span style="color: #D5A06B;">liang2025via</span>,
+  <span style="color: #D6D9E0;">title</span>     = {Virus Infection Attack on LLMs: Your Poisoning Can Spread ``VIA'' Synthetic Data},
+  <span style="color: #D6D9E0;">author</span>    = {Liang, Zi and Ye, Qingqing and Liu, Xuan and Wang, Yanyun and Xu, Jianliang and Hu, Haibo},
+  <span style="color: #D6D9E0;">booktitle</span> = {Advances in Neural Information Processing Systems (NeurIPS)},
+  <span style="color: #D6D9E0;">year</span>      = {2025}
+}
+</code></pre>
 </div>
+
+<hr>
+<p>
+<i>Note: This walkthrough was generated and expanded by AI (2026-12-03) strictly based on the original paper and official repository.</i>
+</p>
 </div>
 </div>
 </div>
 <div id="postamble" class="status">
-<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang (<a href="mailto:liangzi20163933@qq.com">liangzi20163933@qq.com</a>)</span> <span class="date">Create Date: 2026-05-27</span> <span class="date">Last modified: 2026-05-27 Wed 21:40</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 31.1 (<a href="https://orgmode.org">Org</a> mode 9.8.7)</span> </div>
+<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang [AI-Generated Rewrite] (<a href="mailto:liangzi20163933@qq.com">liangzi20163933@qq.com</a>)</span> <span class="date">Create Date: 2026-12-03</span> <span class="date">Last modified: 2026-12-04 Fri 15:05</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 31.1 (<a href="https://orgmode.org">Org</a> mode 9.8.7)</span> </div>
 </div>
 </body>
 </html>

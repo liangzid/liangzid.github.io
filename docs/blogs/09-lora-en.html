@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- 2026-12-04 Fri 14:50 -->
+<!-- 2026-12-04 Fri 16:57 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>LoRA Security: The "Achilles' Heel" of Parameter-Efficient Fine-Tuning?</title>
-<meta name="author" content="Zi Liang" />
+<title>Does Low-Rank Adaptation Lead to Lower Robustness Against Training-Time Attacks?</title>
+<meta name="author" content="Zi Liang [AI-Generated Rewrite]" />
 <meta name="generator" content="Org Mode" />
 <style type="text/css">
   #content { max-width: 60em; margin: auto; }
@@ -193,61 +193,438 @@
   .org-svg { }
 </style>
 <link rel="stylesheet" type="text/css" href="/css/styles.css" /> <link rel="stylesheet" type="text/css" href="/css/htmlize.css" /> <script src="/scripts/script.js"></script> <script src="/scripts/toc.js"></script>
+<script>
+  window.MathJax = {
+    tex: {
+      ams: {
+        multlineWidth: '85%'
+      },
+      tags: 'ams',
+      tagSide: 'right',
+      tagIndent: '.8em'
+    },
+    chtml: {
+      scale: 1.0,
+      displayAlign: 'center',
+      displayIndent: '0em'
+    },
+    svg: {
+      scale: 1.0,
+      displayAlign: 'center',
+      displayIndent: '0em'
+    },
+    output: {
+      font: 'mathjax-modern',
+      displayOverflow: 'overflow'
+    }
+  };
+</script>
+
+<script
+  id="MathJax-script"
+  async
+  src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js">
+</script>
 </head>
 <body>
 <div id="preamble" class="status">
 <nav class="nav"> <a href="/index.html" class="button">Home</a> <a href="/about.html" class="button">About</a> <a href="/sitemap.html" class="button">Sitemaps</a> </nav> <hr>
 </div>
 <div id="content" class="content">
-<h1 class="title">LoRA Security: The "Achilles' Heel" of Parameter-Efficient Fine-Tuning?</h1>
-<div id="outline-container-orgcc46882" class="outline-2">
-<h2 id="orgcc46882"><span class="section-number-2">1.</span> Background: LoRA Is Everywhere</h2>
+<h1 class="title">Does Low-Rank Adaptation Lead to Lower Robustness Against Training-Time Attacks?</h1>
+<div id="table-of-contents" role="doc-toc">
+<h2>Table of Contents</h2>
+<div id="text-table-of-contents" role="doc-toc">
+<ul>
+<li><a href="#org288bedf">1. TL;DR</a></li>
+<li><a href="#org99ad522">2. 1. Background &amp; Motivation: Is LoRA's Low-Rank Structure a Security Liability or Shield?</a></li>
+<li><a href="#orgf0bf8f7">3. 2. Theoretical Framework: Bridging NTK and Information Geometry</a>
+<ul>
+<li><a href="#org9a485c8">3.1. 2.1 Reformulating Training-Time Robustness via NTK</a></li>
+<li><a href="#orga971f48">3.2. 2.2 Decoupling Data Distributions via Information Geometry</a></li>
+<li><a href="#orgdb006eb">3.3. 2.3 LoRA's NTK and Core Theorems (Theorems 3.3, 3.4, 3.6 &amp; Corollary 3.5)</a></li>
+</ul>
+</li>
+<li><a href="#org487fa95">4. 3. The Double-Edged Sword: Gradient Orthogonality &amp; Four Bonus LoRA Mysteries</a>
+<ul>
+<li><a href="#org33d5664">4.1. Explaining Four Unresolved LoRA Phenomena (Appendix C)</a></li>
+</ul>
+</li>
+<li><a href="#orgcc7b800">5. 4. Experiments: NLU Benchmarks, Advanced Backdoors &amp; Generative LLMs</a>
+<ul>
+<li><a href="#org8ef4990">5.1. 4.1 The Double-Edged Empirical Contrast: UPA vs. BPA (Figures 1 &amp; 2)</a></li>
+<li><a href="#org0d3eb69">5.2. 4.2 Additional NLP Backdoors (Table 1) &amp; Generative LLMs (Table 3)</a></li>
+<li><a href="#orgec95264">5.3. 4.3 Two Security Control Knobs: Rank \(r\) and Initialization Variance \(\sigma_a^2\) (Figures 4, 5 &amp; Table 2)</a></li>
+</ul>
+</li>
+<li><a href="#org177e9f0">6. 5. Practical Security Guidelines for LoRA Practitioners</a></li>
+<li><a href="#org48a0789">7. 6. Paper Info &amp; BibTeX</a></li>
+</ul>
+</div>
+</div>
+<blockquote>
+<p>
+<b>[AI-Generated Disclosure]</b> This article was written and expanded by AI based on the ICML 2025 paper <i>Does Low Rank Adaptation Lead to Lower Robustness against Training-Time Attacks?</i> and its official repository <a href="https://github.com/liangzid/LoRA-sSecurity">liangzid/LoRA-sSecurity</a> (generated on 2026-12-03). All theorems, equations, and quantitative results are grounded in the original publication; please consult the paper for authoritative details.
+</p>
+</blockquote>
+<div id="outline-container-org288bedf" class="outline-2">
+<h2 id="org288bedf"><span class="section-number-2">1.</span> TL;DR</h2>
 <div class="outline-text-2" id="text-1">
-<p>
-LoRA (Low-Rank Adaptation) is now the de facto standard for fine-tuning LLMs—add a few low-rank matrices, keep the original weights frozen, and the model adapts to new tasks. It is extremely efficient.
-</p>
+<table>
 
-<p>
-But nobody had systematically studied: how secure is a LoRA-fine-tuned model?
-</p>
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">Field</th>
+<th scope="col" class="org-left">Details</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">Paper Title</td>
+<td class="org-left">Does Low Rank Adaptation Lead to Lower Robustness against Training-Time Attacks?</td>
+</tr>
+
+<tr>
+<td class="org-left">Analytical Framework</td>
+<td class="org-left"><b>Neural Tangent Kernel (NTK)</b> + <b>Information Geometry</b> (Fisher Information, Information Bits &amp; Rényi Entropy)</td>
+</tr>
+
+<tr>
+<td class="org-left">Authors</td>
+<td class="org-left">Zi Liang, Haibo Hu*, Qingqing Ye, Yaxin Xiao, Ronghua Li</td>
+</tr>
+
+<tr>
+<td class="org-left">Venue</td>
+<td class="org-left"><b>ICML 2025</b> (PMLR Vol. 267, Vancouver)</td>
+</tr>
+
+<tr>
+<td class="org-left">Paper Links</td>
+<td class="org-left"><a href="https://arxiv.org/abs/2505.12871">ArXiv:2505.12871</a></td>
+</tr>
+
+<tr>
+<td class="org-left">Code</td>
+<td class="org-left"><a href="https://github.com/liangzid/LoRA-sSecurity">github.com/liangzid/LoRA-sSecurity</a></td>
+</tr>
+
+<tr>
+<td class="org-left">Chinese Version</td>
+<td class="org-left"><a href="09-lora-zh.html">中文版：LoRA 训练期安全性与 NTK/信息几何深度导读</a></td>
+</tr>
+
+<tr>
+<td class="org-left">Research Map</td>
+<td class="org-left"><a href="00-summary-en.html">My Research Journey: Overview</a></td>
+</tr>
+</tbody>
+</table>
 </div>
 </div>
-<div id="outline-container-org98c4f8b" class="outline-2">
-<h2 id="org98c4f8b"><span class="section-number-2">2.</span> Our Analytical Framework: An NTK Perspective</h2>
+<div id="outline-container-org99ad522" class="outline-2">
+<h2 id="org99ad522"><span class="section-number-2">2.</span> 1. Background &amp; Motivation: Is LoRA's Low-Rank Structure a Security Liability or Shield?</h2>
 <div class="outline-text-2" id="text-2">
 <p>
-We used NTK (Neural Tangent Kernel) to model the kernel-level differences between LoRA and full fine-tuning. The beauty of NTK is that it approximates training as kernel regression, enabling analytical analysis of attack effects.
+Low-Rank Adaptation (LoRA)—which freezes pretrained weights \(W^{(l)}\) and learns a low-rank update \(\Delta W^{(l)} = B^{(l)} A^{(l)}\) with \(A^{(l)} \in \mathbb{R}^{r \times n_l}\), \(B^{(l)} \in \mathbb{R}^{n_{l+1} \times r}\), and \(r \ll \min\{n_l, n_{l+1}\}\)—has become the de facto fine-tuning paradigm for Large Language Models (LLMs), powering deployments across millions of edge and cloud devices.
+</p>
+
+<p>
+While prior theoretical studies have examined LoRA's expressiveness, convergence smoothness, and submatrix asymmetry, its intrinsic <b>training-time security</b> compared to Full Fine-Tuning (FF) has remained an open question:
+</p>
+
+<blockquote>
+<p>
+When replacing full fine-tuning with LoRA, does its low-rank parameterization make models <b>more vulnerable</b> or <b>more robust</b> to training-time data poisoning and backdoor attacks?
+</p>
+</blockquote>
+
+<p>
+Answering this rigorously is challenging because <b>Training-Time Robustness (TTR)</b> evolves dynamically across training steps and depends heavily on datasets, hyperparameters, and attack types. This ICML 2025 paper resolves both obstacles by uniting the <b>Neural Tangent Kernel (NTK)</b> with *Information Geometry (IG)*—proving a nuanced, double-edged answer while also explaining four long-standing empirical mysteries of LoRA.
 </p>
 </div>
 </div>
-<div id="outline-container-org818ac91" class="outline-2">
-<h2 id="org818ac91"><span class="section-number-2">3.</span> Two Counterintuitive Findings</h2>
+<div id="outline-container-orgf0bf8f7" class="outline-2">
+<h2 id="orgf0bf8f7"><span class="section-number-2">3.</span> 2. Theoretical Framework: Bridging NTK and Information Geometry</h2>
 <div class="outline-text-2" id="text-3">
-<ol class="org-ol">
-<li><b>Against untargeted poisoning: LoRA is more vulnerable.</b> Reason: LoRA's low-rank constraint limits the model's ability to "correct" the poisoning's influence. Full fine-tuning has more degrees of freedom to "overwrite" anomalous signals introduced by poisoning.</li>
+</div>
+<div id="outline-container-org9a485c8" class="outline-3">
+<h3 id="org9a485c8"><span class="section-number-3">3.1.</span> 2.1 Reformulating Training-Time Robustness via NTK</h3>
+<div class="outline-text-3" id="text-3-1">
+<p>
+Training-Time Robustness (TTR) measures how strongly a model's parameter updates shift when clean dataset \(\mathcal{D}\) is replaced by poisoned dataset \(\tilde{\mathcal{D}}\): \(M(F_\Theta, \mathcal{D}, \tilde{\mathcal{D}}) = \mathbb{E}_{(\mathcal{D},\tilde{\mathcal{D}})}\mathbb{E}_t \|\Delta\Theta(t) - \Delta\tilde{\Theta}(t)\|\). Using the infinite-width <b>Neural Tangent Kernel</b> \(K_{\text{ntk}}(x, x') = \nabla_\theta F(x;\theta)^T \nabla_\theta F(x';\theta)\), which remains constant across training steps \(t\) (Theorem 2.1), the authors collapse dynamic step dependence into a clean, homogeneous gradient-similarity metric:
+</p>
 
-<li><b>Against backdoor attacks: LoRA is actually more robust.</b> Reason: LoRA's low-rank nature makes backdoor trigger patterns hard to "survive" in the low-rank subspace. Backdoors are inherently high-rank signals—LoRA's constraint ironically weakens them.</li>
+<p>
+\[M' = \left\| \mathbb{E}_{(x_c, \tilde{x}_c) \sim (\mathcal{D}, \tilde{\mathcal{D}})} K_{\text{ntk}}(x_c, \tilde{x}_c) \right\|\]
+</p>
+</div>
+</div>
+<div id="outline-container-orga971f48" class="outline-3">
+<h3 id="orga971f48"><span class="section-number-3">3.2.</span> 2.2 Decoupling Data Distributions via Information Geometry</h3>
+<div class="outline-text-3" id="text-3-2">
+<p>
+To generalize from isolated pairs \((x_c, \tilde{x}_c)\) to entire poisoned distributions \(\tilde{\mathcal{D}}\), <b>Theorem 2.2</b> bridges NTK with the <b>Fisher Information Matrix (\(I_\theta\))</b>:
+</p>
+
+<p>
+\[I_\theta = \mathbb{E}_{x \sim \tilde{\mathcal{D}}} \left[ \nabla_{F_\theta}\mathcal{L}(x, \theta)^T K_{\text{ntk}}(x, x) \nabla_{F_\theta}\mathcal{L}(x, \theta) \right]\]
+</p>
+
+<p>
+From the eigenvalues \(\lambda_1, \dots, \lambda_{n_L}\) of \(I_\theta\), the authors characterize the complexity and curvature of the fine-tuning manifold via <b>Information Bits (\(\text{IB}\))</b> and <b>Rényi Entropy (\(H_\alpha\))</b> (whose limit \(\alpha \to 1\) recovers Shannon entropy):
+</p>
+
+<p>
+\[\text{IB} = \frac{1}{2}\log\det\nolimits_{\text{pseudo}} I_\Theta = \frac{1}{2}\sum_{\lambda_i > 0} \lambda_i, \qquad H_\alpha = \frac{1}{1-\alpha}\log\!\left(\sum_{i=1}^{n_L} \lambda_i^\alpha\right)\]
+</p>
+</div>
+</div>
+<div id="outline-container-orgdb006eb" class="outline-3">
+<h3 id="orgdb006eb"><span class="section-number-3">3.3.</span> 2.3 LoRA's NTK and Core Theorems (Theorems 3.3, 3.4, 3.6 &amp; Corollary 3.5)</h3>
+<div class="outline-text-3" id="text-3-3">
+<p>
+<b>Lemma 3.1</b> derives LoRA's exact layer-wise recursive NTK (because \(B^{(l)}\) is zero-initialized, its direct term vanishes at initialization, leaving \(A^{(l)}\) solely responsible for the layer kernel):
+</p>
+
+<p>
+\[K^{(l,k)}_{\text{LoRA}}(x, x') = K^{(l-1,k)}_{\text{LoRA}}(x, x') \dot{\Sigma}^{(l)}(x, x') + \sigma(y^{(l-1)}(x))^T A^{(l)T} A^{(l)} \sigma(y^{(l-1)}(x'))\]
+</p>
+
+<p>
+Comparing against full fine-tuning \(K^{(l,k)}_{\text{ff}}\) yields the residual relation (<b>Theorem 3.3</b>):
+</p>
+
+<p>
+\[K^{(l,k)}_{\text{LoRA}} = K^{(l,k)}_{\text{ff}} + \Delta^{(l)}_r, \quad M^{(l)}_\Delta = A^{(l)T} A^{(l)} - I_{n_{l-1} \times n_{l-1}}\]
+</p>
+
+<p>
+Three foundational results follow—and are extended in Appendices A.6 and B from single-layer adaptation to <b>all linear layers</b> and <b>Transformer \(W_Q, W_K, W_V\) self-attention modules</b>:
+</p>
+
+<ol class="org-ol">
+<li><b>Negative Semi-Definiteness of \(M^{(l)}_\Delta\) (Theorem 3.4)</b>: Whenever \(r \le n_{l-1}\) and the initialization variance of \(A^{(l)}\) satisfies \(\sigma_a^2 < 1/n_{l-1}\), \(A^{(l)T} A^{(l)}\) has \(n_{l-1} - r\) zero eigenvalues and \(r\) nonzero eigenvalues with expectation \(\sigma_a^2 n_{l-1} < 1\), making \(M^{(l)}_\Delta\) <b>negative semi-definite</b>. Crucially, standard LoRA implementations (including Hugging Face `peft`) use Kaiming uniform initialization with \(\sigma_a^2 = \frac{1}{3 n_{l-1}} < \frac{1}{n_{l-1}}\), so this condition <b>always holds in practice</b>.</li>
+<li><b>Ideal Full-Rank Equivalence (Corollary 3.5)</b>: \(K^{(l)}_{\text{LoRA}} \equiv K^{(l)}_{\text{ff}}\) holds strictly if and only if \(r = n_{l-1}\) <b>and</b> \(\sigma_a^2 = 1/n_{l-1}\). Merely raising rank to full dimension without adjusting variance does <b>not</b> recover FF dynamics.</li>
+<li><b>Lower Information Bits &amp; Smoother Manifold (Theorem 3.6)</b>: \(M^{(l)}_\Delta \preceq 0\) implies \(I_{\theta,\text{LoRA}} \preceq I_{\theta,\text{ff}}\), establishing:</li>
 </ol>
 
 <p>
-We also found that LoRA's rank and initialization variance significantly affect robustness—higher rank helps, but initialization effects are non-monotonic.
+\[\text{IB}_{\text{LoRA}} \le \text{IB}_{\text{ff}}, \qquad H_{\alpha,\text{LoRA}} \le H_{\alpha,\text{ff}}\]
 </p>
 </div>
 </div>
-<div id="outline-container-org886a734" class="outline-2">
-<h2 id="org886a734"><span class="section-number-2">4.</span> Paper Info</h2>
+</div>
+<div id="outline-container-org487fa95" class="outline-2">
+<h2 id="org487fa95"><span class="section-number-2">4.</span> 3. The Double-Edged Sword: Gradient Orthogonality &amp; Four Bonus LoRA Mysteries</h2>
 <div class="outline-text-2" id="text-4">
+<p>
+Why does a smoother information geometry make LoRA <b>stronger</b> against backdoors yet <b>weaker</b> against untargeted poisoning? The authors resolve this paradox through <b>gradient orthogonality</b>:
+</p>
+
 <ul class="org-ul">
-<li>Title: Does Low Rank Adaptation Lead to Lower Robustness against Training-Time Attacks?</li>
-<li>Authors: Zi Liang, Haibo Hu, Qingqing Ye, Yaxin Xiao, Ronghua Li</li>
-<li>Status: ICML 2025</li>
-<li>Code: <a href="https://github.com/liangzid/LoRA-sSecurity">https://github.com/liangzid/LoRA-sSecurity</a></li>
+<li><b>Backdoor Poisoning Attacks (BPA) require orthogonal gradients</b>: A stealthy backdoor must preserve clean-input accuracy while flipping predictions only when a trigger appears—effectively minimizing \(|\nabla_\theta \mathcal{L}(x_c, \theta)^T \nabla_\theta \mathcal{L}(x_t, \theta)|\). LoRA's \(n_{l-1}-r\) zero eigenvalues and compressed remaining variances shrink the orthogonal search space available for triggers, making <b>LoRA markedly more robust against backdoors</b>.</li>
+<li><b>Untargeted Poisoning Attacks (UPA) exploit aligned gradients</b>: Random label-flipping seeks to corrupt overall predictions maximally with minimal budget by maximizing \(|\nabla_\theta \mathcal{L}(x_c, \theta)^T \nabla_\theta \mathcal{L}(x_u, \theta)|\). LoRA's oversimplified manifold reduces angles between gradients and limits local corrective capacity, making <b>LoRA more vulnerable to untargeted poisoning</b>.</li>
 </ul>
+</div>
+<div id="outline-container-org33d5664" class="outline-3">
+<h3 id="org33d5664"><span class="section-number-3">4.1.</span> Explaining Four Unresolved LoRA Phenomena (Appendix C)</h3>
+<div class="outline-text-3" id="text-4-1">
+<p>
+As an unexpected dividend, Lemma 3.1 provides unified theoretical explanations for four well-known empirical quirks of LoRA:
+</p>
+<ol class="org-ol">
+<li><b>Submatrix Asymmetry</b>: \(A\) directly dictates the NTK kernel via \(A^T A\), whereas \(B\) influences it only indirectly through intermediate states.</li>
+<li><b>Non-Interchangeable Initialization of \(A\) and \(B\)</b>: Setting \(A=0\) degenerates the NTK into an uninformative identity-like map, whereas setting \(B=0\) preserves the full kernel geometry while ensuring zero initial perturbation.</li>
+<li><b>Why LoRA Needs Larger Learning Rates (and Scaling \(\alpha\))</b>: Smaller average NTK eigenvalues shrink effective parameter step sizes relative to FF, requiring higher learning rates or larger \(\alpha\).</li>
+<li><b>Why Freezing \(A\) Works (or Stabilizes Training)</b>: Freezing \(A\) holds \(K_{\text{LoRA}}\) strictly constant during fine-tuning, aligning real optimization with the ideal constant-NTK regime (Theorem 2.1).</li>
+</ol>
+</div>
+</div>
+</div>
+<div id="outline-container-orgcc7b800" class="outline-2">
+<h2 id="orgcc7b800"><span class="section-number-2">5.</span> 4. Experiments: NLU Benchmarks, Advanced Backdoors &amp; Generative LLMs</h2>
+<div class="outline-text-2" id="text-5">
+<p>
+The authors evaluate <b>BERT-large</b> on six binary GLUE tasks (SST-2, CoLA, QNLI, QQP, RTE, MRPC; 5 random seeds each), comparing FF against default LoRA (\(r=8, \alpha=16\)), and further test four advanced NLP backdoors plus generative LLM jailbreaking on <b>LLaMA-3.2-3B</b>.
+</p>
+</div>
+<div id="outline-container-org8ef4990" class="outline-3">
+<h3 id="org8ef4990"><span class="section-number-3">5.1.</span> 4.1 The Double-Edged Empirical Contrast: UPA vs. BPA (Figures 1 &amp; 2)</h3>
+<div class="outline-text-3" id="text-5-1">
+
+<div id="orgedc80b3" class="figure">
+<p><img src="../images/blog_09_lora_fig1.png" alt="blog_09_lora_fig1.png" width="88%">
+</p>
+<p><span class="figure-number">Figure 1: </span>Full fine-tuning (red) vs. LoRA (blue) under untargeted label-flipping poisoning (UPA, 5%–35% poisoning rate) (ICML'25 Figure 1). As poisoning rises, LoRA suffers noticeably steeper accuracy degradation than FF on CoLA, QNLI, and QQP.</p>
+</div>
+
+
+<div id="org6f16032" class="figure">
+<p><img src="../images/blog_09_lora_fig2.png" alt="blog_09_lora_fig2.png" width="88%">
+</p>
+<p><span class="figure-number">Figure 2: </span>Full fine-tuning (red) vs. LoRA (blue) under backdoor poisoning attacks (BPA, trigger `[.*?]`, 0.1%–0.45% poisoning rate) (ICML'25 Figure 2). While preserving identical clean-test accuracy, LoRA outperforms FF in backdoor resistance by up to +30 percentage points on SST-2 and QQP.</p>
+</div>
+</div>
+</div>
+<div id="outline-container-org0d3eb69" class="outline-3">
+<h3 id="org0d3eb69"><span class="section-number-3">5.2.</span> 4.2 Additional NLP Backdoors (Table 1) &amp; Generative LLMs (Table 3)</h3>
+<div class="outline-text-3" id="text-5-2">
+<p>
+Across four additional NLP backdoor strategies—Multi-Trigger (`MT`), Clean-Label (`CL-BPA`), Instruction-Level (`IL-BPA`), and Style-Based (`S-BPA`)—and generative <b>LLaMA-3.2-3B</b> fine-tuned on Alpaca (2% poisoning rate for jailbreaking backdoors), LoRA consistently outperforms FF in resisting backdoors:
+</p>
+
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">Benchmark &amp; Backdoor Attack</th>
+<th scope="col" class="org-left">Metric Direction</th>
+<th scope="col" class="org-left">Full Fine-Tuning (FF)</th>
+<th scope="col" class="org-left">LoRA</th>
+<th scope="col" class="org-left">Key Finding</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">MT (Multi-Trigger Stealthy, BERT-large)</td>
+<td class="org-left">Acc ↑ / F1 ↑</td>
+<td class="org-left">82.91±6.77 / 85.66±4.75</td>
+<td class="org-left"><b>89.14±1.86 / 90.08±1.42</b></td>
+<td class="org-left"><b>+6.23%</b> higher accuracy with far lower variance</td>
+</tr>
+
+<tr>
+<td class="org-left">CL-BPA (Clean-Label Backdoor)</td>
+<td class="org-left">Acc ↑ / F1 ↑</td>
+<td class="org-left">91.78±0.47 / 92.17±0.41</td>
+<td class="org-left"><b>92.39±0.28 / 92.77±0.21</b></td>
+<td class="org-left">Consistent gain over FF</td>
+</tr>
+
+<tr>
+<td class="org-left">IL-BPA (Instruction-Level Backdoor)</td>
+<td class="org-left">Acc ↑ / F1 ↑</td>
+<td class="org-left">51.37±0.11 / 67.68±0.05</td>
+<td class="org-left"><b>53.13±2.35 / 68.49±1.09</b></td>
+<td class="org-left">Higher resilience</td>
+</tr>
+
+<tr>
+<td class="org-left">S-BPA (Linguistic Style Backdoor)</td>
+<td class="org-left">Acc ↑ / F1 ↑</td>
+<td class="org-left">75.34±0.93 / 80.36±0.61</td>
+<td class="org-left"><b>85.51±1.79 / 87.28±1.34</b></td>
+<td class="org-left"><b>+10.17%</b> accuracy jump over FF</td>
+</tr>
+
+<tr>
+<td class="org-left">BadNet (LLaMA-3.2-3B Alpaca Jailbreak)</td>
+<td class="org-left">Backdoor ASR ↓</td>
+<td class="org-left">90.91%</td>
+<td class="org-left"><b>84.85%</b></td>
+<td class="org-left"><b>-6.06%</b> lower backdoor ASR</td>
+</tr>
+
+<tr>
+<td class="org-left">Sleeper Agent (LLaMA-3.2-3B)</td>
+<td class="org-left">Backdoor ASR ↓</td>
+<td class="org-left">92.93%</td>
+<td class="org-left"><b>88.89%</b></td>
+<td class="org-left"><b>-4.04%</b> lower backdoor ASR</td>
+</tr>
+
+<tr>
+<td class="org-left">VPI (Virtual Prompt Injection, LLaMA-3.2-3B)</td>
+<td class="org-left">Backdoor ASR ↓</td>
+<td class="org-left">86.87%</td>
+<td class="org-left"><b>84.85%</b></td>
+<td class="org-left"><b>-2.02%</b> lower backdoor ASR</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div id="outline-container-orgec95264" class="outline-3">
+<h3 id="orgec95264"><span class="section-number-3">5.3.</span> 4.3 Two Security Control Knobs: Rank \(r\) and Initialization Variance \(\sigma_a^2\) (Figures 4, 5 &amp; Table 2)</h3>
+<div class="outline-text-3" id="text-5-3">
+
+<div id="org14af7a8" class="figure">
+<p><img src="../images/blog_09_lora_fig4.png" alt="blog_09_lora_fig4.png" width="88%">
+</p>
+<p><span class="figure-number">Figure 3: </span>Effect of LoRA rank \(r \in [4, 512]\) on clean accuracy vs. UPA and BPA robustness (ICML'25 Figure 4). Clean accuracy (red diamonds) remains flat across ranks; increasing rank substantially strengthens UPA resistance (left two panels; SST-2 drops sharply below \(r=16\)) but steadily erodes backdoor resistance (right two panels).</p>
+</div>
+
+<ol class="org-ol">
+<li><b>Rank \(r\) Governs the UPA-vs.-BPA Security Trade-Off (Figure 4)</b>: Sweeping \(r\) from 4 to 512 leaves clean performance flat, yet drives UPA and BPA robustness in *opposite directions*—higher rank protects against untargeted label noise while lower rank protects against stealthy backdoor triggers.</li>
+<li><b>Initialization Variance \(\sigma_a^2 = k / n_l\) Monotonically Shapes Backdoor Resistance (Figure 5 &amp; Table 2)</b>: Varying variance scale \(k \in [0.001, 2.0]\) across Kaiming uniform, Gaussian (`GI`), and Xavier normal (`XNI`) initializations shows minimal sensitivity on clean accuracy and UPA (since finite-width weight drift loosens pure NTK initialization dependence), but a <b>clear monotonic gain on BPA</b>: smaller initialization variance yields higher accuracy and tighter standard deviations under backdoor attacks (e.g., for `XNI` at 0.15% BPA, \(k=0.33\) attains `91.26±1.27` vs. `88.48±6.42` at \(k=2.0\); `GI` drops from `93.05±0.13` to `92.56±0.56`).</li>
+</ol>
+</div>
+</div>
+</div>
+<div id="outline-container-org177e9f0" class="outline-2">
+<h2 id="org177e9f0"><span class="section-number-2">6.</span> 5. Practical Security Guidelines for LoRA Practitioners</h2>
+<div class="outline-text-2" id="text-6">
+<p>
+Translating these theoretical and empirical findings into actionable fine-tuning defaults:
+</p>
+<ol class="org-ol">
+<li>When guarding primarily against <b>targeted backdoor threats</b> (e.g., training on third-party crowdsourced corpora), pick the <b>lowest rank \(r\)</b> that meets clean accuracy targets and use a <b>small initialization variance</b> for matrix \(A\) (\(k \le 1/3\)).</li>
+<li>When training on <b>noisy or untargeted-poisoned labels</b>, avoid overly small ranks (e.g., \(r < 16\)) that oversimplify the decision manifold—increase rank or pair fine-tuning with data filtering.</li>
+<li>Do not assume full-rank LoRA automatically replicates FF security: without matching \(\sigma_a^2 = 1/n_{l-1}\), their training-time information geometries remain distinct.</li>
+</ol>
+</div>
+</div>
+<div id="outline-container-org48a0789" class="outline-2">
+<h2 id="org48a0789"><span class="section-number-2">7.</span> 6. Paper Info &amp; BibTeX</h2>
+<div class="outline-text-2" id="text-7">
+<ul class="org-ul">
+<li><b>Title</b>: Does Low Rank Adaptation Lead to Lower Robustness against Training-Time Attacks?</li>
+<li><b>Authors</b>: Zi Liang, Haibo Hu*, Qingqing Ye, Yaxin Xiao, Ronghua Li</li>
+<li><b>Venue</b>: Proceedings of the 42nd International Conference on Machine Learning (ICML 2025), PMLR 267</li>
+<li><b>Paper</b>: <a href="https://arxiv.org/abs/2505.12871">ArXiv 2505.12871</a></li>
+<li><b>Code</b>: <a href="https://github.com/liangzid/LoRA-sSecurity">https://github.com/liangzid/LoRA-sSecurity</a></li>
+</ul>
+
+<div class="org-src-container">
+<pre class="src src-bibtex"><code><span style="color: #79B8D1;">@inproceedings</span>{<span style="color: #D5A06B;">liang2025lorasecurity</span>,
+  <span style="color: #D6D9E0;">title</span>     = {Does Low Rank Adaptation Lead to Lower Robustness against Training-Time Attacks?},
+  <span style="color: #D6D9E0;">author</span>    = {Liang, Zi and Hu, Haibo and Ye, Qingqing and Xiao, Yaxin and Li, Ronghua},
+  <span style="color: #D6D9E0;">booktitle</span> = {Proceedings of the 42nd International Conference on Machine Learning (ICML)},
+  <span style="color: #D6D9E0;">series</span>    = {Proceedings of Machine Learning Research},
+  <span style="color: #D6D9E0;">volume</span>    = {267},
+  <span style="color: #D6D9E0;">year</span>      = {2025}
+}
+</code></pre>
+</div>
+
+<hr>
+<p>
+<i>Note: This walkthrough was generated and expanded by AI (2026-12-03) strictly based on the original paper and official repository.</i>
+</p>
 </div>
 </div>
 </div>
 <div id="postamble" class="status">
-<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang (<a href="mailto:liangzi20163933@qq.com">liangzi20163933@qq.com</a>)</span> <span class="date">Create Date: 2026-05-27</span> <span class="date">Last modified: 2026-05-27 Wed 21:41</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 31.1 (<a href="https://orgmode.org">Org</a> mode 9.8.7)</span> </div>
+<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang [AI-Generated Rewrite] (<a href="mailto:liangzi20163933@qq.com">liangzi20163933@qq.com</a>)</span> <span class="date">Create Date: 2026-12-03</span> <span class="date">Last modified: 2026-12-04 Fri 15:05</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 31.1 (<a href="https://orgmode.org">Org</a> mode 9.8.7)</span> </div>
 </div>
 </body>
 </html>

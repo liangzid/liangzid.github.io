@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- 2026-12-04 Fri 14:50 -->
+<!-- 2026-12-04 Fri 16:57 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Argus: Multi-Agent Ensemble for Full-Chain Security Vulnerability Detection</title>
-<meta name="author" content="Zi Liang" />
+<title>Argus: Reorchestrating Static Analysis via a Multi-Agent Ensemble for Full-Chain Security Vulnerability Detection</title>
+<meta name="author" content="Zi Liang [AI-Generated Rewrite]" />
 <meta name="generator" content="Org Mode" />
 <style type="text/css">
   #content { max-width: 60em; margin: auto; }
@@ -193,59 +193,437 @@
   .org-svg { }
 </style>
 <link rel="stylesheet" type="text/css" href="/css/styles.css" /> <link rel="stylesheet" type="text/css" href="/css/htmlize.css" /> <script src="/scripts/script.js"></script> <script src="/scripts/toc.js"></script>
+<script>
+  window.MathJax = {
+    tex: {
+      ams: {
+        multlineWidth: '85%'
+      },
+      tags: 'ams',
+      tagSide: 'right',
+      tagIndent: '.8em'
+    },
+    chtml: {
+      scale: 1.0,
+      displayAlign: 'center',
+      displayIndent: '0em'
+    },
+    svg: {
+      scale: 1.0,
+      displayAlign: 'center',
+      displayIndent: '0em'
+    },
+    output: {
+      font: 'mathjax-modern',
+      displayOverflow: 'overflow'
+    }
+  };
+</script>
+
+<script
+  id="MathJax-script"
+  async
+  src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js">
+</script>
 </head>
 <body>
 <div id="preamble" class="status">
 <nav class="nav"> <a href="/index.html" class="button">Home</a> <a href="/about.html" class="button">About</a> <a href="/sitemap.html" class="button">Sitemaps</a> </nav> <hr>
 </div>
 <div id="content" class="content">
-<h1 class="title">Argus: Multi-Agent Ensemble for Full-Chain Security Vulnerability Detection</h1>
-<div id="outline-container-org8790207" class="outline-2">
-<h2 id="org8790207"><span class="section-number-2">1.</span> Background: The "Island Problem" of Static Analysis Tools</h2>
+<h1 class="title">Argus: Reorchestrating Static Analysis via a Multi-Agent Ensemble for Full-Chain Security Vulnerability Detection</h1>
+<div id="table-of-contents" role="doc-toc">
+<h2>Table of Contents</h2>
+<div id="text-table-of-contents" role="doc-toc">
+<ul>
+<li><a href="#org87f749a">1. TL;DR</a></li>
+<li><a href="#orge8c8ebe">2. 1. Background &amp; Motivation: Shifting from SAST-Centered to LLM-Centered Auditing</a></li>
+<li><a href="#org53b6d97">3. 2. Formalization &amp; System Architecture</a>
+<ul>
+<li><a href="#org43b25ef">3.1. 2.1 Taint Data Flow &amp; Vulnerability Detection Formulation</a></li>
+<li><a href="#orgf4c5cd4">3.2. 2.2 The Argus Multi-Agent Workflow</a></li>
+<li><a href="#org087bddb">3.3. 2.3 Engine 1: RAG-Enhanced Full Supply-Chain Sink Scanning</a></li>
+<li><a href="#orgcc0789f">3.4. 2.4 Engine 2: \(Re^3\) (Retrieval, Recursion, and Review) Data-Flow Analysis</a></li>
+</ul>
+</li>
+<li><a href="#org0e9efbf">4. 3. Industrial-Scale Evaluation &amp; Quantitative Results</a>
+<ul>
+<li><a href="#orgcc2c366">4.1. 3.1 End-to-End Detection &amp; Token Efficiency (Tables 1–3)</a></li>
+</ul>
+</li>
+<li><a href="#org11df398">5. 4. Deep Case Studies: Why Argus Uncovers Hidden Zero-Days</a>
+<ul>
+<li><a href="#org4a0591d">5.1. 4.1 Case Study I (DataGear): "Recycling" Patched CVEs into Fresh Zero-Day Paths</a></li>
+<li><a href="#org3d4ec02">5.2. 4.2 Case Study II (PublicCMS): Turning Imperfect Sink Guesses into True Zero-Day Seeds</a></li>
+</ul>
+</li>
+<li><a href="#org8047614">6. 5. Limitations &amp; Future Directions</a></li>
+<li><a href="#org6d74988">7. 6. Paper Info &amp; BibTeX</a></li>
+</ul>
+</div>
+</div>
+<blockquote>
+<p>
+<b>[AI-Generated Disclosure]</b> This article was written and expanded by AI based on the ArXiv 2026 paper <i>Argus: Reorchestrating Static Analysis via a Multi-Agent Ensemble for Full-Chain Security Vulnerability Detection</i> (ArXiv:2604.06633) (generated on 2026-12-03). All formal definitions, system components, quantitative benchmarks, and case studies are grounded in the original publication; please consult the paper for authoritative details.
+</p>
+</blockquote>
+<div id="outline-container-org87f749a" class="outline-2">
+<h2 id="org87f749a"><span class="section-number-2">1.</span> TL;DR</h2>
 <div class="outline-text-2" id="text-1">
-<p>
-Static analysis is a foundational technique in software security—analyzing source code without execution to discover vulnerabilities. But existing tools each have their strengths: some excel at memory errors, others at injection flaws, others at data-flow analysis. The problem? They do not talk to each other.
-</p>
+<table>
 
-<p>
-What if we could orchestrate them?
-</p>
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">Field</th>
+<th scope="col" class="org-left">Details</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">Paper Title</td>
+<td class="org-left">Argus: Reorchestrating Static Analysis via a Multi-Agent Ensemble for Full-Chain Security Vulnerability Detection</td>
+</tr>
+
+<tr>
+<td class="org-left">Framework</td>
+<td class="org-left"><b>Argus</b> (Agentic and Retrieval-Augmented Guarding System) + <b>\(Re^3\)</b> (Retrieval, Recursion, and Review) data-flow analysis</td>
+</tr>
+
+<tr>
+<td class="org-left">Authors</td>
+<td class="org-left">Zi Liang*, Qipeng Xie*, Jun He†, Bohuan Xue, Weizheng Wang, Yuandao Cai, Fei Luo, Boxian Zhang, Haibo Hu†, Kaishun Wu (*Equal contribution, †Corresponding authors)</td>
+</tr>
+
+<tr>
+<td class="org-left">Affiliations</td>
+<td class="org-left">The Hong Kong Polytechnic University, HKUST, SF Express, Great Bay University</td>
+</tr>
+
+<tr>
+<td class="org-left">Status</td>
+<td class="org-left"><b>ArXiv Preprint 2026</b></td>
+</tr>
+
+<tr>
+<td class="org-left">Paper Link</td>
+<td class="org-left"><a href="https://arxiv.org/abs/2604.06633">ArXiv 2604.06633</a></td>
+</tr>
+
+<tr>
+<td class="org-left">Chinese Version</td>
+<td class="org-left"><a href="13-argus-zh.html">中文版：Argus 多 Agent 全链路漏洞检测深度导读</a></td>
+</tr>
+
+<tr>
+<td class="org-left">Research Map</td>
+<td class="org-left"><a href="00-summary-en.html">My Research Journey: Overview</a></td>
+</tr>
+</tbody>
+</table>
 </div>
 </div>
-<div id="outline-container-orgecbb822" class="outline-2">
-<h2 id="orgecbb822"><span class="section-number-2">2.</span> Argus: A Multi-Agent Ensemble</h2>
+<div id="outline-container-orge8c8ebe" class="outline-2">
+<h2 id="orge8c8ebe"><span class="section-number-2">2.</span> 1. Background &amp; Motivation: Shifting from SAST-Centered to LLM-Centered Auditing</h2>
 <div class="outline-text-2" id="text-2">
 <p>
-Argus's core idea is to use a multi-agent ensemble to orchestrate multiple static analysis tools. Each agent specializes in one analysis technique, and they communicate through a coordinator—like a "security analysis team" where each member handles their area of expertise, but information is shared across the team.
+Modern software ecosystems face an escalating wave of security flaws, with more than 50,000 Common Vulnerabilities and Exposures (CVEs) disclosed in 2025 alone. Static Application Security Testing (SAST) tools—such as CodeQL, Meta Infer, and Snyk Code—rely on static taint analysis to trace untrusted inputs from <b>sources</b> to sensitive <b>sinks</b>. In large, actively maintained industrial repositories, however, both traditional SAST and first-generation LLM-assisted approaches hit three fundamental walls:
+</p>
+
+<ol class="org-ol">
+<li><b>Isolated Repository Silos &amp; Supply-Chain Blind Spots</b>: Handcrafted symbolic rules lack coverage for novel, framework-specific vulnerabilities and typically analyze the target repository in isolation, ignoring risky sinks inherited through third-party dependency trees.</li>
+<li><b>Stealthy Data-Flow Interruptions</b>: Advanced language features—such as Java reflection, multithreading, pointer aliasing, and heavy framework abstractions—routinely sever static taint paths in CodeQL, causing real vulnerabilities to go undetected.</li>
+<li><b>Shallow Single-Pass LLM Integration</b>: Prior LLM+SAST pipelines (e.g., IRIS) treat the SAST engine as the backbone and drop in an LLM for single-pass sink classification, suffering from hallucinations, massive false positives, restricted reasoning depth, and poor real-world recall.</li>
+</ol>
+
+<p>
+To overcome these limitations, we propose <b>Argus (Agentic and Retrieval-Augmented Guarding System)</b>:
+</p>
+
+<blockquote>
+<p>
+Rather than using LLMs merely as an auxiliary helper inside a rigid SAST pipeline, Argus reorchestrates static analysis into an *LLM-centered multi-agent workflow*—elevating specialized LLM agents to first-class citizens while coordinating dependency supply-chain intelligence, RAG, ReAct verification, and bidirectional CodeQL reasoning into a unified full-chain vulnerability discovery engine.
+</p>
+</blockquote>
+</div>
+</div>
+<div id="outline-container-org53b6d97" class="outline-2">
+<h2 id="org53b6d97"><span class="section-number-2">3.</span> 2. Formalization &amp; System Architecture</h2>
+<div class="outline-text-2" id="text-3">
+</div>
+<div id="outline-container-org43b25ef" class="outline-3">
+<h3 id="org43b25ef"><span class="section-number-3">3.1.</span> 2.1 Taint Data Flow &amp; Vulnerability Detection Formulation</h3>
+<div class="outline-text-3" id="text-3-1">
+<p>
+Given a codebase \(S = \{S_i\}_{i=1,\dots,N_S}\) with content nodes \(V_S\) (variables, arrays, map entries, object fields) and access paths \(E_S\), a data flow from a source to a sink is a contiguous chain of logical edge triples:
 </p>
 
 <p>
-This enables detection of vulnerabilities across full attack chains—from injection flaws to privilege escalation to data exfiltration, end to end.
+\[F_S^{(v_i^1, v_k^n)} = \left\langle (v_i^1, e_j^1, v_k^1)_1, \dots, (v_i^n, e_j^n, v_k^n)_n \right\rangle, \qquad v_k^{m-1} = v_i^m \;\; (m=2,\dots,n)\]
 </p>
-</div>
-</div>
-<div id="outline-container-org17d77d3" class="outline-2">
-<h2 id="org17d77d3"><span class="section-number-2">3.</span> Practical Results</h2>
-<div class="outline-text-2" id="text-3">
+
 <p>
-On real-world software projects, Argus discovered more vulnerabilities than any single tool, with lower false-positive rates. The multi-agent advantage is especially pronounced for complex, cross-component, cross-stage vulnerability detection.
+Given unauthorized input sources \(V_{so}\) and dangerous sinks \(V_{si}\), vulnerability detection aims to construct \((V_{so}, V_{si})\) and recover all reachable, unsanitized taint paths:
+</p>
+
+<p>
+\[F_S^{\text{vul}} = \left\{ F_S^{(v_{so}, v_{si})} \;\middle|\; v_{so} \in V_{so},\; v_{si} \in V_{si} \right\}\]
 </p>
 </div>
 </div>
-<div id="outline-container-org9a6f886" class="outline-2">
-<h2 id="org9a6f886"><span class="section-number-2">4.</span> Paper Info</h2>
-<div class="outline-text-2" id="text-4">
+<div id="outline-container-orgf4c5cd4" class="outline-3">
+<h3 id="orgf4c5cd4"><span class="section-number-3">3.2.</span> 2.2 The Argus Multi-Agent Workflow</h3>
+<div class="outline-text-3" id="text-3-2">
+
+<div id="orgfa67182" class="figure">
+<p><img src="../images/blog_13_argus_pdf_fig2.png" alt="blog_13_argus_pdf_fig2.png" width="92%">
+</p>
+<p><span class="figure-number">Figure 1: </span>Overall workflow of the Argus framework (Paper Figure 2, illustrated with actual execution outputs on PublicCMS). Argus couples dependency parsing, RAG-based CVE retrieval, ReAct PoC generation/verification, CodeQL rule generation, and \(Re^3\) bidirectional flow scanning and review to deliver auditable vulnerability reports.</p>
+</div>
+
+<p>
+Argus decomposes end-to-end static security auditing into two tightly coupled engines:
+</p>
+</div>
+</div>
+<div id="outline-container-org087bddb" class="outline-3">
+<h3 id="org087bddb"><span class="section-number-3">3.3.</span> 2.3 Engine 1: RAG-Enhanced Full Supply-Chain Sink Scanning</h3>
+<div class="outline-text-3" id="text-3-3">
+<ol class="org-ol">
+<li><b>Dependency Parsing</b>: Parses project build manifests (e.g., Java `pom.xml`) to inventory active third-party dependencies, versions, and concrete call sites across the codebase.</li>
+<li><b>Dual-Source Parallel RAG Retrieval</b>:
 <ul class="org-ul">
-<li>Title: Argus: Reorchestrating Static Analysis via a Multi-Agent Ensemble for Full-Chain Security Vulnerability Detection</li>
-<li>Authors: Zi Liang, Qipeng Xie, Jun He, Bohuan Xue, Weizheng Wang, Yuandao Cai, Fei Luo, Boxian Zhang, Haibo Hu, Kaishun Wu</li>
-<li>Status: Preprint 2026</li>
-<li>Paper: <a href="https://arxiv.org/abs/2604.06633">https://arxiv.org/abs/2604.06633</a></li>
+<li><b>Authoritative Sources</b>: Queries NVD, OSV, GitHub Security Advisories (GHSA), and Snyk in parallel to build structured vulnerability profiles (descriptions, severities, affected versions, CVE IDs).</li>
+<li><b>Community Sources</b>: Hierarchically mines vulnerability-related issues from both primary dependency repositories and their forks, scoring items with three quantitative criteria: <b>relevance score \(\alpha_r\)</b> (initialized at 0.5, +0.4 for speculative early-warning cues like "potential"/"early", +0.1 for explicit security terms, -0.1 if already assigned a CVE), <b>credibility score</b> \(\alpha_c = 0.3 + \min(N_c \times 0.05, 0.3)\) (where \(N_c\) is the issue comment count), and <b>content quality score \(\alpha_q\)</b>.</li>
+</ul></li>
+<li><b>ReAct PoC Generation &amp; Exploitability Verification</b>: A dedicated PoC Agent follows the ReAct loop to reason about root causes, vulnerable code idioms, and attack scenarios, synthesizing verifiable proof-of-concept snippets alongside secure patches. Verified PoCs both ground sink precision and provide high-signal context for downstream zero-day discovery.</li>
+</ol>
+
+
+<div id="orgac418be" class="figure">
+<p><img src="../images/blog_13_argus_pdf_fig3.png" alt="blog_13_argus_pdf_fig3.png" width="78%">
+</p>
+<p><span class="figure-number">Figure 2: </span>Structured vulnerability summary produced by the Argus RAG agent (Paper Figure 3). For dependency `org.apache.poi:poi-ooxml`, the agent ties `CVE-2025-31672` to an 8/8 quality check, targeted usage queries, and ranked security documents to pinpoint candidate sinks.</p>
+</div>
+</div>
+</div>
+<div id="outline-container-orgcc0789f" class="outline-3">
+<h3 id="orgcc0789f"><span class="section-number-3">3.4.</span> 2.4 Engine 2: \(Re^3\) (Retrieval, Recursion, and Review) Data-Flow Analysis</h3>
+<div class="outline-text-3" id="text-3-4">
+<p>
+To resolve stealthy taint interruptions in CodeQL, Argus introduces <b>\(Re^3\)</b>:
+</p>
+<ol class="org-ol">
+<li><b>Retrieval</b>: Invoke CodeQL forward taint analysis toward each candidate sink; directly reachable flows proceed to Review, while unreachable sinks escalate to Recursion.</li>
+<li><b>Recursion (Backward–Forward Bridging)</b>: Starting from each unreachable sink, Argus iteratively traces upstream callers backward to build a call tree whose leaves represent uppermost callers. Treating these leaves as <b>surrogate sinks</b>, Argus runs forward CodeQL taint scanning from sources to the surrogate leaves and stitches the forward flows to the backward call paths—bridging static analysis gaps caused by reflection or framework indirection.</li>
+<li><b>Review</b>: A dedicated Flow Review Agent audits every candidate chain in three stages: (i) <b>End-to-End Reachability Analysis</b> (checking `if/else`, `switch`, `try/catch`, and validation guards), (ii) <b>Hop-by-Hop Analysis</b> (inspecting every taint transition for sanitization, encoding, or type casting that neutralizes exploitation), and (iii) <b>Document Export</b> (producing a hop-by-hop vulnerability dossier for human verification).</li>
+</ol>
+</div>
+</div>
+</div>
+<div id="outline-container-org0e9efbf" class="outline-2">
+<h2 id="org0e9efbf"><span class="section-number-2">4.</span> 3. Industrial-Scale Evaluation &amp; Quantitative Results</h2>
+<div class="outline-text-2" id="text-4">
+<p>
+Argus is evaluated on <b>seven large, actively maintained open-source Java codebases*—each exceeding 120k lines of code and totaling *over 2.5 million LoC</b> (up to 44.9k GitHub stars)—against standard <b>CodeQL</b> and <b>IRIS</b> (ICLR 2025, the state-of-the-art LLM-assisted Java SAST system). Experiments run entirely on CPU servers (512 GB RAM, zero local GPUs) using `Claude-3.5-Sonnet` and `Claude-4.5-Sonnet` backends.
+</p>
+</div>
+<div id="outline-container-orgcc2c366" class="outline-3">
+<h3 id="orgcc2c366"><span class="section-number-3">4.1.</span> 3.1 End-to-End Detection &amp; Token Efficiency (Tables 1–3)</h3>
+<div class="outline-text-3" id="text-4-1">
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-right">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">Repository</th>
+<th scope="col" class="org-left">LoC / Stars</th>
+<th scope="col" class="org-right">CodeQL (#Vuln.)</th>
+<th scope="col" class="org-left">IRIS (#Sinks / #Vuln.)</th>
+<th scope="col" class="org-left">IRIS Tokens</th>
+<th scope="col" class="org-left"><b>Argus (#Sinks / #Vuln.)</b></th>
+<th scope="col" class="org-left"><b>Argus Tokens</b></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">PublicCMS</td>
+<td class="org-left">335k / 2.1k★</td>
+<td class="org-right">0</td>
+<td class="org-left">5,840 / 0</td>
+<td class="org-left">35,500</td>
+<td class="org-left"><b>8 / 6</b></td>
+<td class="org-left">194,538</td>
+</tr>
+
+<tr>
+<td class="org-left">JeecgBoot</td>
+<td class="org-left">642k / 44.9k★</td>
+<td class="org-right">0</td>
+<td class="org-left">8,350 / 0</td>
+<td class="org-left">42,400</td>
+<td class="org-left"><b>9 / 3</b></td>
+<td class="org-left">254,392</td>
+</tr>
+
+<tr>
+<td class="org-left">Ruoyi</td>
+<td class="org-left">124k / 7.9k★</td>
+<td class="org-right">0</td>
+<td class="org-left">980 / 0</td>
+<td class="org-left">22,300</td>
+<td class="org-left"><b>3 / 3</b></td>
+<td class="org-left">32,836</td>
+</tr>
+
+<tr>
+<td class="org-left">JSPWiki</td>
+<td class="org-left">161k / 111★</td>
+<td class="org-right">0</td>
+<td class="org-left">1,828 / 1</td>
+<td class="org-left">24,638</td>
+<td class="org-left"><b>7 / 5</b></td>
+<td class="org-left">67,605</td>
+</tr>
+
+<tr>
+<td class="org-left">DataGear</td>
+<td class="org-left">190k / 1.6k★</td>
+<td class="org-right">0</td>
+<td class="org-left">237 / 0</td>
+<td class="org-left">20,300</td>
+<td class="org-left"><b>11 / 3</b></td>
+<td class="org-left">9,301</td>
+</tr>
+
+<tr>
+<td class="org-left">Yudao-Cloud</td>
+<td class="org-left">230k / 18.4k★</td>
+<td class="org-right">0</td>
+<td class="org-left">2,184 / 0</td>
+<td class="org-left">25,600</td>
+<td class="org-left"><b>9 / 1</b></td>
+<td class="org-left">85,661</td>
+</tr>
+
+<tr>
+<td class="org-left">KeyCloak</td>
+<td class="org-left">841k / 32.0k★</td>
+<td class="org-right">0</td>
+<td class="org-left">13,962 / 0</td>
+<td class="org-left">57,641</td>
+<td class="org-left"><b>19 / 2</b></td>
+<td class="org-left">442,095</td>
+</tr>
+
+<tr>
+<td class="org-left"><b>Total</b></td>
+<td class="org-left"><b>2,523k LoC</b></td>
+<td class="org-right"><b>0</b></td>
+<td class="org-left"><b>33,381 / 1</b></td>
+<td class="org-left">228,379</td>
+<td class="org-left"><b>66 / 23</b></td>
+<td class="org-left">1,086,428</td>
+</tr>
+</tbody>
+</table>
+
+<p>
+Three key findings stand out:
+</p>
+<ol class="org-ol">
+<li><b>Breakthrough Real-World Recall &amp; Zero-Day CVEs</b>: Because these industrial repositories are actively patched, stock CodeQL reports <b>0 vulnerabilities</b> across all seven projects, and IRIS flags <b>33,381 noisy sinks</b> yet detects only <b>1 vulnerability</b> (in JSPWiki). Argus focuses sharply on just <b>66 high-signal sinks</b> and uncovers <b>23 verified vulnerabilities</b> consistently across both Claude-3.5-Sonnet and Claude-4.5-Sonnet—including multiple critical <b>zero-day vulnerabilities officially assigned CVE numbers</b>.</li>
+<li><b>Practical Cost for Industrial Deployment</b>: For a typical multi-ten-thousand-LoC repository, Argus finishes end-to-end analysis in an average of <b>0.44 hours</b> at an average API cost of <b>\$2.54</b> (on 190k-LoC DataGear, Argus uses just 9,301 tokens—less than half of IRIS's 20,300—to discover 3 vulnerabilities).</li>
+<li><b>High Leverage of RAG-Discovered Sinks (Table 4)</b>: Ablation tracking which sinks yield confirmed vulnerabilities shows disproportionate payoff from community RAG intelligence—for instance, a single RAG-discovered sink in DataGear yields <b>3 confirmed vulnerabilities</b>, and a single RAG sink in PublicCMS yields an additional confirmed vulnerability.</li>
+</ol>
+</div>
+</div>
+</div>
+<div id="outline-container-org11df398" class="outline-2">
+<h2 id="org11df398"><span class="section-number-2">5.</span> 4. Deep Case Studies: Why Argus Uncovers Hidden Zero-Days</h2>
+<div class="outline-text-2" id="text-5">
+</div>
+<div id="outline-container-org4a0591d" class="outline-3">
+<h3 id="org4a0591d"><span class="section-number-3">5.1.</span> 4.1 Case Study I (DataGear): "Recycling" Patched CVEs into Fresh Zero-Day Paths</h3>
+<div class="outline-text-3" id="text-5-1">
+
+<div id="org10afbe2" class="figure">
+<p><img src="../images/blog_13_argus_pdf_fig5.png" alt="blog_13_argus_pdf_fig5.png" width="70%">
+</p>
+<p><span class="figure-number">Figure 3: </span>Vulnerable data flows uncovered by Argus in DataGear (Paper Figure 5). Starting from patched `CVE-2024-37759` at sink `evaluateVariableExpression(&hellip;)`, Argus confirms the original flow via `view(&hellip;)` is sanitized, yet \(Re^3\) uncovers two previously unknown, unsanitized exploitable paths via `edit(&hellip;)` (New Flow A) and `delete(&hellip;)` (New Flow B) that reuse the same downstream access chain.</p>
+</div>
+
+<p>
+In DataGear, the RAG agent retrieved historical vulnerability `CVE-2024-37759`, pointing to sink `evaluateVariableExpression`. Although developers had sanitized the originally reported entry point (`DataController.view(&hellip;)`), Argus's \(Re^3\) analysis traversed the shared persistence layer (`buildUniqueRecordCondition` and `mapToSqlParamValue`) and uncovered <b>two unpatched, exploitable variant paths</b> entering through `edit(&hellip;)` and `delete(&hellip;)`. Even patched CVEs therefore act as potent high-value seeds for uncovering incomplete manual fixes.
+</p>
+</div>
+</div>
+<div id="outline-container-org3d4ec02" class="outline-3">
+<h3 id="org3d4ec02"><span class="section-number-3">5.2.</span> 4.2 Case Study II (PublicCMS): Turning Imperfect Sink Guesses into True Zero-Day Seeds</h3>
+<div class="outline-text-3" id="text-5-2">
+<p>
+On PublicCMS, RAG linked dependency `org.apache.poi:poi-ooxml` to `CVE-2025-31672`, and the PoC agent initially hypothesized `DocumentBuilderFactory.newInstance` as a sink. Because it was not the exact exploitable sink, standard forward CodeQL queries failed to connect any source to it. However, during \(Re^3\)'s <b>Recursion</b> phase, backward call-tree traversal walked upward from `newInstance` and promoted its upstream caller `DocToHtmlUtils.excelToHtml` as a surrogate sink—immediately exposing the true reachable vulnerability chain. Even imperfect initial LLM sink hypotheses thus serve as productive search seeds under \(Re^3\).
+</p>
+</div>
+</div>
+</div>
+<div id="outline-container-org8047614" class="outline-2">
+<h2 id="org8047614"><span class="section-number-2">6.</span> 5. Limitations &amp; Future Directions</h2>
+<div class="outline-text-2" id="text-6">
+<p>
+Argus currently relies solely on static taint analysis without dynamic verification such as fuzzing. Integrating Argus's full-chain static candidates with targeted fuzzing harnesses—and fine-tuning the multi-agent ensemble via reinforcement learning rewarded by sink discovery accuracy and data-flow completeness—represent compelling next steps.
+</p>
+</div>
+</div>
+<div id="outline-container-org6d74988" class="outline-2">
+<h2 id="org6d74988"><span class="section-number-2">7.</span> 6. Paper Info &amp; BibTeX</h2>
+<div class="outline-text-2" id="text-7">
+<ul class="org-ul">
+<li><b>Title</b>: Argus: Reorchestrating Static Analysis via a Multi-Agent Ensemble for Full-Chain Security Vulnerability Detection</li>
+<li><b>Authors</b>: Zi Liang*, Qipeng Xie*, Jun He†, Bohuan Xue, Weizheng Wang, Yuandao Cai, Fei Luo, Boxian Zhang, Haibo Hu†, Kaishun Wu</li>
+<li><b>Status</b>: ArXiv Preprint 2026</li>
+<li><b>Paper</b>: <a href="https://arxiv.org/abs/2604.06633">ArXiv 2604.06633</a></li>
 </ul>
+
+<div class="org-src-container">
+<pre class="src src-bibtex"><code><span style="color: #79B8D1;">@article</span>{<span style="color: #D5A06B;">liang2026argus</span>,
+  <span style="color: #D6D9E0;">title</span>   = {Argus: Reorchestrating Static Analysis via a Multi-Agent Ensemble for Full-Chain Security Vulnerability Detection},
+  <span style="color: #D6D9E0;">author</span>  = {Liang, Zi and Xie, Qipeng and He, Jun and Xue, Bohuan and Wang, Weizheng and Cai, Yuandao and Luo, Fei and Zhang, Boxian and Hu, Haibo and Wu, Kaishun},
+  <span style="color: #D6D9E0;">journal</span> = {arXiv preprint arXiv:2604.06633},
+  <span style="color: #D6D9E0;">year</span>    = {2026}
+}
+</code></pre>
+</div>
+
+<hr>
+<p>
+<i>Note: This walkthrough was generated and expanded by AI (2026-12-03) strictly based on the original paper.</i>
+</p>
 </div>
 </div>
 </div>
 <div id="postamble" class="status">
-<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang (<a href="mailto:liangzi20163933@qq.com">liangzi20163933@qq.com</a>)</span> <span class="date">Create Date: 2026-05-27</span> <span class="date">Last modified: 2026-05-27 Wed 21:42</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 31.1 (<a href="https://orgmode.org">Org</a> mode 9.8.7)</span> </div>
+<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang [AI-Generated Rewrite] (<a href="mailto:liangzi20163933@qq.com">liangzi20163933@qq.com</a>)</span> <span class="date">Create Date: 2026-12-03</span> <span class="date">Last modified: 2026-12-04 Fri 15:05</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 31.1 (<a href="https://orgmode.org">Org</a> mode 9.8.7)</span> </div>
 </div>
 </body>
 </html>

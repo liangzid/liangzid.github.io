@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- 2026-12-04 Fri 14:50 -->
+<!-- 2026-12-04 Fri 16:57 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Web Memorization: What Did the LLM Absorb from the Internet?</title>
-<meta name="author" content="Zi Liang" />
+<title>Web Memorization (ASMIA): Decoding LLM Web Memory via Semantic Perturbations and Multi-Layer Attention</title>
+<meta name="author" content="Zi Liang [AI-Generated Rewrite]" />
 <meta name="generator" content="Org Mode" />
 <style type="text/css">
   #content { max-width: 60em; margin: auto; }
@@ -193,63 +193,312 @@
   .org-svg { }
 </style>
 <link rel="stylesheet" type="text/css" href="/css/styles.css" /> <link rel="stylesheet" type="text/css" href="/css/htmlize.css" /> <script src="/scripts/script.js"></script> <script src="/scripts/toc.js"></script>
+<script>
+  window.MathJax = {
+    tex: {
+      ams: {
+        multlineWidth: '85%'
+      },
+      tags: 'ams',
+      tagSide: 'right',
+      tagIndent: '.8em'
+    },
+    chtml: {
+      scale: 1.0,
+      displayAlign: 'center',
+      displayIndent: '0em'
+    },
+    svg: {
+      scale: 1.0,
+      displayAlign: 'center',
+      displayIndent: '0em'
+    },
+    output: {
+      font: 'mathjax-modern',
+      displayOverflow: 'overflow'
+    }
+  };
+</script>
+
+<script
+  id="MathJax-script"
+  async
+  src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js">
+</script>
 </head>
 <body>
 <div id="preamble" class="status">
 <nav class="nav"> <a href="/index.html" class="button">Home</a> <a href="/about.html" class="button">About</a> <a href="/sitemap.html" class="button">Sitemaps</a> </nav> <hr>
 </div>
 <div id="content" class="content">
-<h1 class="title">Web Memorization: What Did the LLM Absorb from the Internet?</h1>
-<div id="outline-container-orge007048" class="outline-2">
-<h2 id="orge007048"><span class="section-number-2">1.</span> Background: The Memorization Problem</h2>
+<h1 class="title">Web Memorization (ASMIA): Decoding LLM Web Memory via Semantic Perturbations and Multi-Layer Attention</h1>
+<div id="table-of-contents" role="doc-toc">
+<h2>Table of Contents</h2>
+<div id="text-table-of-contents" role="doc-toc">
+<ul>
+<li><a href="#orgdef3c93">1. TL;DR</a></li>
+<li><a href="#orge621889">2. 1. Background &amp; Motivation: Why Surface-Form MIAs Fail on Web Corpora</a></li>
+<li><a href="#org0e28747">3. 2. Methodology: The Three-Stage ASMIA Framework</a>
+<ul>
+<li><a href="#org15daa9e">3.1. 2.1 Stage 1: Semantically Diverse Adversarial Sample Generation</a></li>
+<li><a href="#org4affb05">3.2. 2.2 Stage 2: Multi-Layer Attention Feature Extraction</a></li>
+<li><a href="#org6d3e252">3.3. 2.3 Stage 3: Contrastive Membership Classifier</a></li>
+</ul>
+</li>
+<li><a href="#org1b2411e">4. 3. Comparison: Surface-Form MIA vs. Semantic ASMIA</a></li>
+<li><a href="#org66bad14">5. 4. Evaluation &amp; Research Significance</a></li>
+<li><a href="#org55dd6ef">6. 5. Broader Implications</a></li>
+<li><a href="#orgb8c3142">7. 6. Paper Info &amp; BibTeX</a></li>
+</ul>
+</div>
+</div>
+<blockquote>
+<p>
+<b>[AI-Generated Disclosure]</b> This article was written and expanded by AI based on the published abstract, metadata, and project summary of the WWW 2026 paper <i>Decoding Web Memorization: A Semantic Membership Inference Attack on LLMs</i> (generated on 2026-12-03). Because the full ACM Digital Library PDF is currently behind a publisher paywall, no unverified benchmark numbers are estimated or fabricated here; for full quantitative tables, please refer to the <a href="https://dl.acm.org/doi/10.1145/3774904.3792151">official ACM publication</a>.
+</p>
+</blockquote>
+<div id="outline-container-orgdef3c93" class="outline-2">
+<h2 id="orgdef3c93"><span class="section-number-2">1.</span> TL;DR</h2>
 <div class="outline-text-2" id="text-1">
-<p>
-LLMs "see" vast amounts of web content during training. Some of it gets memorized; some does not. Understanding what gets memorized matters—for privacy (did it memorize personal data?), copyright (did it memorize paywalled content?), and safety (did it memorize dangerous knowledge?).
-</p>
+<table>
 
-<p>
-With Zhiyao Wu, we proposed a new membership inference method.
-</p>
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">Field</th>
+<th scope="col" class="org-left">Details</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">Paper Title</td>
+<td class="org-left">Decoding Web Memorization: A Semantic Membership Inference Attack on LLMs</td>
+</tr>
+
+<tr>
+<td class="org-left">Method Name</td>
+<td class="org-left"><b>ASMIA</b> (Adversarial Semantic Membership Inference Attack)</td>
+</tr>
+
+<tr>
+<td class="org-left">Authors</td>
+<td class="org-left">Zhiyao Wu*, Zi Liang*, Haibo Hu (The Hong Kong Polytechnic University)</td>
+</tr>
+
+<tr>
+<td class="org-left">Venue</td>
+<td class="org-left"><b>WWW 2026</b> (The Web Conference 2026), pp. 3624–3632</td>
+</tr>
+
+<tr>
+<td class="org-left">Paper Link</td>
+<td class="org-left"><a href="https://dl.acm.org/doi/10.1145/3774904.3792151">ACM DL (DOI: 10.1145/3774904.3792151)</a> (corrected from an erroneous arXiv link in the previous draft)</td>
+</tr>
+
+<tr>
+<td class="org-left">Chinese Version</td>
+<td class="org-left"><a href="07-web-memorization-zh.html">中文版：Web Memorization (ASMIA) 深度导读</a></td>
+</tr>
+
+<tr>
+<td class="org-left">Research Map</td>
+<td class="org-left"><a href="00-summary-en.html">My Research Journey: Overview</a></td>
+</tr>
+</tbody>
+</table>
 </div>
 </div>
-<div id="outline-container-org36de3bc" class="outline-2">
-<h2 id="org36de3bc"><span class="section-number-2">2.</span> From Text-Level to Semantic-Level</h2>
+<div id="outline-container-orge621889" class="outline-2">
+<h2 id="orge621889"><span class="section-number-2">2.</span> 1. Background &amp; Motivation: Why Surface-Form MIAs Fail on Web Corpora</h2>
 <div class="outline-text-2" id="text-2">
 <p>
-Traditional membership inference asks: "Was this specific text in the training set?" We upgraded it to the semantic level—asking: "Has the model memorized this semantic concept?"
+As Large Language Models (LLMs) become integral to Web-scale search, dialogue, and recommendation systems, their dependence on massive crawled Web corpora introduces acute privacy and copyright risks: <b>which sensitive facts, personal records, or proprietary articles have been memorized inside the model's weights?</b>
 </p>
 
 <p>
-For example, instead of asking "Has the model seen this specific news article?", we ask "Has the model memorized the semantic fact that Company X suffered a data breach?"
+Traditionally, researchers audit training-data memorization through *Membership Inference Attacks (MIAs)*—determining whether a candidate text \(x\) appeared in the target model's training set \(\mathcal{D}_{train}\). However, existing MIA techniques (based on raw loss, perplexity, Min-K% token probabilities, or shallow lexical perturbations) share a major blind spot:
+</p>
+
+<ul class="org-ul">
+<li><b>Heavy Reliance on Surface Form</b>: Standard MIAs largely test for <b>verbatim lexical memorization</b>.</li>
+<li><b>Widespread False Negatives under Paraphrasing</b>: When a query sample preserves the original semantics while altering surface wording, punctuation, or syntax, token-level likelihood cues collapse. Traditional MIAs falsely classify such samples as non-members, systematically underestimating privacy leakage across large-scale Web corpora.</li>
+</ul>
+
+<p>
+This paper addresses that gap by asking: <b>how can we audit whether an LLM memorized the underlying semantics of Web content—even when the surface form has been altered?</b>
 </p>
 </div>
 </div>
-<div id="outline-container-orgfed59f8" class="outline-2">
-<h2 id="orgfed59f8"><span class="section-number-2">3.</span> Why Semantic-Level Is Better</h2>
+<div id="outline-container-org0e28747" class="outline-2">
+<h2 id="org0e28747"><span class="section-number-2">3.</span> 2. Methodology: The Three-Stage ASMIA Framework</h2>
 <div class="outline-text-2" id="text-3">
 <p>
-Text-level signals are easy to evade—change a few words, rephrase, and the membership signal disappears. But semantic-level memorization is deeper. If the model "knows" something, it cannot hide it—no matter how you rephrase.
+To overcome surface-form fragility, the paper proposes <b>ASMIA (Adversarial Semantic Membership Inference Attack)</b>. The core intuition is that genuine memorization leaves deeper representational signatures inside the Transformer that persist across semantically equivalent paraphrases—signatures that scalar surface loss alone cannot capture.
 </p>
 
+
+<div id="orge9d933e" class="figure">
+<p><img src="../images/blog_07_web_memorization_arch.jpg" alt="blog_07_web_memorization_arch.jpg" width="88%">
+</p>
+<p><span class="figure-number">Figure 1: </span>Architectural schematic of ASMIA (Note: AI-rendered conceptual diagram created from the published WWW 2026 abstract to illustrate the pipeline, not an original paper screenshot).</p>
+</div>
+
 <p>
-This work appeared at WWW 2026. Applications include privacy auditing, copyright detection, and training data provenance.
+ASMIA operates across three coordinated stages:
+</p>
+</div>
+<div id="outline-container-org15daa9e" class="outline-3">
+<h3 id="org15daa9e"><span class="section-number-3">3.1.</span> 2.1 Stage 1: Semantically Diverse Adversarial Sample Generation</h3>
+<div class="outline-text-3" id="text-3-1">
+<p>
+Rather than querying the target LLM with a single static string \(x\), ASMIA generates a diverse set of <b>semantically preserved yet structurally/lexically altered adversarial variants</b> \(\{x_1, x_2, \dots, x_k\}\). These semantic perturbations probe whether the model exhibits consistent memory responses across the semantic neighborhood of \(x\), neutralizing reliance on exact $n$-gram overlap.
 </p>
 </div>
 </div>
-<div id="outline-container-orgaded14d" class="outline-2">
-<h2 id="orgaded14d"><span class="section-number-2">4.</span> Paper Info</h2>
-<div class="outline-text-2" id="text-4">
+<div id="outline-container-org4affb05" class="outline-3">
+<h3 id="org4affb05"><span class="section-number-3">3.2.</span> 2.2 Stage 2: Multi-Layer Attention Feature Extraction</h3>
+<div class="outline-text-3" id="text-3-2">
+<p>
+Instead of treating the target LLM purely as an opaque perplexity oracle, ASMIA probes the internal forward pass across the original query and its semantic adversarial variants, extracting:
+</p>
 <ul class="org-ul">
-<li>Title: Decoding Web Memorization: A Semantic Membership Inference Attack on LLMs</li>
-<li>Authors: Zhiyao Wu, Zi Liang, Haibo Hu</li>
-<li>Status: WWW 2026</li>
-<li>Paper: <a href="https://www.arxiv.org/abs/2510.03271">https://www.arxiv.org/abs/2510.03271</a></li>
+<li><b>Multi-Layer Attention Features</b>: Capturing how attention patterns across multiple Transformer depths respond differently to memorized Web concepts versus genuinely unseen concepts;</li>
+<li><b>Token Log-Probabilities</b>: Preserving probabilistic confidence trajectories across the semantic neighborhood.</li>
 </ul>
+</div>
+</div>
+<div id="outline-container-org6d3e252" class="outline-3">
+<h3 id="org6d3e252"><span class="section-number-3">3.3.</span> 2.3 Stage 3: Contrastive Membership Classifier</h3>
+<div class="outline-text-3" id="text-3-3">
+<p>
+Finally, ASMIA trains a <b>contrastive classifier</b> that fuses:
+</p>
+<ol class="org-ol">
+<li><b>Semantic similarity metrics</b> comparing the original input and its perturbed variants;</li>
+<li><b>Logarithmic probability features</b> across the query family;</li>
+<li><b>Extracted multi-layer attention representations</b>.</li>
+</ol>
+
+<p>
+By contrasting how members versus non-members behave across semantic perturbations in both attention space and likelihood space, the classifier reliably separates true training-set members from non-members—sharply reducing false negatives on structurally altered texts.
+</p>
+</div>
+</div>
+</div>
+<div id="outline-container-org1b2411e" class="outline-2">
+<h2 id="org1b2411e"><span class="section-number-2">4.</span> 3. Comparison: Surface-Form MIA vs. Semantic ASMIA</h2>
+<div class="outline-text-2" id="text-4">
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">Dimension</th>
+<th scope="col" class="org-left">Conventional Surface-Form MIA</th>
+<th scope="col" class="org-left">ASMIA (WWW 2026)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">Auditing Granularity</td>
+<td class="org-left">Verbatim surface string</td>
+<td class="org-left">Underlying semantic memorization</td>
+</tr>
+
+<tr>
+<td class="org-left">Query Probing</td>
+<td class="org-left">Single raw text or local token edits</td>
+<td class="org-left">Semantically diverse adversarial variants</td>
+</tr>
+
+<tr>
+<td class="org-left">Extracted Signals</td>
+<td class="org-left">Scalar output loss / perplexity</td>
+<td class="org-left">Multi-layer attention features + semantic similarity + log-probs</td>
+</tr>
+
+<tr>
+<td class="org-left">Robustness to Paraphrasing</td>
+<td class="org-left">Low (prone to false negatives)</td>
+<td class="org-left">High (explicitly built for structurally altered samples)</td>
+</tr>
+
+<tr>
+<td class="org-left">Primary Use Cases</td>
+<td class="org-left">Verbatim copy detection</td>
+<td class="org-left">Web privacy auditing, copyright compliance, leakage provenance</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div id="outline-container-org66bad14" class="outline-2">
+<h2 id="org66bad14"><span class="section-number-2">5.</span> 4. Evaluation &amp; Research Significance</h2>
+<div class="outline-text-2" id="text-5">
+<p>
+In experiments on LLMs trained over <b>Wikipedia*—a canonical large-scale Web corpus—ASMIA is benchmarked against existing MIA baselines. As documented in the published WWW 2026 abstract, ASMIA *significantly outperforms existing methods</b>, demonstrating that combining semantic adversarial perturbations with internal multi-layer attention patterns unlocks far more reliable detection of Web training-data leakage.
+</p>
+
+<blockquote>
+<p>
+<b>Transparency Note</b>: Because the full WWW 2026 camera-ready PDF on ACM Digital Library is paywalled, specific per-model AUROC or TPR@FPR table entries are intentionally omitted rather than approximated. Readers seeking exact benchmark figures should consult the official proceedings paper (DOI: `10.1145/3774904.3792151`).
+</p>
+</blockquote>
+</div>
+</div>
+<div id="outline-container-org55dd6ef" class="outline-2">
+<h2 id="org55dd6ef"><span class="section-number-2">6.</span> 5. Broader Implications</h2>
+<div class="outline-text-2" id="text-6">
+<ol class="org-ol">
+<li><b>Closing the "Paraphrase Loophole" in Privacy Auditing</b>: Surface-only privacy audits can create a false sense of compliance whenever sensitive records are rephrased. ASMIA shifts privacy evaluation toward semantic-level memorization.</li>
+<li><b>Connecting to the Broader Research Agenda</b>: Alongside <a href="01-dps-en.html">DPS (LLM decision boundaries)</a> and <a href="12-arxivroll-en.html">ArxivRollBench (evaluation contamination)</a>, ASMIA attacks another facet of the same central question: <b>how can we rigorously distinguish genuine generalization from memorization in modern LLMs?</b></li>
+</ol>
+</div>
+</div>
+<div id="outline-container-orgb8c3142" class="outline-2">
+<h2 id="orgb8c3142"><span class="section-number-2">7.</span> 6. Paper Info &amp; BibTeX</h2>
+<div class="outline-text-2" id="text-7">
+<ul class="org-ul">
+<li><b>Title</b>: Decoding Web Memorization: A Semantic Membership Inference Attack on LLMs</li>
+<li><b>Authors</b>: Zhiyao Wu*, Zi Liang*, Haibo Hu</li>
+<li><b>Venue</b>: Proceedings of the ACM Web Conference 2026 (WWW '26), pp. 3624–3632</li>
+<li><b>DOI</b>: <a href="https://dl.acm.org/doi/10.1145/3774904.3792151">https://doi.org/10.1145/3774904.3792151</a></li>
+<li><b>Funding</b>: MOST China (2025YFE0200100), Hong Kong RGC (15210023, 15207725), ITF (ITS-140-23FP)</li>
+</ul>
+
+<div class="org-src-container">
+<pre class="src src-bibtex"><code><span style="color: #79B8D1;">@inproceedings</span>{<span style="color: #D5A06B;">wu2026decoding</span>,
+  <span style="color: #D6D9E0;">title</span>     = {Decoding Web Memorization: A Semantic Membership Inference Attack on LLMs},
+  <span style="color: #D6D9E0;">author</span>    = {Wu, Zhiyao and Liang, Zi and Hu, Haibo},
+  <span style="color: #D6D9E0;">booktitle</span> = {Proceedings of the ACM Web Conference 2026 (WWW '26)},
+  <span style="color: #D6D9E0;">pages</span>     = {3624--3632},
+  <span style="color: #D6D9E0;">year</span>      = {2026},
+  <span style="color: #D6D9E0;">doi</span>       = {<span style="color: #82A7E8; text-decoration: underline;">10.1145/3774904.3792151</span>}
+}
+</code></pre>
+</div>
+
+<hr>
+<p>
+<i>Note: This walkthrough was generated and expanded by AI (2026-12-03); the pipeline schematic is an AI-rendered illustration derived from the published WWW 2026 abstract.</i>
+</p>
 </div>
 </div>
 </div>
 <div id="postamble" class="status">
-<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang (<a href="mailto:liangzi20163933@qq.com">liangzi20163933@qq.com</a>)</span> <span class="date">Create Date: 2026-05-27</span> <span class="date">Last modified: 2026-05-27 Wed 21:40</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 31.1 (<a href="https://orgmode.org">Org</a> mode 9.8.7)</span> </div>
+<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang [AI-Generated Rewrite] (<a href="mailto:liangzi20163933@qq.com">liangzi20163933@qq.com</a>)</span> <span class="date">Create Date: 2026-12-03</span> <span class="date">Last modified: 2026-12-04 Fri 15:05</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 31.1 (<a href="https://orgmode.org">Org</a> mode 9.8.7)</span> </div>
 </div>
 </body>
 </html>

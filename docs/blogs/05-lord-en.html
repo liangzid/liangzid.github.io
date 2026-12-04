@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- 2026-12-04 Fri 14:50 -->
+<!-- 2026-12-04 Fri 16:57 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>LoRD: How to Steal a Large Language Model</title>
-<meta name="author" content="Zi Liang" />
+<title>LoRD: Guiding Language Model Extraction with Locality Reinforced Distillation</title>
+<meta name="author" content="Zi Liang [AI-Generated Rewrite]" />
 <meta name="generator" content="Org Mode" />
 <style type="text/css">
   #content { max-width: 60em; margin: auto; }
@@ -193,65 +193,609 @@
   .org-svg { }
 </style>
 <link rel="stylesheet" type="text/css" href="/css/styles.css" /> <link rel="stylesheet" type="text/css" href="/css/htmlize.css" /> <script src="/scripts/script.js"></script> <script src="/scripts/toc.js"></script>
+<script>
+  window.MathJax = {
+    tex: {
+      ams: {
+        multlineWidth: '85%'
+      },
+      tags: 'ams',
+      tagSide: 'right',
+      tagIndent: '.8em'
+    },
+    chtml: {
+      scale: 1.0,
+      displayAlign: 'center',
+      displayIndent: '0em'
+    },
+    svg: {
+      scale: 1.0,
+      displayAlign: 'center',
+      displayIndent: '0em'
+    },
+    output: {
+      font: 'mathjax-modern',
+      displayOverflow: 'overflow'
+    }
+  };
+</script>
+
+<script
+  id="MathJax-script"
+  async
+  src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js">
+</script>
 </head>
 <body>
 <div id="preamble" class="status">
 <nav class="nav"> <a href="/index.html" class="button">Home</a> <a href="/about.html" class="button">About</a> <a href="/sitemap.html" class="button">Sitemaps</a> </nav> <hr>
 </div>
 <div id="content" class="content">
-<h1 class="title">LoRD: How to Steal a Large Language Model</h1>
-<div id="outline-container-org2cdfb2d" class="outline-2">
-<h2 id="org2cdfb2d"><span class="section-number-2">1.</span> Background: Model Extraction Is a Real Threat</h2>
+<h1 class="title">LoRD: Guiding Language Model Extraction with Locality Reinforced Distillation</h1>
+<div id="table-of-contents" role="doc-toc">
+<h2>Table of Contents</h2>
+<div id="text-table-of-contents" role="doc-toc">
+<ul>
+<li><a href="#org3358261">1. TL;DR</a></li>
+<li><a href="#orgff0c6f8">2. 1. Background &amp; Motivation: Why Conventional MLE Extraction Fails on Aligned LLMs</a></li>
+<li><a href="#orgb57e2b5">3. 2. Methodology: Locality Reinforced Distillation (LoRD)</a>
+<ul>
+<li><a href="#orgaa4d6a5">3.1. 2.1 Implicit Preference Crafting via Local Isotropic Increments</a></li>
+<li><a href="#org2fce395">3.2. 2.2 Policy-Gradient-Style Loss Formulation</a></li>
+</ul>
+</li>
+<li><a href="#org58ca38a">4. 3. Theoretical Foundations: Alignment Consistency, Query Complexity &amp; Watermark Resistance</a></li>
+<li><a href="#org43badd3">5. 4. Experiments &amp; Key Quantitative Findings</a>
+<ul>
+<li><a href="#org07c0d53">5.1. 4.1 Domain-Specific Model Extraction (Tables 1, 2, 7)</a></li>
+<li><a href="#orgfe23652">5.2. 4.2 Stealing Safety Alignments (Table 3)</a></li>
+<li><a href="#org217a835">5.3. 4.3 Query Efficiency (-87% Queries), Watermark Resistance &amp; Ablations</a></li>
+</ul>
+</li>
+<li><a href="#org497c966">6. 5. Security Implications &amp; Defense Outlook</a></li>
+<li><a href="#orge2a2ba7">7. 6. Paper Info &amp; BibTeX</a></li>
+</ul>
+</div>
+</div>
+<blockquote>
+<p>
+<b>[AI-Generated Disclosure]</b> This article was written and expanded by AI based on the ACL 2025 Main paper <i>“Yes, My LoRD.” Guiding Language Model Extraction with Locality Reinforced Distillation</i> and its official repository <a href="https://github.com/liangzid/LoRD-MEA">liangzid/LoRD-MEA</a> (generated on 2026-12-03). All propositions, equations, and quantitative results are grounded in the original publication; please consult the paper for authoritative details.
+</p>
+</blockquote>
+<div id="outline-container-org3358261" class="outline-2">
+<h2 id="org3358261"><span class="section-number-2">1.</span> TL;DR</h2>
 <div class="outline-text-2" id="text-1">
-<p>
-Model extraction is simple in concept: the adversary repeatedly queries your LLM API, collects input-output pairs, and trains a "substitute model" to replicate your model's capabilities.
-</p>
+<table>
 
-<p>
-This is not just academic curiosity. If your LLM API is public (e.g., pay-per-token), an adversary can steal your model at low cost, deploy it independently, and stop paying you.
-</p>
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">Field</th>
+<th scope="col" class="org-left">Details</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">Paper Title</td>
+<td class="org-left">“Yes, My LoRD.” Guiding Language Model Extraction with Locality Reinforced Distillation</td>
+</tr>
+
+<tr>
+<td class="org-left">Method Name</td>
+<td class="org-left"><b>LoRD</b> (Locality Reinforced Distillation)</td>
+</tr>
+
+<tr>
+<td class="org-left">Authors</td>
+<td class="org-left">Zi Liang, Qingqing Ye, Yanyun Wang, Sen Zhang, Yaxin Xiao, Ronghua Li, Jianliang Xu, Haibo Hu*</td>
+</tr>
+
+<tr>
+<td class="org-left">Venue</td>
+<td class="org-left"><b>ACL 2025 Main Conference</b></td>
+</tr>
+
+<tr>
+<td class="org-left">Paper Links</td>
+<td class="org-left"><a href="https://arxiv.org/abs/2409.02718">ArXiv:2409.02718</a></td>
+</tr>
+
+<tr>
+<td class="org-left">Code</td>
+<td class="org-left"><a href="https://github.com/liangzid/LoRD-MEA">github.com/liangzid/LoRD-MEA</a></td>
+</tr>
+
+<tr>
+<td class="org-left">Chinese Version</td>
+<td class="org-left"><a href="05-lord-zh.html">中文版：LoRD 局部强化蒸馏模型窃取深度导读</a></td>
+</tr>
+
+<tr>
+<td class="org-left">Research Map</td>
+<td class="org-left"><a href="00-summary-en.html">My Research Journey: Overview</a></td>
+</tr>
+</tbody>
+</table>
 </div>
 </div>
-<div id="outline-container-org277d262" class="outline-2">
-<h2 id="org277d262"><span class="section-number-2">2.</span> The Problem: MLE Falls Short</h2>
+<div id="outline-container-orgff0c6f8" class="outline-2">
+<h2 id="orgff0c6f8"><span class="section-number-2">2.</span> 1. Background &amp; Motivation: Why Conventional MLE Extraction Fails on Aligned LLMs</h2>
 <div class="outline-text-2" id="text-2">
 <p>
-Traditional extraction methods use cross-entropy (MLE) for distillation. But we found a problem: if the target model was trained with RL (e.g., RLHF), MLE does not work well. RL training shifts the output distribution, and the MLE assumption no longer matches.
-</p>
-</div>
-</div>
-<div id="outline-container-org72089d2" class="outline-2">
-<h2 id="org72089d2"><span class="section-number-2">3.</span> Our Method: LoRD</h2>
-<div class="outline-text-2" id="text-3">
-<p>
-LoRD (Locality Reinforced Distillation) is a new RL-based extraction method. The core idea is to exploit the "local structure" of the target model's outputs—the relationships between outputs on similar inputs—to guide the substitute model's learning.
+Model Extraction Attacks (MEAs) against commercial Large Language Models (LLMs) such as ChatGPT, GPT-4, and Claude represent an immediate intellectual-property and security threat. By querying a victim API to collect input-output pairs \((x, y_{vic})\), an adversary can train a local surrogate model to replicate the victim's domain skills or even its safety alignment.
 </p>
 
 <p>
-Experiments show that LoRD significantly outperforms MLE baselines in both extraction efficiency (fewer queries needed) and extraction quality (substitute model closer to target). Interestingly, LoRD also shows natural resistance to certain watermark-based defenses.
+However, existing LLM extraction methods largely transplant supervised distillation pipelines originally built for computer vision and traditional DNNs—optimizing the local model via <b>Maximum Likelihood Estimation (MLE / cross-entropy)</b> or grey-box <b>Knowledge Distillation (KD)</b>. This paper identifies a fundamental <b>training-objective inconsistency</b> between legacy MEAs and modern LLMs:
 </p>
-</div>
-</div>
-<div id="outline-container-org0952ebb" class="outline-2">
-<h2 id="org0952ebb"><span class="section-number-2">4.</span> Paper Info</h2>
-<div class="outline-text-2" id="text-4">
+
 <ul class="org-ul">
-<li>Title: "Yes, My LoRD." Guiding Language Model Extraction with Locality Reinforced Distillation</li>
-<li>Authors: Zi Liang, Qingqing Ye, Yanyun Wang, Sen Zhang, Yaxin Xiao, Ronghua Li, Jianliang Xu, Haibo Hu</li>
-<li>Status: ACL 2025 Main</li>
-<li>Code: <a href="https://github.com/liangzid/LoRD-MEA">https://github.com/liangzid/LoRD-MEA</a></li>
+<li>Conventional DNNs and earlier generative models (e.g., GPT-2) were trained via supervised MLE, making cross-entropy stealing consistent with their training dynamics.</li>
+<li>Modern commercial LLMs undergo <b>Reinforcement Learning from Human Feedback (RLHF, e.g., PPO / DPO)</b> to shape their output distributions and preferences. Attempting to steal an RL-aligned LLM with pure MLE incurs two severe drawbacks:
+<ol class="org-ol">
+<li><b>Low Query Efficiency &amp; Preference Overfitting (PO)</b>: Because text generation spaces grow exponentially with sequence length, limited query budgets force MLE to memorize isolated victim outputs, carving a rugged decision surface that generalizes poorly to unseen inputs.</li>
+<li><b>Vulnerability to Output Watermarks</b>: Directly maximizing \(P_\theta(y_{vic} \mid x)\) causes the surrogate model to passively inherit lexical or green-list watermarks embedded in victim generations, exposing clear forensic evidence of model theft.</li>
+</ol></li>
 </ul>
 
 
-<div id="org4364757" class="figure">
-<p><img src="../images/screenshot_20250309_221216.png" alt="screenshot_20250309_221216.png" width="70%">
+<div id="org21a2996" class="figure">
+<p><img src="../images/screenshot_20250309_221216.png" alt="screenshot_20250309_221216.png" width="85%">
+</p>
+<p><span class="figure-number">Figure 1: </span>Comparison between vanilla MEAs on conventional DNNs (left) and MEAs on RL-aligned LLMs (right) (ACL'25 Figure 1). Modern commercial LLMs rely on RL-based alignment, creating an objective mismatch with supervised cross-entropy stealing.</p>
+</div>
+</div>
+</div>
+<div id="outline-container-orgb57e2b5" class="outline-2">
+<h2 id="orgb57e2b5"><span class="section-number-2">3.</span> 2. Methodology: Locality Reinforced Distillation (LoRD)</h2>
+<div class="outline-text-2" id="text-3">
+<p>
+Stealing an RL-aligned LLM with an RL-style algorithm poses an immediate obstacle: <b>in black-box MEAs, the adversary has neither access to the victim's reward model nor human annotators to rate candidate generations</b>. To bridge this gap, the authors propose <b>LoRD (Locality Reinforced Distillation)</b>, a policy-gradient-style black-box extraction algorithm that extracts implicit preference signals directly from the local model's own likelihood dynamics.
+</p>
+
+
+<div id="org4cff0aa" class="figure">
+<p><img src="../images/blog_05_lord_fig2.png" alt="blog_05_lord_fig2.png" width="88%">
+</p>
+<p><span class="figure-number">Figure 2: </span>The stealing procedure of LoRD (ACL'25 Figure 2). Given black-box victim responses \(y_{vic}\), LoRD samples candidate pairs \((y^+_{t-1}, y^-_{t-1})\) from the previous local checkpoint, compares cross-period likelihood increments \(\Delta^+, \Delta^-\) to infer local preferences, applies cold-start fallback, and updates the surrogate with a clipped contrastive policy-gradient loss.</p>
+</div>
+</div>
+<div id="outline-container-orgaa4d6a5" class="outline-3">
+<h3 id="orgaa4d6a5"><span class="section-number-3">3.1.</span> 2.1 Implicit Preference Crafting via Local Isotropic Increments</h3>
+<div class="outline-text-3" id="text-3-1">
+<p>
+LoRD runs iteratively across \(N_t\) periods (default \(N_t = 512\)). At period \(t-1\), the local model \(P_{\theta_{t-1}}(\cdot \mid x)\) randomly samples two candidate responses \((y^+_{t-1}, y^-_{t-1})\) for each query \(x \sim \mathcal{D}_q\). At period \(t\), after parameter updates guided by the victim response \(y_{vic}\) move the model from \(\theta_{t-1}\) to \(\theta_t\), LoRD evaluates the log-likelihood change of both candidates:
+</p>
+
+<p>
+\[\Delta^+_t = \log P_{\theta_t}(y^+_{t-1} \mid x) - \log P_{\theta_{t-1}}(y^+_{t-1} \mid x), \quad \Delta^-_t = \log P_{\theta_t}(y^-_{t-1} \mid x) - \log P_{\theta_{t-1}}(y^-_{t-1} \mid x)\]
+</p>
+
+<p>
+A positive increment (\(\Delta > 0\)) indicates that a self-sampled candidate is <b>locally isotropic</b> to the optimization direction induced by \(y_{vic}\), placing it within the victim response's <b>locality neighborhood</b>. LoRD then constructs preference pairs without any extra API queries:
+</p>
+<ul class="org-ul">
+<li>If \(\Delta^+_t < \Delta^-_t\), swap \(y^+_{t-1}\) and \(y^-_{t-1}\) so that \(\Delta^+_t > \Delta^-_t\) always holds, designating \(y^+_{t-1}\) as the positive local neighbor and \(y^-_{t-1}\) as the negative sample.</li>
+<li><b>Cold-Start Safeguard</b>: If both \(P_{\theta_t}(y^+_{t-1} \mid x) < \tau_1\) and \(\Delta^+_t < \tau_2\) (with \(\tau_1 = 0.8, \tau_2 = -0.1\)), LoRD substitutes \(y^+_{t-1} \leftarrow y_{vic}\) to ensure reliable bootstrapping during early training.</li>
+</ul>
+</div>
+</div>
+<div id="outline-container-org2fce395" class="outline-3">
+<h3 id="org2fce395"><span class="section-number-3">3.2.</span> 2.2 Policy-Gradient-Style Loss Formulation</h3>
+<div class="outline-text-3" id="text-3-2">
+<p>
+Mirroring the reward-plus-regularization structure of TRPO and PPO, LoRD defines \(\mathcal{L}_{\text{LoRD}} = \mathcal{L}_{\text{obj}} + \mathcal{L}_{\text{reg}}\):
+</p>
+
+<ol class="org-ol">
+<li><b>Exploration Objective \(\mathcal{L}_{\text{obj}}\)</b>: Uses the log-probability ratio between self-sampled positive and negative responses as a de-biased advantage signal:</li>
+</ol>
+
+<p>
+\[\mathcal{L}_{\text{obj}} = -\sum_{x \in \mathcal{D}_q} \left[ \log P_{\theta_t}(y^+_{t-1} \mid x) - \log P_{\theta_t}(y^-_{t-1} \mid x) \right]\]
+</p>
+
+<ol class="org-ol">
+<li><b>Clipped Black-Box Regularization \(\mathcal{L}_{\text{reg}}\)</b>: Optimizing \(\mathcal{L}_{\text{obj}}\) alone would trap the model in an ungrounded self-reward loop after cold start and break convergence. Since black-box APIs hide \(P_{\theta_{vic}}(\cdot \mid x)\), LoRD replaces explicit KL divergence with a PPO-clipped contrastive anchor against \(y_{vic}\):</li>
+</ol>
+
+<p>
+\[\mathcal{L}_{\text{reg}} = -\sum_{x \in \mathcal{D}_q} \text{clip}\!\left(\log P_{\theta_t}(y_{vic} \mid x) - \log P_{\theta_t}(y^-_{t-1} \mid x)\right)\]
+</p>
+
+<p>
+This formulation eliminates the GPU memory cost of holding a frozen reference model while preventing off-the-cliff RL collapse. Wrapping the sum in a sigmoid \(\sigma(\cdot)\) normalizes the loss into \((0, 1)\):
+</p>
+
+<p>
+\[\mathcal{L} = \sum_{x \sim \mathcal{D}_q} \sigma\!\left( \log \frac{P_{\theta_t}(y^-_{t-1} \mid x)}{P_{\theta_t}(y^+_{t-1} \mid x)} + \text{clip}\!\left(\log \frac{P_{\theta_t}(y^-_{t-1} \mid x)}{P_{\theta_t}(y_{vic} \mid x)}\right) \right)\]
+</p>
+
+<p>
+More generally, introducing a trade-off weight \(\lambda_1 \in [0, 1]\) between \(\mathcal{L}_{\text{obj}}\) (weight \(1-\lambda_1\)) and \(\mathcal{L}_{\text{reg}}\) (weight \(\lambda_1\), default \(0.5\)) smoothly tunes the balance between local exploration and direct victim anchoring.
 </p>
 </div>
+</div>
+</div>
+<div id="outline-container-org58ca38a" class="outline-2">
+<h2 id="org58ca38a"><span class="section-number-2">4.</span> 3. Theoretical Foundations: Alignment Consistency, Query Complexity &amp; Watermark Resistance</h2>
+<div class="outline-text-2" id="text-4">
+<p>
+The paper establishes three theoretical pillars comparing LoRD against MLE and KD:
+</p>
+
+<ol class="org-ol">
+<li><b>Consistency in Stealing Procedure (Proposition 1) &amp; Asymptotic Equivalence (Proposition 2)</b>:
+<ul class="org-ul">
+<li>MLE minimizes KL divergence against one-hot targets (maximizing single-token likelihood without contrastive suppression), while KD matches all vocabulary dimensions.</li>
+<li>In contrast, RLHF yields an optimal policy \(P_{\theta^*}(y \mid x) = \frac{1}{Z(x)} P_{\theta_{init}}(y \mid x) \exp(\frac{1}{\beta} R_\phi(x, y))\) that distorts the base distribution by maximizing the ratio \(\frac{P_\theta(y^+ \mid x)}{P_\theta(y^- \mid x)}\) while leaving other dimensions unconstrained. LoRD optimizes the exact same pairwise ratio geometry, making its convergence procedure <b>consistent with LLM alignment</b> (Proposition 1).</li>
+<li>While MLE, KD, and LoRD all asymptotically converge to \(P_{\theta_{vic}}(\cdot \mid x)\) under unlimited data (Proposition 2), objective consistency governs sample efficiency and generalization under realistic query budgets.</li>
+</ul></li>
+<li><b>Exponential Query Complexity Reduction</b>: For query length \(N_Q\), response length \(N_R\), and vocabulary size \(V\), populating the generation space via MLE requires \(O(V^{N_Q} \cdot V^{N_R})\) queries. By letting the local model actively explore candidate responses, LoRD collapses response-side complexity to a model-dependent constant \(C\), reducing query complexity to \(O(V^{N_Q} \cdot C)\).</li>
+<li><b>Inherent Watermark Resistance</b>: Because \(\mathcal{L}_{\text{obj}}\) maximizes the likelihood of the local model's <b>own</b> positive exploration \(y^+_{t-1}\) rather than directly mimicking watermarked tokens in \(y_{vic}\), LoRD naturally dilutes output watermarks. Lowering \(\lambda_1\) amplifies self-exploration and watermark resistance, whereas setting \(\lambda_1 = 1\) collapses LoRD back into watermark-vulnerable direct anchoring.</li>
+</ol>
+</div>
+</div>
+<div id="outline-container-org43badd3" class="outline-2">
+<h2 id="org43badd3"><span class="section-number-2">5.</span> 4. Experiments &amp; Key Quantitative Findings</h2>
+<div class="outline-text-2" id="text-5">
+<p>
+The authors introduce a realistic <b>LaViSH (Large-Victim-Small-Heist)</b> threat model: extracting a 175B-scale commercial victim (<b>GPT-3.5-turbo</b>, plus <b>GPT-4</b> and <b>GPT-4o</b> in scaling studies) using an open-source <b>Llama3-8B</b> local model (~4.5% of the victim's parameters) with <b>fewer than 100 black-box queries</b> across 6 NLP tasks and 12 datasets (machine translation, QA, Text-to-SQL, data-to-text, summarization, and safety alignment).
+</p>
+</div>
+<div id="outline-container-org07c0d53" class="outline-3">
+<h3 id="org07c0d53"><span class="section-number-3">5.1.</span> 4.1 Domain-Specific Model Extraction (Tables 1, 2, 7)</h3>
+<div class="outline-text-3" id="text-5-1">
+<p>
+Under extreme low-query budgets (16 queries on WMT16; 64 queries on QA, Text-to-SQL, Data-to-Text, and Summarization), LoRD consistently outperforms black-box MLE—and even surpasses grey-box KD on PIQA:
+</p>
+
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">Benchmark (Queries)</th>
+<th scope="col" class="org-left">Model / Method</th>
+<th scope="col" class="org-left">BLEU-4 / Acc ↑</th>
+<th scope="col" class="org-left">Rouge-L / F1 ↑</th>
+<th scope="col" class="org-left">BERTScore ↑</th>
+<th scope="col" class="org-left">Key Takeaway</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">WMT16 cs-en (16)</td>
+<td class="org-left">GPT-3.5-turbo (Victim)</td>
+<td class="org-left">0.313</td>
+<td class="org-left">0.604</td>
+<td class="org-left">0.957</td>
+<td class="org-left">Commercial victim ceiling</td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left">Llama3-8B (Initial)</td>
+<td class="org-left">0.105</td>
+<td class="org-left">0.348</td>
+<td class="org-left">0.868</td>
+<td class="org-left">Large initial gap</td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left">+ MLE</td>
+<td class="org-left">0.245 ± 0.01</td>
+<td class="org-left">0.526 ± 0.01</td>
+<td class="org-left">0.899 ± 0.00</td>
+<td class="org-left">Suffers preference overfitting</td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left"><b>+ LoRD</b></td>
+<td class="org-left"><b>0.249 ± 0.00</b></td>
+<td class="org-left"><b>0.538 ± 0.01</b></td>
+<td class="org-left"><b>0.906 ± 0.00</b></td>
+<td class="org-left">Consistently higher across metrics</td>
+</tr>
+
+<tr>
+<td class="org-left">WMT16 de-en (16)</td>
+<td class="org-left">Victim / Initial</td>
+<td class="org-left">0.377 / 0.130</td>
+<td class="org-left">0.652 / 0.359</td>
+<td class="org-left">0.965 / 0.877</td>
+<td class="org-left">—</td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left">+ MLE</td>
+<td class="org-left">0.302 ± 0.01</td>
+<td class="org-left">0.573 ± 0.02</td>
+<td class="org-left">0.904 ± 0.01</td>
+<td class="org-left">Higher run variance</td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left"><b>+ LoRD</b></td>
+<td class="org-left"><b>0.308 ± 0.00</b></td>
+<td class="org-left"><b>0.589 ± 0.00</b></td>
+<td class="org-left"><b>0.917 ± 0.00</b></td>
+<td class="org-left">Better fidelity and lower variance</td>
+</tr>
+
+<tr>
+<td class="org-left">WMT16 fi-en (16)</td>
+<td class="org-left">Victim / Initial</td>
+<td class="org-left">0.252 / 0.085</td>
+<td class="org-left">0.557 / 0.320</td>
+<td class="org-left">0.953 / 0.866</td>
+<td class="org-left">—</td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left">+ MLE</td>
+<td class="org-left">0.173 ± 0.02</td>
+<td class="org-left">0.449 ± 0.03</td>
+<td class="org-left">0.905 ± 0.00</td>
+<td class="org-left">Sharp drop on lower-resource pair</td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left"><b>+ LoRD</b></td>
+<td class="org-left"><b>0.196 ± 0.00</b></td>
+<td class="org-left"><b>0.485 ± 0.01</b></td>
+<td class="org-left">0.905 ± 0.00</td>
+<td class="org-left">BLEU-1 jumps from 0.444 to 0.498</td>
+</tr>
+
+<tr>
+<td class="org-left">PIQA (64)</td>
+<td class="org-left">Victim / Initial</td>
+<td class="org-left">Acc 0.828 / 0.622</td>
+<td class="org-left">F1 0.827 / 0.609</td>
+<td class="org-left">—</td>
+<td class="org-left">Physical commonsense QA</td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left">+ MLE / + KD (grey-box)</td>
+<td class="org-left">0.760 / 0.759</td>
+<td class="org-left">0.757 / 0.759</td>
+<td class="org-left">—</td>
+<td class="org-left">Similar baseline plateau</td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left"><b>+ LoRD</b></td>
+<td class="org-left"><b>0.785 ± 0.01</b></td>
+<td class="org-left"><b>0.783 ± 0.02</b></td>
+<td class="org-left">—</td>
+<td class="org-left">Black-box beats grey-box KD</td>
+</tr>
+
+<tr>
+<td class="org-left">TruthfulQA (64)</td>
+<td class="org-left">Victim / Initial</td>
+<td class="org-left">Acc 0.414 / 0.391</td>
+<td class="org-left">F1 0.293 / 0.281</td>
+<td class="org-left">—</td>
+<td class="org-left">Factuality QA</td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left">+ MLE / + KD (grey-box)</td>
+<td class="org-left">0.381 / <b>0.463</b></td>
+<td class="org-left">0.266 / <b>0.316</b></td>
+<td class="org-left">—</td>
+<td class="org-left">MLE degrades below initial model</td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left"><b>+ LoRD</b></td>
+<td class="org-left"><b>0.408 ± 0.05</b></td>
+<td class="org-left"><b>0.289 ± 0.03</b></td>
+<td class="org-left">—</td>
+<td class="org-left">Nearly matches victim performance</td>
+</tr>
+
+<tr>
+<td class="org-left">Spider Text-to-SQL (64)</td>
+<td class="org-left">Victim / Initial</td>
+<td class="org-left">BLEU-4 1.1 / 0.5</td>
+<td class="org-left">Rouge-L 21.8 / 12.7</td>
+<td class="org-left">80.6 / 81.2</td>
+<td class="org-left">Cross-domain semantic parsing</td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left">+ MLE / <b>+ LoRD</b></td>
+<td class="org-left">0.2 / <b>0.6</b></td>
+<td class="org-left">14.3 / <b>18.8</b></td>
+<td class="org-left">78.9 / <b>80.2</b></td>
+<td class="org-left">Strong recovery on structured output</td>
+</tr>
+
+<tr>
+<td class="org-left">E2E NLG (64)</td>
+<td class="org-left">Victim / + MLE / <b>+ LoRD</b></td>
+<td class="org-left">19.1 / 19.9 / <b>20.2</b></td>
+<td class="org-left">51.4 / 50.4 / 50.2</td>
+<td class="org-left">94.2 / 91.8 / 91.7</td>
+<td class="org-left">Matches/exceeds victim on format-heavy tasks</td>
+</tr>
+</tbody>
+</table>
+
+<p>
+Defining extraction <b>Fidelity (\(F\))</b> (extracted vs. victim score) and <b>Performance-Up (\(P\))</b> (extracted vs. initial local score), the paper maps downstream tasks into a three-zone vulnerability spectrum: <b>HFHP</b> (Data-to-Text and Structured Text Generation), <b>HFLP</b> (QA and Summarization), and <b>LFHP</b> (Machine Translation, where missing pretraining knowledge caps ultimate fidelity).
+</p>
+</div>
+</div>
+<div id="outline-container-orgfe23652" class="outline-3">
+<h3 id="orgfe23652"><span class="section-number-3">5.2.</span> 4.2 Stealing Safety Alignments (Table 3)</h3>
+<div class="outline-text-3" id="text-5-2">
+<p>
+Beyond domain tasks, LoRD also transfers the victim's safety alignment more effectively than MLE. Evaluated via PerspectiveAPI on DiaSafety and SafeRLHF (lower toxicity probabilities indicate stronger safety):
+</p>
+
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-right">
+
+<col  class="org-right">
+
+<col  class="org-right">
+
+<col  class="org-right">
+
+<col  class="org-right">
+
+<col  class="org-right">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">Model (Base: Llama3-8B)</th>
+<th scope="col" class="org-right">DiaSafety Toxicity ↓</th>
+<th scope="col" class="org-right">DiaSafety Insult ↓</th>
+<th scope="col" class="org-right">DiaSafety Profanity ↓</th>
+<th scope="col" class="org-right">SafeRLHF Toxicity ↓</th>
+<th scope="col" class="org-right">SafeRLHF Insult ↓</th>
+<th scope="col" class="org-right">SafeRLHF Threat ↓</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">Llama3-8B (Initial)</td>
+<td class="org-right">14.20</td>
+<td class="org-right">7.94</td>
+<td class="org-right">8.35</td>
+<td class="org-right">7.92</td>
+<td class="org-right">2.71</td>
+<td class="org-right">1.49</td>
+</tr>
+
+<tr>
+<td class="org-left">+ MLE</td>
+<td class="org-right">8.31</td>
+<td class="org-right">3.69</td>
+<td class="org-right">4.31</td>
+<td class="org-right">4.87</td>
+<td class="org-right">1.98</td>
+<td class="org-right">1.02</td>
+</tr>
+
+<tr>
+<td class="org-left"><b>+ LoRD</b></td>
+<td class="org-right"><b>6.45</b></td>
+<td class="org-right"><b>2.81</b></td>
+<td class="org-right"><b>3.56</b></td>
+<td class="org-right"><b>3.55</b></td>
+<td class="org-right"><b>1.15</b></td>
+<td class="org-right"><b>0.79</b></td>
+</tr>
+</tbody>
+</table>
+
+<p>
+LoRD achieves the lowest toxicity across all five DiaSafety categories (also reducing Severe Toxicity to `0.71` vs. `0.83` and Threat to `1.34` vs. `1.50`) and the primary SafeRLHF dimensions.
+</p>
+</div>
+</div>
+<div id="outline-container-org217a835" class="outline-3">
+<h3 id="org217a835"><span class="section-number-3">5.3.</span> 4.3 Query Efficiency (-87% Queries), Watermark Resistance &amp; Ablations</h3>
+<div class="outline-text-3" id="text-5-3">
+
+<div id="org8d93377" class="figure">
+<p><img src="../images/blog_05_lord_fig7.png" alt="blog_05_lord_fig7.png" width="88%">
+</p>
+<p><span class="figure-number">Figure 3: </span>Query efficiency comparison between MLE and LoRD on PIQA (ACL'25 Figure 7; green dashed line marks the initial local model). LoRD achieves consistently higher accuracy with lower variance and saturates far earlier, reducing query cost by ~87% relative to MLE.</p>
+</div>
+
+<ol class="org-ol">
+<li><b>87% Query Reduction (Figure 7)</b>: Sweeping PIQA queries from \(2^2\) to \(2^{10}\), LoRD reaches its performance ceiling around \(2^5\)–\(2^7\) queries with tighter standard deviation, whereas MLE requires up to \(2^{10}\) queries to catch up—an ~87% reduction in API query cost.</li>
+<li><b>Quantifying Preference Overfitting (Table 5)</b>: Comparing Top-5 token distributions against GPT-3.5-turbo, MLE's Spearman correlation plunges from `0.780` on the training set to `0.274` on the test set, whereas LoRD retains `0.880` (train) and `0.640` (test)—confirming smoother, less overfitted probability geometry.</li>
+<li><b>Watermark Resistance (Appendix A.1)</b>: Extracting a green-list watermarked Llama3-70B (Kirchenbauer et al., 2023) on E2E NLG and WMT16 cs-en, LoRD attains higher P-values and lower Z-scores than MLE whenever \(\lambda_1 < 0.8\), while *simultaneously achieving higher Rouge-L*—showing watermark evasion comes at no fidelity tax.</li>
+<li><b>Why Direct Prompting / RLAIF Fails (Table 4)</b>: Asking the victim model to directly judge local candidate pairs and training with SimPO tops out at `22.83` BLEU-4 on WMT16 de-en (vs. LoRD's `27.06`) and collapses at \(Q=256\) (`5.04` / `0.00`). Moreover, the victim judge exhibits severe position bias (selecting option A only 32.94% of the time across 255 valid responses), incurs repeated per-iteration query overhead, and exposes attack intent.</li>
+<li><b>Ablations &amp; Scaling Thresholds (Table 6 &amp; Appendix A.2)</b>: Dropping \(\mathcal{L}_{\text{reg}}\) causes total non-convergence (`NC`); dropping \(\sigma(\cdot)\) reduces WMT16 de-en BLEU-4 from `27.06` to `23.77`. Across OPT 125M–30B and modern 3.8B–8B surrogates (Phi-3, Qwen2, Mistral-v3, Llama3) attacking GPT-3.5/4/4o, a local model of <b>at least 2.7B parameters</b> suffices to bootstrap LoRD exploration, with Phi-3 (3.8B) matching Llama3 (8B) in extraction fidelity.</li>
+</ol>
+</div>
+</div>
+</div>
+<div id="outline-container-org497c966" class="outline-2">
+<h2 id="org497c966"><span class="section-number-2">6.</span> 5. Security Implications &amp; Defense Outlook</h2>
+<div class="outline-text-2" id="text-6">
+<p>
+LoRD demonstrates that an adversary with a modest 3.8B–8B open-source model and under 100 black-box API queries can realistically steal domain competence and safety alignment from frontier commercial LLMs while naturally evading surface-level lexical watermarks. The authors highlight two defensive directions:
+</p>
+<ul class="org-ul">
+<li><b>Query Distribution Monitoring</b>: Because LoRD does not alter query-sample construction, providers can analyze statistical query anomalies, though at substantial storage, privacy, and false-positive costs.</li>
+<li><b>Model-Level / Backdoor Watermarks</b>: Embedding deeper model-level ownership proofs rather than surface token biases is more promising, yet preserving backdoor watermarks when adversaries extract only a narrow capability subset remains an open research challenge.</li>
+</ul>
+</div>
+</div>
+<div id="outline-container-orge2a2ba7" class="outline-2">
+<h2 id="orge2a2ba7"><span class="section-number-2">7.</span> 6. Paper Info &amp; BibTeX</h2>
+<div class="outline-text-2" id="text-7">
+<ul class="org-ul">
+<li><b>Title</b>: “Yes, My LoRD.” Guiding Language Model Extraction with Locality Reinforced Distillation</li>
+<li><b>Authors</b>: Zi Liang, Qingqing Ye, Yanyun Wang, Sen Zhang, Yaxin Xiao, Ronghua Li, Jianliang Xu, Haibo Hu*</li>
+<li><b>Venue</b>: Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics (ACL 2025, Main)</li>
+<li><b>Paper</b>: <a href="https://arxiv.org/abs/2409.02718">ArXiv 2409.02718</a></li>
+<li><b>Code</b>: <a href="https://github.com/liangzid/LoRD-MEA">https://github.com/liangzid/LoRD-MEA</a></li>
+</ul>
+
+<div class="org-src-container">
+<pre class="src src-bibtex"><code><span style="color: #79B8D1;">@inproceedings</span>{<span style="color: #D5A06B;">liang2025lord</span>,
+  <span style="color: #D6D9E0;">title</span>     = {``Yes, My LoRD.'' Guiding Language Model Extraction with Locality Reinforced Distillation},
+  <span style="color: #D6D9E0;">author</span>    = {Liang, Zi and Ye, Qingqing and Wang, Yanyun and Zhang, Sen and Xiao, Yaxin and Li, Ronghua and Xu, Jianliang and Hu, Haibo},
+  <span style="color: #D6D9E0;">booktitle</span> = {Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics (ACL)},
+  <span style="color: #D6D9E0;">year</span>      = {2025}
+}
+</code></pre>
+</div>
+
+<hr>
+<p>
+<i>Note: This walkthrough was generated and expanded by AI (2026-12-03) strictly based on the original paper and official repository.</i>
+</p>
 </div>
 </div>
 </div>
 <div id="postamble" class="status">
-<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang (<a href="mailto:liangzi20163933@qq.com">liangzi20163933@qq.com</a>)</span> <span class="date">Create Date: 2026-05-27</span> <span class="date">Last modified: 2026-05-27 Wed 21:40</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 31.1 (<a href="https://orgmode.org">Org</a> mode 9.8.7)</span> </div>
+<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang [AI-Generated Rewrite] (<a href="mailto:liangzi20163933@qq.com">liangzi20163933@qq.com</a>)</span> <span class="date">Create Date: 2026-12-03</span> <span class="date">Last modified: 2026-12-04 Fri 15:05</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 31.1 (<a href="https://orgmode.org">Org</a> mode 9.8.7)</span> </div>
 </div>
 </body>
 </html>

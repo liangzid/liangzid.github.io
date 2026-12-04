@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- 2026-12-04 Fri 14:50 -->
+<!-- 2026-12-04 Fri 16:57 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Prompt的措辞敏感性：换一个词，结果天差地别</title>
-<meta name="author" content="Zi Liang (团长)" />
+<title>超越 Prompt 玄学：13.2 万次评测揭示提示词敏感性的缩放定律与锚定机制</title>
+<meta name="author" content="Zi Liang (团长) [AI-Generated Rewrite]" />
 <meta name="generator" content="Org Mode" />
 <style type="text/css">
   #content { max-width: 60em; margin: auto; }
@@ -193,72 +193,545 @@
   .org-svg { }
 </style>
 <link rel="stylesheet" type="text/css" href="/css/styles.css" /> <link rel="stylesheet" type="text/css" href="/css/htmlize.css" /> <script src="/scripts/script.js"></script> <script src="/scripts/toc.js"></script>
+<script>
+  window.MathJax = {
+    tex: {
+      ams: {
+        multlineWidth: '85%'
+      },
+      tags: 'ams',
+      tagSide: 'right',
+      tagIndent: '.8em'
+    },
+    chtml: {
+      scale: 1.0,
+      displayAlign: 'center',
+      displayIndent: '0em'
+    },
+    svg: {
+      scale: 1.0,
+      displayAlign: 'center',
+      displayIndent: '0em'
+    },
+    output: {
+      font: 'mathjax-modern',
+      displayOverflow: 'overflow'
+    }
+  };
+</script>
+
+<script
+  id="MathJax-script"
+  async
+  src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js">
+</script>
 </head>
 <body>
 <div id="preamble" class="status">
 <nav class="nav"> <a href="/index.html" class="button">Home</a> <a href="/about.html" class="button">About</a> <a href="/sitemap.html" class="button">Sitemaps</a> </nav> <hr>
 </div>
 <div id="content" class="content">
-<h1 class="title">Prompt的措辞敏感性：换一个词，结果天差地别</h1>
-<div id="outline-container-org24444f6" class="outline-2">
-<h2 id="org24444f6"><span class="section-number-2">1.</span> 背景：Prompt Engineering到底有多"玄学"？</h2>
+<h1 class="title">超越 Prompt 玄学：13.2 万次评测揭示提示词敏感性的缩放定律与锚定机制</h1>
+<div id="table-of-contents" role="doc-toc">
+<h2>Table of Contents</h2>
+<div id="text-table-of-contents" role="doc-toc">
+<ul>
+<li><a href="#orgfa93bf5">1. 核心速览（TL;DR）</a></li>
+<li><a href="#orgf35ca4b">2. 一、研究背景：Prompt 工程的“蝴蝶效应”背后，究竟有没有统计规律？</a></li>
+<li><a href="#org199a693">3. 二、方法论：五维正交扰动框架与 13.2 万次评测流水线</a>
+<ul>
+<li><a href="#org8f7548c">3.1. 2.1 五种语义等价但风格正交的改写策略（Section 3.1）</a></li>
+<li><a href="#org1be0f63">3.2. 2.2 扰动空间的正交性与梯度光谱验证（Section 3.2）</a></li>
+<li><a href="#orgb67878f">3.3. 2.3 三模型大规模评测管线与效用层级打分（Section 4.1）</a></li>
+</ul>
+</li>
+<li><a href="#orgfb0edbc">4. 三、核心发现一：提示词敏感性的缩放定律（Scaling Law）</a></li>
+<li><a href="#org09f0b0e">5. 四、核心发现二：n-gram 级统计归因揭示两大“语言锚点”</a></li>
+<li><a href="#org8f2ff74">6. 五、方法落地：自动化提示词精炼智能体与六大领域定量验证</a></li>
+<li><a href="#org814d6de">7. 六、局限与论文信息</a></li>
+</ul>
+</div>
+</div>
+<blockquote>
+<p>
+<b>【AI 生成声明 / AI-Generated Notice】</b> 本文由 AI 基于 ACL 2026 Findings 论文 /Beyond Prompt Engineering: A Systematic Analysis of Prompt Lexical Sensitivity and Its Impacts on Quality/（<a href="https://aclanthology.org/2026.findings-acl.2084.pdf">ACL Anthology PDF</a>）原文深度整理、改写与配图（生成日期：2026-12-03）。文中回归方程、分类体系与实验数据均核对自原始论文；如有表述偏差，请以原始论文为准。
+</p>
+</blockquote>
+<div id="outline-container-orgfa93bf5" class="outline-2">
+<h2 id="orgfa93bf5"><span class="section-number-2">1.</span> 核心速览（TL;DR）</h2>
 <div class="outline-text-2" id="text-1">
-<p>
-大家都知道prompt很重要。同一个问题，换个问法，模型的表现可能完全不同。但这种敏感性到底有多严重？哪些语言学因素在起作用？之前的工作大多停留在经验层面。
-</p>
+<table>
 
-<p>
-和启鹏（Qipeng Xie）合作，我们决定系统性地量化这件事。
-</p>
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">项目</th>
+<th scope="col" class="org-left">内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">论文标题</td>
+<td class="org-left">Beyond Prompt Engineering: A Systematic Analysis of Prompt Lexical Sensitivity and Its Impacts on Quality</td>
+</tr>
+
+<tr>
+<td class="org-left">核心发现</td>
+<td class="org-left">基于 *132,000 条提示词变体*的 n-gram 级统计机制分析，发现*提示词性能—稳定性缩放定律*（\(y = -1.083x + 93.60,\; R^2 = 0.7006\)）及两类稳健语言锚点</td>
+</tr>
+
+<tr>
+<td class="org-left">作者</td>
+<td class="org-left">Qipeng Xie*, Zi Liang*, Jiafei Wu†, Yufei Chen, Weizheng Wang, Wenao Ma†, Zhong Ming, Haiqin Yang†, Kaishun Wu</td>
+</tr>
+
+<tr>
+<td class="org-left">发表会议</td>
+<td class="org-left"><b>Findings of the Association for Computational Linguistics: ACL 2026</b>, pp. 41998–42012</td>
+</tr>
+
+<tr>
+<td class="org-left">论文链接</td>
+<td class="org-left"><a href="https://aclanthology.org/2026.findings-acl.2084.pdf">ACL Anthology PDF</a></td>
+</tr>
+
+<tr>
+<td class="org-left">英文版本</td>
+<td class="org-left"><a href="04-prompt-sensitivity-en.html">Beyond Prompt Engineering: The Scaling Law &amp; Anchoring Mechanisms of Prompt Lexical Sensitivity</a></td>
+</tr>
+
+<tr>
+<td class="org-left">返回总览</td>
+<td class="org-left"><a href="00-summary-zh.html">我的研究之旅：总览导航</a></td>
+</tr>
+</tbody>
+</table>
 </div>
 </div>
-<div id="outline-container-org7cc4047" class="outline-2">
-<h2 id="org7cc4047"><span class="section-number-2">2.</span> 我们的发现</h2>
+<div id="outline-container-orgf35ca4b" class="outline-2">
+<h2 id="orgf35ca4b"><span class="section-number-2">2.</span> 一、研究背景：Prompt 工程的“蝴蝶效应”背后，究竟有没有统计规律？</h2>
 <div class="outline-text-2" id="text-2">
 <p>
-结论比我们预想的更惊人。同一个语义意图，仅仅改变：
-</p>
-<ul class="org-ul">
-<li>一个同义词（比如"分析"换成"剖析"）</li>
-<li>一个标点符号（句号换成感叹号）</li>
-<li>甚至一个冠词的位置</li>
-</ul>
-
-<p>
-模型的输出质量就可能出现显著波动——在某些任务上，波动幅度超过20%。
+大语言模型（LLM）对表面措辞的极端敏感性几乎是每位开发者都遭遇过的痛点：语义完全等价的提示词，仅仅加一个礼貌用语或换一种句式，输出质量就可能产生剧烈震荡——这种*提示词不稳定（Prompt Instability）*严重削弱了大模型部署的可靠性与可复现性。
 </p>
 
 <p>
-我们分析了导致敏感性的语言学特征，包括词汇频率、句法复杂度、语义歧义度等，并发现了一些规律：
+尽管过去几年涌现了大量提示词工程与优化研究，却长期存在明显断层：
 </p>
-<ul class="org-ul">
-<li>低频词比高频词更敏感</li>
-<li>复杂句式比简单句式更敏感</li>
-<li>模型越大，对措辞的敏感度反而越高（反直觉！）</li>
-</ul>
+<ol class="org-ol">
+<li>*黑盒优化路线*（如输出校准、集成、正则训练、格式混合）只盯着提升平均分，几乎无法解释“为什么某个提示词天生更稳”；</li>
+<li>*粗粒度分析路线*多停留在模板级、选项顺序级或少量样本的梯度归因，缺少在大规模真实指令上的*细粒度词汇（n-gram）级统计证据*。</li>
+</ol>
+
+<p>
+由此，这篇 ACL 2026 Findings 工作将研究视角从“把敏感性当噪声抹平”转向“把它当作有结构的统计现象来解剖”，直指核心科学问题：
+</p>
+
+<blockquote>
+<p>
+究竟是什么内在语言学特征，决定了一条提示词能否在风格与措辞扰动下*同时实现高平均性能与低输出方差*？
+</p>
+</blockquote>
+
+
+<div id="orgc3e395a" class="figure">
+<p><img src="../images/blog_04_prompt_sensitivity_fig1_clean.png" alt="blog_04_prompt_sensitivity_fig1_clean.png" width="75%">
+</p>
+<p><span class="figure-number">Figure 1: </span>提示词敏感性挑战与本文方案总览（ACL 2026 Findings Figure 1）。上：微小措辞改动触发剧烈输出方差（脆弱）；下：基于两类统计锚点构建的自动化提示词精炼智能体（Automated Prompt-Refining Agent），通过注入领域专用术语与显式动作指令收窄解释空间，大幅压低输出方差。</p>
 </div>
 </div>
-<div id="outline-container-orgc8aa21d" class="outline-2">
-<h2 id="orgc8aa21d"><span class="section-number-2">3.</span> 这意味着什么？</h2>
+</div>
+<div id="outline-container-org199a693" class="outline-2">
+<h2 id="org199a693"><span class="section-number-2">3.</span> 二、方法论：五维正交扰动框架与 13.2 万次评测流水线</h2>
 <div class="outline-text-2" id="text-3">
+</div>
+<div id="outline-container-org8f7548c" class="outline-3">
+<h3 id="org8f7548c"><span class="section-number-3">3.1.</span> 2.1 五种语义等价但风格正交的改写策略（Section 3.1）</h3>
+<div class="outline-text-3" id="text-3-1">
 <p>
-当前的prompt-based evaluation可能存在巨大的隐藏方差。你在某个prompt上测出来的"模型能力"，可能只是prompt措辞的偶然结果。我们提出了一些稳健的prompt设计策略来缓解这个问题。
+为了避免单一同义改写或随机噪声的局限，论文围绕真实用户输入的五类典型变异，设计了五种互补的改写策略（均由 `Gemini-2.5-flash` 生成）：
+</p>
+
+<ol class="org-ol">
+<li>*语义等价改写（SEP, Semantic Equivalence Paraphrasing）*：大幅重组句法与同义词替换，严格保留核心意图，模拟不同用户的自然表达差异。</li>
+<li>*注入无关背景（ACI, Adding Contextual Information）*：塞入大量无关的历史趣闻或虚构背景，考验模型在长尾噪声中锁定核心指令的注意力稳定性。</li>
+<li>*切换语体风格（CFS, Changing Format/Style）*：将指令改写为法律、学术、口语等迥异语域，检验模型对风格与正式度剧变的鲁棒性。</li>
+<li>*引入模糊措辞（IA, Introducing Ambiguity）*：加入“大概（roughly）”等模糊限定词与条件从句，评估推理过程面对非刚性约束的稳定性。</li>
+<li>*表层拼写噪声（SN, Syntactic Noise）*：在保持基本可读性的前提下注入拼写错误与不规则空格，模拟低质量用户输入。</li>
+</ol>
+</div>
+</div>
+<div id="outline-container-org1be0f63" class="outline-3">
+<h3 id="org1be0f63"><span class="section-number-3">3.2.</span> 2.2 扰动空间的正交性与梯度光谱验证（Section 3.2）</h3>
+<div class="outline-text-3" id="text-3-2">
+<p>
+在嵌入空间计算每条改写提示词相对原始指令的位移向量 \(\Delta v = v_{\text{rewrite}} - v_{\text{original}}\) 后，PCA 投影与成对余弦相似度分析（Figure 3）证实了这套评测探针的高质量：
+</p>
+
+
+<div id="org7fea480" class="figure">
+<p><img src="../images/blog_04_prompt_sensitivity_pdf_fig3.png" alt="blog_04_prompt_sensitivity_pdf_fig3.png" width="90%">
+</p>
+<p><span class="figure-number">Figure 2: </span>五类扰动策略的方法论验证（论文 Figure 3）。(a) 扰动方向成对余弦相似度矩阵，非对角均值仅约 0.22（SN 与其他策略更低至 ~0.12），证明五维高度正交；(b) 语义偏移距离构成从 IA（~0.07）到 SN（~0.36）的连续梯度光谱；(c) 长度比、归一化编辑距离、词重叠率与行数差等表层词汇特征分布。</p>
+</div>
+
+<ul class="org-ul">
+<li>*高度正交*：五类策略在嵌入空间形成清晰分离的簇，非对角平均余弦相似度仅为 `0.22`（SN 与其他策略之间仅约 `0.12`），避免冗余测试。</li>
+<li>*覆盖完整扰动强度谱*：从微扰动 IA（平均语义距离 \(\approx 0.07\)），经由中等扰动 SEP 与 CFS，一直延伸到强表层扰动 SN（平均距离 \(\approx 0.36\)）；同时 ACI 显著拉升长度比（\(> 1.0\)），SN 显著拉高归一化编辑距离。</li>
+</ul>
+</div>
+</div>
+<div id="outline-container-orgb67878f" class="outline-3">
+<h3 id="orgb67878f"><span class="section-number-3">3.3.</span> 2.3 三模型大规模评测管线与效用层级打分（Section 4.1）</h3>
+<div class="outline-text-3" id="text-3-3">
+<p>
+论文从高复杂度演化指令集 `WizardLM_evol_instruct_70k` 中随机抽取 *12,000 条核心指令*，覆盖代码编写、创意写作、数学计算、格式转换、医疗健康、逻辑谜题等任务，并搭建三模型全自动流水线：
+</p>
+<ul class="org-ul">
+<li>*改写器（Rewriter）*：`Gemini-2.5-flash` 为每条原始指令按 5 类策略生成 10 条变体，连同原始提示词组成每组 11 条提示，总计 *132,000 条提示变体*。</li>
+<li>*生成器（Generator）*：`Qwen-plus` 为全部 132,000 条提示生成回复。</li>
+<li>*评测器（Evaluator）*：`Grok-4-fast` 采用 LLM-as-a-Judge 在连续 1–100 分制下打分，遵循对齐 HELM 与 FLASK 的*效用层级（Utility Hierarchy）*加权合成总分 $S$：</li>
+</ul>
+
+<p>
+\[S = 0.30 \cdot \text{Accuracy} + 0.25 \cdot \text{Relevance} + 0.20 \cdot \text{Completeness} + 0.15 \cdot \text{Clarity} + 0.10 \cdot \text{Practical Value}\]
+</p>
+
+<p>
+随后，对每条核心指令的 11 个样本计算*均值 \(\mu\)（衡量平均性能）*与*标准差 \(\sigma\)（衡量提示词敏感性）*。
 </p>
 </div>
 </div>
-<div id="outline-container-org125f9c1" class="outline-2">
-<h2 id="org125f9c1"><span class="section-number-2">4.</span> 论文信息</h2>
+</div>
+<div id="outline-container-orgfb0edbc" class="outline-2">
+<h2 id="orgfb0edbc"><span class="section-number-2">4.</span> 三、核心发现一：提示词敏感性的缩放定律（Scaling Law）</h2>
 <div class="outline-text-2" id="text-4">
+<p>
+将全部 12,000 条指令（132,000 次评测）的均值 \(\mu\) 与标准差 \(\sigma\) 绘入散点图，一个惊人清晰且强相关的线性规律浮现出来（Section 4.2 &amp; Figure 4）：
+</p>
+
+<p>
+\[y = -1.083x + 93.60, \qquad R^2 = 0.7006\]
+</p>
+
+<p>
+其中 \(y\) 为平均质量分 \(\mu\)，\(x\) 为跨变体标准差 \(\sigma\)。
+</p>
+
+
+<div id="org4c873d1" class="figure">
+<p><img src="../images/blog_04_prompt_sensitivity_fig4_scaling.png" alt="blog_04_prompt_sensitivity_fig4_scaling.png" width="75%">
+</p>
+<p><span class="figure-number">Figure 3: </span>提示词敏感性的缩放定律（论文 Figure 4）。基于 12,000 条指令 × 11 变体（共 132,000 次评测）的均值性能 vs. 标准差散点图，OLS 回归给出强负相关关系 y = -1.083x + 93.60（R² = 0.7006），表明高平均分提示词天生具有更低方差。</p>
+</div>
+
+<p>
+这条*提示词性能—稳定性缩放定律*打破了“高性能和低方差不可兼得”的直觉误区：
+</p>
+<ol class="org-ol">
+<li>*强定量权衡*：斜率 `-1.083` 意味着，标准差每增加 1 个单位，提示词的平均性能就会同步滑落约 *1.08 分*；</li>
+<li><b>高达 70% 的解释力*：决定系数 \(R^2 = 0.7006\) 说明，提示词对风格扰动的稳健性本身就能解释高达 *70%</b> 的性能方差；</li>
+<li>*深层机制暗示*：性能与稳健性并非独立维度，而是由同一组底层语言学结构共同驱动。</li>
+</ol>
+</div>
+</div>
+<div id="outline-container-org09f0b0e" class="outline-2">
+<h2 id="org09f0b0e"><span class="section-number-2">5.</span> 四、核心发现二：n-gram 级统计归因揭示两大“语言锚点”</h2>
+<div class="outline-text-2" id="text-5">
+<p>
+为了定位究竟是哪些具体词元造就了“又强又稳”的提示词，论文以 \(\mu\) 和 \(\sigma\) 的中位数为正交轴，将 12,000 条指令划分为四个互斥象限（Table 1）：
+</p>
+
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">象限</th>
+<th scope="col" class="org-left">判定标准</th>
+<th scope="col" class="org-left">行为画像</th>
+<th scope="col" class="org-left">工程实用价值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">*HP-HR*（高质高稳，\(N=3,247\)）</td>
+<td class="org-left">\(\mu > \text{Med},\; \sigma < \text{Med}\)</td>
+<td class="org-left"><b>理想态（The Ideal State）</b></td>
+<td class="org-left">最优：持续高质且抗扰动</td>
+</tr>
+
+<tr>
+<td class="org-left">HP-LR（高质低稳）</td>
+<td class="org-left">\(\mu > \text{Med},\; \sigma > \text{Med}\)</td>
+<td class="org-left">高风险高回报</td>
+<td class="org-left">不可靠：上限高但输出剧烈摇摆</td>
+</tr>
+
+<tr>
+<td class="org-left">LP-HR（低质高稳）</td>
+<td class="org-left">\(\mu < \text{Med},\; \sigma < \text{Med}\)</td>
+<td class="org-left">稳定平庸</td>
+<td class="org-left">受限：稳定地达不到质量标准</td>
+</tr>
+
+<tr>
+<td class="org-left">LP-LR（低质低稳）</td>
+<td class="org-left">\(\mu < \text{Med},\; \sigma > \text{Med}\)</td>
+<td class="org-left">混沌失效</td>
+<td class="org-left">有害：质量低且高度不可预测</td>
+</tr>
+</tbody>
+</table>
+
+<p>
+随后，作者采用带平滑项（\(k = 0.01\)）的 *Log Odds Ratio*（配 1,000 次 Bootstrap 95% 置信区间）对比 HP-HR 象限（\(N=3,247\)）与其余三象限并集（\(N=8,753\)）的 1-gram、2-gram、3-gram 特征，提炼出两条高度可解释的稳健模式（Section 5.2）：
+</p>
+
+<ol class="org-ol">
+<li><b>模式一：领域专用术语（Domain-Specific Terminology —— 语义锚点）</b>
+HP-HR 象限的高权重 1-gram 高度富集专业术语（如 `"algorithm"`、`"protocol"`、`"specification"` 等）。它们像“语义铁锚”一样瞬间锁定语义边界：例如代码任务中，把模糊的 `"Check the inputs"` 替换为 `"Validate function parameters"`，立刻将模型锚定在标准编程语境中，消除数据类型检查还是逻辑校验的歧义。</li>
+<li><b>模式二：显式动作指令（Explicit Action Directives —— 操作锚点）</b>
+领域术语界定“谈什么”，而高权重 2-gram / 3-gram（如 `"compare and contrast"`、`"step-by-step explanation"` 等结构化动作短语）则严格锁定“怎么做与怎么输出”。例如将开放式的 `"Tell me about X"` 改为 `"Compare and contrast X using bullet points"`，大幅压缩推理轨迹与输出脚手架的自由度，彻底切断微小措辞扰动引发的“蝴蝶效应”。</li>
+</ol>
+
+<p>
+简言之，高稳健提示词的本质在于*同时锚定语义域与执行路径，从而最小化模型的解释空间（Interpretation Space）*。例如在代码排序案例（Figure 6）中，基础提示 `"Write a python function to sort a list."` 的解释空间过于宽泛，会导致输出在内置排序、冒泡排序与归并排序之间随机漂移；而注入领域术语（`QuickSort`）、复杂度约束（`O(n log n)` 与空列表边界）及显式返回指令后，模型稳定收敛到标准快速排序实现。
+</p>
+</div>
+</div>
+<div id="outline-container-org8f2ff74" class="outline-2">
+<h2 id="org8f2ff74"><span class="section-number-2">6.</span> 五、方法落地：自动化提示词精炼智能体与六大领域定量验证</h2>
+<div class="outline-text-2" id="text-6">
+<p>
+为了验证上述统计规律的*因果效力*，论文构建了一个*自动化提示词精炼智能体（Automated Prompt-Refining Agent）*，通过两步*模式注入（Pattern Injection）*——*领域锚定（Domain Anchoring）*与*约束精炼（Constraint Refinement）*——自动将脆弱的原始查询改写为稳健指令，并在六大任务领域上各评测 *2,000 条样本*（Base vs. Improved，Table 2）：
+</p>
+
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-right">
+
+<col  class="org-left">
+
+<col  class="org-right">
+
+<col  class="org-right">
+
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">任务领域（每任务 2,000 样本）</th>
+<th scope="col" class="org-left">指标</th>
+<th scope="col" class="org-right">Base Mean ↑</th>
+<th scope="col" class="org-left">Improved Mean ↑</th>
+<th scope="col" class="org-right">$&Delta;$Mean</th>
+<th scope="col" class="org-right">Base Std ↓</th>
+<th scope="col" class="org-left">Improved Std ↓</th>
+<th scope="col" class="org-left">$&Delta;$Std</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left"><b>Code Writing</b></td>
+<td class="org-left">Rouge-L</td>
+<td class="org-right">16.77</td>
+<td class="org-left"><b>17.40</b></td>
+<td class="org-right">+3.8%</td>
+<td class="org-right">3.24</td>
+<td class="org-left"><b>1.92</b></td>
+<td class="org-left"><b>-40.7%</b></td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left">LLM-Judge</td>
+<td class="org-right">77.17</td>
+<td class="org-left"><b>83.22</b></td>
+<td class="org-right">+7.9%</td>
+<td class="org-right">12.96</td>
+<td class="org-left"><b>7.73</b></td>
+<td class="org-left"><b>-40.4%</b></td>
+</tr>
+
+<tr>
+<td class="org-left"><b>Creative Writing</b></td>
+<td class="org-left">Rouge-L</td>
+<td class="org-right">17.01</td>
+<td class="org-left">16.44</td>
+<td class="org-right">-3.4%</td>
+<td class="org-right">3.61</td>
+<td class="org-left"><b>1.92</b></td>
+<td class="org-left"><b>-46.9%</b></td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left">LLM-Judge</td>
+<td class="org-right">78.85</td>
+<td class="org-left">72.55</td>
+<td class="org-right">-8.0%</td>
+<td class="org-right">9.13</td>
+<td class="org-left"><b>4.28</b></td>
+<td class="org-left"><b>-53.1%</b></td>
+</tr>
+
+<tr>
+<td class="org-left"><b>Math Calculation</b></td>
+<td class="org-left">Rouge-L</td>
+<td class="org-right">18.69</td>
+<td class="org-left"><b>19.64</b></td>
+<td class="org-right">+5.1%</td>
+<td class="org-right">3.71</td>
+<td class="org-left"><b>2.32</b></td>
+<td class="org-left"><b>-37.3%</b></td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left">LLM-Judge</td>
+<td class="org-right">75.70</td>
+<td class="org-left"><b>78.48</b></td>
+<td class="org-right">+3.7%</td>
+<td class="org-right">13.08</td>
+<td class="org-left"><b>10.09</b></td>
+<td class="org-left"><b>-22.8%</b></td>
+</tr>
+
+<tr>
+<td class="org-left"><b>Format Conversion</b></td>
+<td class="org-left">Rouge-L</td>
+<td class="org-right">18.76</td>
+<td class="org-left"><b>19.09</b></td>
+<td class="org-right">+1.8%</td>
+<td class="org-right">3.98</td>
+<td class="org-left"><b>2.00</b></td>
+<td class="org-left"><b>-49.7%</b></td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left">LLM-Judge</td>
+<td class="org-right">80.76</td>
+<td class="org-left"><b>84.65</b></td>
+<td class="org-right">+4.8%</td>
+<td class="org-right">11.82</td>
+<td class="org-left"><b>8.41</b></td>
+<td class="org-left"><b>-28.8%</b></td>
+</tr>
+
+<tr>
+<td class="org-left"><b>Health Medical</b></td>
+<td class="org-left">Rouge-L</td>
+<td class="org-right">16.66</td>
+<td class="org-left">15.96</td>
+<td class="org-right">-4.2%</td>
+<td class="org-right">3.18</td>
+<td class="org-left"><b>1.58</b></td>
+<td class="org-left"><b>-50.1%</b></td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left">LLM-Judge</td>
+<td class="org-right">83.49</td>
+<td class="org-left">81.47</td>
+<td class="org-right">-2.4%</td>
+<td class="org-right">8.71</td>
+<td class="org-left"><b>4.33</b></td>
+<td class="org-left"><b>-50.2%</b></td>
+</tr>
+
+<tr>
+<td class="org-left"><b>Logic Puzzles</b></td>
+<td class="org-left">Rouge-L</td>
+<td class="org-right">15.34</td>
+<td class="org-left"><b>16.43</b></td>
+<td class="org-right">+7.2%</td>
+<td class="org-right">3.18</td>
+<td class="org-left"><b>1.96</b></td>
+<td class="org-left"><b>-38.4%</b></td>
+</tr>
+
+<tr>
+<td class="org-left">&nbsp;</td>
+<td class="org-left">LLM-Judge</td>
+<td class="org-right">73.50</td>
+<td class="org-left"><b>80.32</b></td>
+<td class="org-right">+9.3%</td>
+<td class="org-right">14.15</td>
+<td class="org-left"><b>9.53</b></td>
+<td class="org-left"><b>-32.6%</b></td>
+</tr>
+</tbody>
+</table>
+
+<p>
+这组实验数据揭示了两个极具洞察力的结论：
+</p>
+<ol class="org-ol">
+<li>*全领域、双指标方差普降，技术类任务“质稳双升”*：所有 6 大领域、无论是表层重叠指标 Rouge-L 还是语义裁判 LLM-as-a-Judge，标准差全部大幅骤降（降幅 *-22.8% 至 -53.1%*）。在 Code Writing（Rouge-L 方差 `-40.7%`，LLM-Judge 均值 `+7.9%`）、Logic Puzzles（LLM-Judge 均值 `+9.3%`，方差 `-32.6%`）、Math Calculation 与 Format Conversion 四大结构化任务上，约束解释空间*同时抬高了质量均值与稳定性*。</li>
+<li>*开放域中的“多样性上限 vs. 可靠性下限”权衡*：在 Creative Writing（LLM-Judge 均值 `-8.0%`，方差 `-53.1%`）与 Health Medical（LLM-Judge 均值 `-2.4%`，方差 `-50.2%`）两个开放域任务上，模式注入剪枝了部分高方差的“偶然惊艳路径”，以小幅均值回落换取了高达一半的方差压降。作者精辟地指出：在医疗健康这类*安全攸关（Safety-Critical）*领域，用轻微的文风自由度换取可预测、抗幻觉的可靠性下限提升，正是生产级部署最需要的核心优化。</li>
+</ol>
+</div>
+</div>
+<div id="outline-container-org814d6de" class="outline-2">
+<h2 id="org814d6de"><span class="section-number-2">7.</span> 六、局限与论文信息</h2>
+<div class="outline-text-2" id="text-7">
+<p>
+作者同样坦诚指出了三点研究边界：实验主要基于 Qwen 与 Gemini 家族模型（较小规模或 MoE 架构上的缩放系数仍待拓展）；语料聚焦英文 `WizardLM` 基准（低资源语言与高度抽象推理上的泛化尚需验证）；大规模评测依赖自动化 LLM-as-a-Judge，在创意写作等主观领域仍可能与人类偏好存在差异。
+</p>
+
 <ul class="org-ul">
-<li>标题: Beyond Prompt Engineering: A Systematic Analysis of Prompt Lexical Sensitivity and Its Impacts on Quality</li>
-<li>作者: Qipeng Xie, Zi Liang, Jiafei Wu, Yufei Chen, Weizheng Wang, Wenao Ma, Zhong Ming, Haiqin Yang, Kaishun Wu</li>
-<li>状态: ACL 2026 Findings</li>
+<li>*标题*：Beyond Prompt Engineering: A Systematic Analysis of Prompt Lexical Sensitivity and Its Impacts on Quality</li>
+<li><b>作者*：Qipeng Xie</b>, Zi Liang*, Jiafei Wu†, Yufei Chen, Weizheng Wang, Wenao Ma†, Zhong Ming, Haiqin Yang†, Kaishun Wu</li>
+<li>*会议*：Findings of the Association for Computational Linguistics: ACL 2026, pp. 41998–42012</li>
+<li>*论文*：<a href="https://aclanthology.org/2026.findings-acl.2084.pdf">ACL Anthology PDF</a></li>
 </ul>
+
+<div class="org-src-container">
+<pre class="src src-bibtex"><code><span style="color: #79B8D1;">@inproceedings</span>{<span style="color: #D5A06B;">xie2026beyondprompt</span>,
+  <span style="color: #D6D9E0;">title</span>     = {Beyond Prompt Engineering: A Systematic Analysis of Prompt Lexical Sensitivity and Its Impacts on Quality},
+  <span style="color: #D6D9E0;">author</span>    = {Xie, Qipeng and Liang, Zi and Wu, Jiafei and Chen, Yufei and Wang, Weizheng and Ma, Wenao and Ming, Zhong and Yang, Haiqin and Wu, Kaishun},
+  <span style="color: #D6D9E0;">booktitle</span> = {Findings of the Association for Computational Linguistics: ACL 2026},
+  <span style="color: #D6D9E0;">pages</span>     = {41998--42012},
+  <span style="color: #D6D9E0;">year</span>      = {2026},
+  <span style="color: #D6D9E0;">publisher</span> = {Association for Computational Linguistics}
+}
+</code></pre>
+</div>
+
+<hr>
+<p>
+<i>注：本文由 AI 辅助生成与深度扩写（2026-12-03），内容严格基于原论文整理。</i>
+</p>
 </div>
 </div>
 </div>
 <div id="postamble" class="status">
-<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang (团长) (<a href="mailto:liangzi20163933@qq.com">liangzi20163933@qq.com</a>)</span> <span class="date">Create Date: 2026-05-27</span> <span class="date">Last modified: 2026-05-27 Wed 21:39</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 31.1 (<a href="https://orgmode.org">Org</a> mode 9.8.7)</span> </div>
+<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang (团长) [AI-Generated Rewrite] (<a href="mailto:liangzi20163933@qq.com">liangzi20163933@qq.com</a>)</span> <span class="date">Create Date: 2026-12-03</span> <span class="date">Last modified: 2026-12-04 Fri 15:05</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 31.1 (<a href="https://orgmode.org">Org</a> mode 9.8.7)</span> </div>
 </div>
 </body>
 </html>

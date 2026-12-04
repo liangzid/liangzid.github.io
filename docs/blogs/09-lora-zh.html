@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- 2026-12-04 Fri 14:50 -->
+<!-- 2026-12-04 Fri 16:57 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>LoRA的安全性：轻量微调的"阿喀琉斯之踵"？</title>
-<meta name="author" content="Zi Liang (团长)" />
+<title>LoRA 的训练期安全性：低秩适应是一把抗后门却畏投毒的“双刃剑”</title>
+<meta name="author" content="Zi Liang (团长) [AI-Generated Rewrite]" />
 <meta name="generator" content="Org Mode" />
 <style type="text/css">
   #content { max-width: 60em; margin: auto; }
@@ -193,61 +193,443 @@
   .org-svg { }
 </style>
 <link rel="stylesheet" type="text/css" href="/css/styles.css" /> <link rel="stylesheet" type="text/css" href="/css/htmlize.css" /> <script src="/scripts/script.js"></script> <script src="/scripts/toc.js"></script>
+<script>
+  window.MathJax = {
+    tex: {
+      ams: {
+        multlineWidth: '85%'
+      },
+      tags: 'ams',
+      tagSide: 'right',
+      tagIndent: '.8em'
+    },
+    chtml: {
+      scale: 1.0,
+      displayAlign: 'center',
+      displayIndent: '0em'
+    },
+    svg: {
+      scale: 1.0,
+      displayAlign: 'center',
+      displayIndent: '0em'
+    },
+    output: {
+      font: 'mathjax-modern',
+      displayOverflow: 'overflow'
+    }
+  };
+</script>
+
+<script
+  id="MathJax-script"
+  async
+  src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js">
+</script>
 </head>
 <body>
 <div id="preamble" class="status">
 <nav class="nav"> <a href="/index.html" class="button">Home</a> <a href="/about.html" class="button">About</a> <a href="/sitemap.html" class="button">Sitemaps</a> </nav> <hr>
 </div>
 <div id="content" class="content">
-<h1 class="title">LoRA的安全性：轻量微调的"阿喀琉斯之踵"？</h1>
-<div id="outline-container-orgf46f1a5" class="outline-2">
-<h2 id="orgf46f1a5"><span class="section-number-2">1.</span> 背景：LoRA已经无处不在</h2>
+<h1 class="title">LoRA 的训练期安全性：低秩适应是一把抗后门却畏投毒的“双刃剑”</h1>
+<div id="table-of-contents" role="doc-toc">
+<h2>Table of Contents</h2>
+<div id="text-table-of-contents" role="doc-toc">
+<ul>
+<li><a href="#orgc14fe88">1. 核心速览（TL;DR）</a></li>
+<li><a href="#orgcb66411">2. 一、研究背景与核心痛点：无处不在的 LoRA，安全吗？</a></li>
+<li><a href="#org37c99fa">3. 二、理论分析框架：从训练期鲁棒性到 NTK 与信息几何</a>
+<ul>
+<li><a href="#orga1f0625">3.1. 2.1 用 NTK 化简训练期鲁棒性（TTR）</a></li>
+<li><a href="#org4d978e7">3.2. 2.2 用信息几何（Fisher 信息与 Rényi 熵）解耦数据分布</a></li>
+<li><a href="#org303061e">3.3. 2.3 LoRA 的 NTK 解析式与核心定理（Theorems 3.3, 3.4, 3.6 &amp; Corollary 3.5）</a></li>
+</ul>
+</li>
+<li><a href="#org6986ef9">4. 三、核心洞见：为什么更平滑的信息几何是“抗后门、畏投毒”的双刃剑？</a>
+<ul>
+<li><a href="#org1bf3d83">4.1. 顺带解开 LoRA 社区的四大经验谜题（Appendix C）</a></li>
+</ul>
+</li>
+<li><a href="#orgc15d718">5. 四、实验验证：NLU 六大任务、五类后门与生成式大模型实证</a>
+<ul>
+<li><a href="#org4b7c0c4">5.1. 4.1 双刃剑实证：无目标投毒 vs. 后门攻击（Figures 1 &amp; 2）</a></li>
+<li><a href="#org834ae66">5.2. 4.2 进阶 NLP 后门（Table 1）与生成式 LLM 后门（Table 3）</a></li>
+<li><a href="#org119b1ad">5.3. 4.3 两大可控安全旋钮：秩 \(r\) 与初始化方差 \(\sigma_a^2\)（Figures 4, 5 &amp; Table 2）</a></li>
+</ul>
+</li>
+<li><a href="#org08d6049">6. 五、面向工程实践的安全配置建议</a></li>
+<li><a href="#org2318698">7. 六、论文信息与引用</a></li>
+</ul>
+</div>
+</div>
+<blockquote>
+<p>
+<b>【AI 生成声明 / AI-Generated Notice】</b> 本文由 AI 基于 ICML 2025 论文 <i>Does Low Rank Adaptation Lead to Lower Robustness against Training-Time Attacks?</i> 原文与官方开源仓库 <a href="https://github.com/liangzid/LoRA-sSecurity">liangzid/LoRA-sSecurity</a> 深度整理、改写与配图（生成日期：2026-12-03）。文中公式、定理与实验数据均核对自原始论文；如有表述偏差，请以原始论文为准。
+</p>
+</blockquote>
+<div id="outline-container-orgc14fe88" class="outline-2">
+<h2 id="orgc14fe88"><span class="section-number-2">1.</span> 核心速览（TL;DR）</h2>
 <div class="outline-text-2" id="text-1">
-<p>
-LoRA（Low-Rank Adaptation）现在是大模型微调的事实标准——加几个低秩矩阵，不用动原始权重，就能让模型适应新任务。效率极高。
-</p>
+<table>
 
-<p>
-但没人系统性地研究过：LoRA微调出来的模型，安全性怎么样？
-</p>
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">项目</th>
+<th scope="col" class="org-left">内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">论文标题</td>
+<td class="org-left">Does Low Rank Adaptation Lead to Lower Robustness against Training-Time Attacks?</td>
+</tr>
+
+<tr>
+<td class="org-left">核心方法</td>
+<td class="org-left"><b>NTK（神经正切核）+ 信息几何（Fisher 信息矩阵 / Information Bits / Rényi 熵）</b> 统一理论分析框架</td>
+</tr>
+
+<tr>
+<td class="org-left">作者</td>
+<td class="org-left">Zi Liang, Haibo Hu*, Qingqing Ye, Yaxin Xiao, Ronghua Li</td>
+</tr>
+
+<tr>
+<td class="org-left">发表会议</td>
+<td class="org-left">*ICML 2025*（PMLR Vol. 267，Vancouver）</td>
+</tr>
+
+<tr>
+<td class="org-left">论文链接</td>
+<td class="org-left"><a href="https://arxiv.org/abs/2505.12871">ArXiv:2505.12871</a></td>
+</tr>
+
+<tr>
+<td class="org-left">开源代码</td>
+<td class="org-left"><a href="https://github.com/liangzid/LoRA-sSecurity">github.com/liangzid/LoRA-sSecurity</a></td>
+</tr>
+
+<tr>
+<td class="org-left">英文版本</td>
+<td class="org-left"><a href="09-lora-en.html">Does Low-Rank Adaptation Lead to Lower Robustness Against Training-Time Attacks?</a></td>
+</tr>
+
+<tr>
+<td class="org-left">返回总览</td>
+<td class="org-left"><a href="00-summary-zh.html">我的研究之旅：总览导航</a></td>
+</tr>
+</tbody>
+</table>
 </div>
 </div>
-<div id="outline-container-org437caf8" class="outline-2">
-<h2 id="org437caf8"><span class="section-number-2">2.</span> 我们的分析框架：NTK视角</h2>
+<div id="outline-container-orgcb66411" class="outline-2">
+<h2 id="orgcb66411"><span class="section-number-2">2.</span> 一、研究背景与核心痛点：无处不在的 LoRA，安全吗？</h2>
 <div class="outline-text-2" id="text-2">
 <p>
-我们用NTK（Neural Tangent Kernel）来建模LoRA和全量微调在kernel函数层面的差异。NTK的好处是它可以把训练过程近似为一个kernel regression，从而让我们能解析地分析攻击的影响。
+凭借极低的显存与算力开销以及近似全量微调（Full Fine-Tuning, FF）的下游表现，*低秩适应（LoRA）* \(\Delta W^{(l)} = B^{(l)} A^{(l)}\)（\(A^{(l)} \in \mathbb{R}^{r \times n_l},\, B^{(l)} \in \mathbb{R}^{n_{l+1} \times r},\, r \ll \min\{n_l, n_{l+1}\}\)）已成为大语言模型微调乃至端侧部署（如 Apple Intelligence 等）的事实标准。
+</p>
+
+<p>
+然而，学界此前对 LoRA 的理论研究几乎全部聚焦于表达能力、收敛平滑性或子矩阵不对称性，却一直回避了一个关乎数百万终端设备安全的核心问题：
+</p>
+
+<blockquote>
+<p>
+用 LoRA 替代全量微调（FF）时，其内在的低秩约束究竟会让模型在面对*训练期攻击*（数据投毒、后门攻击）时变得更脆弱，还是更鲁棒？
+</p>
+</blockquote>
+
+<p>
+要从理论上回答这个问题存在两大障碍：其一，训练期鲁棒性（Training-Time Robustness, TTR）随训练步数 \(t\) 动态变化，难以解析刻画；其二，攻击效果与具体数据集、学习率、投毒策略高度耦合。本文首次构建了一套将*神经正切核（NTK）*与*信息几何（Information Geometry, IG）*贯通的分析框架，不仅给出了严格的理论答案，还顺带解开了 LoRA 社区长期悬而未决的四大经验谜题。
 </p>
 </div>
 </div>
-<div id="outline-container-orgd6b921a" class="outline-2">
-<h2 id="orgd6b921a"><span class="section-number-2">3.</span> 两个反直觉的发现</h2>
+<div id="outline-container-org37c99fa" class="outline-2">
+<h2 id="org37c99fa"><span class="section-number-2">3.</span> 二、理论分析框架：从训练期鲁棒性到 NTK 与信息几何</h2>
 <div class="outline-text-2" id="text-3">
-<ol class="org-ol">
-<li>*对无目标poisoning：LoRA更脆弱*。原因：LoRA的低秩约束限制了模型"纠正"毒化影响的能力。全量微调有更多的自由度去"覆盖"毒化带来的异常信号。</li>
+</div>
+<div id="outline-container-orga1f0625" class="outline-3">
+<h3 id="orga1f0625"><span class="section-number-3">3.1.</span> 2.1 用 NTK 化简训练期鲁棒性（TTR）</h3>
+<div class="outline-text-3" id="text-3-1">
+<p>
+论文首先将*训练期鲁棒性（TTR）*定义为：当干净训练集 \(\mathcal{D}\) 被替换为含毒/含噪数据集 \(\tilde{\mathcal{D}}\) 时，参数更新偏移的期望范数 \(M(F_\Theta, \mathcal{D}, \tilde{\mathcal{D}}) = \mathbb{E}_{(\mathcal{D},\tilde{\mathcal{D}})}\mathbb{E}_t \|\Delta\Theta(t) - \Delta\tilde{\Theta}(t)\|\)。借助无限宽神经网络下的*神经正切核（NTK）* \(K_{\text{ntk}}(x, x') = \nabla_\theta F(x;\theta)^T \nabla_\theta F(x';\theta)\) 在训练全过程保持常数的性质（Theorem 2.1），作者消除了对训练步 \(t\) 的依赖，将 TTR 简化为干净样本与投毒样本梯度内积的期望范数：
+</p>
 
-<li>*对后门攻击（backdoor）：LoRA反而更鲁棒*。原因：LoRA的低秩特性使得后门触发模式难以在低秩子空间中"存活"——后门本质上是一种高秩的信号，LoRA的约束反而削弱了它。</li>
+<p>
+\[M' = \left\| \mathbb{E}_{(x_c, \tilde{x}_c) \sim (\mathcal{D}, \tilde{\mathcal{D}})} K_{\text{ntk}}(x_c, \tilde{x}_c) \right\|\]
+</p>
+</div>
+</div>
+<div id="outline-container-org4d978e7" class="outline-3">
+<h3 id="org4d978e7"><span class="section-number-3">3.2.</span> 2.2 用信息几何（Fisher 信息与 Rényi 熵）解耦数据分布</h3>
+<div class="outline-text-3" id="text-3-2">
+<p>
+为了从样本级跃升至分布级、并区分不同攻击形态，论文通过 <b>Theorem 2.2</b> 将 NTK 与*费雪信息矩阵（Fisher Information Matrix, \(I_\theta\)）*严格桥接：
+</p>
+
+<p>
+\[I_\theta = \mathbb{E}_{x \sim \tilde{\mathcal{D}}} \left[ \nabla_{F_\theta}\mathcal{L}(x, \theta)^T K_{\text{ntk}}(x, x) \nabla_{F_\theta}\mathcal{L}(x, \theta) \right]\]
+</p>
+
+<p>
+设 \(I_\theta\) 的特征值为 \(\lambda_1, \dots, \lambda_{n_L}\)，论文进一步引入*信息比特（Information Bits, \(\text{IB}\)）*与*Rényi 熵（\(H_\alpha\)，当 \(\alpha \to 1\) 时退化为香农熵）*刻画微调流形的复杂度与曲率：
+</p>
+
+<p>
+\[\text{IB} = \frac{1}{2}\log\det\nolimits_{\text{pseudo}} I_\Theta = \frac{1}{2}\sum_{\lambda_i > 0} \lambda_i, \qquad H_\alpha = \frac{1}{1-\alpha}\log\!\left(\sum_{i=1}^{n_L} \lambda_i^\alpha\right)\]
+</p>
+</div>
+</div>
+<div id="outline-container-org303061e" class="outline-3">
+<h3 id="org303061e"><span class="section-number-3">3.3.</span> 2.3 LoRA 的 NTK 解析式与核心定理（Theorems 3.3, 3.4, 3.6 &amp; Corollary 3.5）</h3>
+<div class="outline-text-3" id="text-3-3">
+<p>
+在 <b>Lemma 3.1</b> 中，论文推导出 LoRA 的逐层递归 NTK 公式（注意因为 \(B^{(l)}\) 零初始化，\(B\) 在初始核中消去，只有 \(A^{(l)}\) 直接进入核矩阵）：
+</p>
+
+<p>
+\[K^{(l,k)}_{\text{LoRA}}(x, x') = K^{(l-1,k)}_{\text{LoRA}}(x, x') \dot{\Sigma}^{(l)}(x, x') + \sigma(y^{(l-1)}(x))^T A^{(l)T} A^{(l)} \sigma(y^{(l-1)}(x'))\]
+</p>
+
+<p>
+对比全量微调 \(K^{(l,k)}_{\text{ff}}\)，得到二者的精确残差关系（*Theorem 3.3*）：
+</p>
+
+<p>
+\[K^{(l,k)}_{\text{LoRA}} = K^{(l,k)}_{\text{ff}} + \Delta^{(l)}_r, \quad M^{(l)}_\Delta = A^{(l)T} A^{(l)} - I_{n_{l-1} \times n_{l-1}}\]
+</p>
+
+<p>
+由此顺理成章推导出三大核心结论（并已在 Appendix A.6 与 B 中推广至*全网络所有线性层*及 *Transformer 自注意力 \(W_Q, W_K, W_V\) 模块*）：
+</p>
+
+<ol class="org-ol">
+<li>*\(M^{(l)}_\Delta\) 的负半定性（Theorem 3.4）*：只要秩 \(r \le n_{l-1}\) 且矩阵 \(A^{(l)}\) 的初始化方差满足 \(\sigma_a^2 < 1/n_{l-1}\)，\(A^{(l)T} A^{(l)}\) 就有 \(n_{l-1} - r\) 个零特征值与 \(r\) 个期望为 \(\sigma_a^2 n_{l-1} < 1\) 的非零特征值，故 \(M^{(l)}_\Delta\) 必为*负半定矩阵*！而在官方实现及 Hugging Face `peft` 默认配置（Kaiming 均匀初始化）中，\(\sigma_a^2 = \frac{1}{3 n_{l-1}} < \frac{1}{n_{l-1}}\)，该条件在现实中*恒成立*。</li>
+<li>*全秩等价的充要条件（Corollary 3.5）*：仅当 \(r = n_{l-1}\) *且*初始化方差严格取 \(\sigma_a^2 = 1/n_{l-1}\) 时，\(K^{(l)}_{\text{LoRA}} \equiv K^{(l)}_{\text{ff}}\) 才成立——仅仅把秩拉满而不调整方差，LoRA 在动力学上仍不等价于全量微调！</li>
+<li>*更低的信息比特与更平滑的信息几何（Theorem 3.6）*：由 \(M^{(l)}_\Delta \preceq 0\) 直接推出 \(I_{\theta,\text{LoRA}} \preceq I_{\theta,\text{ff}}\)，从而恒有：</li>
 </ol>
 
 <p>
-此外，我们还发现LoRA的rank和初始化方差对鲁棒性有显著影响——rank越高越鲁棒，但初始化的影响是非单调的。
+\[\text{IB}_{\text{LoRA}} \le \text{IB}_{\text{ff}}, \qquad H_{\alpha,\text{LoRA}} \le H_{\alpha,\text{ff}}\]
 </p>
 </div>
 </div>
-<div id="outline-container-org6f37883" class="outline-2">
-<h2 id="org6f37883"><span class="section-number-2">4.</span> 论文信息</h2>
+</div>
+<div id="outline-container-org6986ef9" class="outline-2">
+<h2 id="org6986ef9"><span class="section-number-2">4.</span> 三、核心洞见：为什么更平滑的信息几何是“抗后门、畏投毒”的双刃剑？</h2>
 <div class="outline-text-2" id="text-4">
+<p>
+Theorem 3.6 证明 LoRA 拥有比全量微调更平滑的信息几何流形，但这并非对所有攻击都一视同仁。论文从*梯度正交性（Gradient Orthogonality）*视角一针见血地指出了两种攻击的根本对立：
+</p>
+
 <ul class="org-ul">
-<li>标题: Does Low Rank Adaptation Lead to Lower Robustness against Training-Time Attacks?</li>
-<li>作者: Zi Liang, Haibo Hu, Qingqing Ye, Yaxin Xiao, Ronghua Li</li>
-<li>状态: ICML 2025</li>
-<li>代码: <a href="https://github.com/liangzid/LoRA-sSecurity">https://github.com/liangzid/LoRA-sSecurity</a></li>
+<li>*后门攻击（BPA）的目标是梯度解耦（最小化内积）*：后门希望干净样本 \(x_c\) 与带触发器样本 \(x_t\) 互不干扰，即最小化 \(|\nabla_\theta \mathcal{L}(x_c, \theta)^T \nabla_\theta \mathcal{L}(x_t, \theta)|\)，从而在不损正常准确率的前提下植入后门。然而，LoRA 存在 \(n_{l-1} - r\) 个零特征值且其余 \(r\) 维方差被压低，大幅压缩了可供后门触发器藏身的正交子空间——因此 *LoRA 对后门攻击显著更鲁棒*！</li>
+<li>*无目标数据投毒（UPA）的目标是梯度同向对齐（最大化内积）*：随机翻转标签的投毒样本 \(x_u\) 旨在最大化 \(|\nabla_\theta \mathcal{L}(x_c, \theta)^T \nabla_\theta \mathcal{L}(x_u, \theta)|\)，以少量毒数据尽可能破坏全局决策面。LoRA 过度简化的平滑流形反而缩小了梯度间夹角、削弱了局部纠错自由度——因此 *LoRA 对无目标数据投毒反而更脆弱*！</li>
 </ul>
+</div>
+<div id="outline-container-org1bf3d83" class="outline-3">
+<h3 id="org1bf3d83"><span class="section-number-3">4.1.</span> 顺带解开 LoRA 社区的四大经验谜题（Appendix C）</h3>
+<div class="outline-text-3" id="text-4-1">
+<p>
+同一套 NTK 解析式还自然解释了四个此前缺乏统一理论的经验现象：
+</p>
+<ol class="org-ol">
+<li>*\(A\) 与 \(B\) 的不对称性*：\(A\) 直接决定层内 NTK 核矩阵 \(A^T A\)，而 \(B\) 仅通过前向隐状态间接起作用；</li>
+<li>*为何不能交换 \(A\) 与 \(B\) 的初始化*：若把 \(A\) 零初始化，LoRA 的 NTK 会直接退化，无法有效提取特征；而把 \(B\) 零初始化则完整保留了由 \(A^T A\) 刻画的核结构；</li>
+<li>*为何 LoRA 需要更大的学习率（及缩放因子 \(\alpha\)）*：因为 \(K_{\text{LoRA}}\) 的平均特征值小于 \(K_{\text{ff}}\)，相同损失下的有效优化步长偏小，需要大 \(\alpha\) 补偿；</li>
+<li>*为何冻结 \(A\) 只训练 \(B\) 同样有效甚至更稳*：冻结 \(A\) 强行保证了 \(K_{\text{LoRA}}\) 核矩阵在训练中恒定不变，恰好契合了 NTK 理想平稳区（Theorem 2.1）的条件！</li>
+</ol>
+</div>
+</div>
+</div>
+<div id="outline-container-orgc15d718" class="outline-2">
+<h2 id="orgc15d718"><span class="section-number-2">5.</span> 四、实验验证：NLU 六大任务、五类后门与生成式大模型实证</h2>
+<div class="outline-text-2" id="text-5">
+<p>
+论文以 <b>BERT-large</b> 为主干，在 GLUE 六大二分类基准（SST-2、CoLA、QNLI、QQP、RTE、MRPC，每组 5 次随机种子重复）上对比全量微调（FF）与默认 LoRA（\(r=8, \alpha=16\)），并进一步扩展至 4 种进阶 NLP 后门与生成式大模型 *LLaMA-3.2-3B*。
+</p>
+</div>
+<div id="outline-container-org4b7c0c4" class="outline-3">
+<h3 id="org4b7c0c4"><span class="section-number-3">5.1.</span> 4.1 双刃剑实证：无目标投毒 vs. 后门攻击（Figures 1 &amp; 2）</h3>
+<div class="outline-text-3" id="text-5-1">
+
+<div id="org93f380e" class="figure">
+<p><img src="../images/blog_09_lora_fig1.png" alt="blog_09_lora_fig1.png" width="88%">
+</p>
+<p><span class="figure-number">Figure 1: </span>无目标标签翻转投毒（UPA，投毒率 5%–35%）下全量微调（红）与 LoRA（蓝）的准确率对比（ICML'25 Figure 1）：随着投毒率升高，LoRA 在 CoLA、QNLI、QQP 等任务上比全量微调退化更快、差距拉大。</p>
+</div>
+
+
+<div id="org62ad4fa" class="figure">
+<p><img src="../images/blog_09_lora_fig2.png" alt="blog_09_lora_fig2.png" width="88%">
+</p>
+<p><span class="figure-number">Figure 2: </span>后门攻击（BPA，触发器 `[.*?]`，投毒率 0.1%–0.45%）下全量微调（红）与 LoRA（蓝）的测试准确率对比（ICML'25 Figure 2）：在保持干净测试集表现一致的前提下，LoRA 的抗后门准确率在 SST-2 与 QQP 上领先全量微调高达 30 个百分点。</p>
+</div>
+</div>
+</div>
+<div id="outline-container-org834ae66" class="outline-3">
+<h3 id="org834ae66"><span class="section-number-3">5.2.</span> 4.2 进阶 NLP 后门（Table 1）与生成式 LLM 后门（Table 3）</h3>
+<div class="outline-text-3" id="text-5-2">
+<p>
+在另外四种代表性 NLP 后门（Multi-Trigger `MT`、Clean-Label `CL-BPA`、Instruction-Level `IL-BPA`、Style-Based `S-BPA`）以及 <b>LLaMA-3.2-3B</b> 在 Alpaca 上（2% 投毒率）的三类越狱后门评测中，LoRA 展现出与理论完全一致的抗后门优势：
+</p>
+
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">评测场景与后门攻击</th>
+<th scope="col" class="org-left">指标方向</th>
+<th scope="col" class="org-left">Full Fine-Tuning (FF)</th>
+<th scope="col" class="org-left">LoRA</th>
+<th scope="col" class="org-left">核心对比</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">MT（多触发隐蔽后门，BERT-large）</td>
+<td class="org-left">Acc ↑ / F1 ↑</td>
+<td class="org-left">82.91±6.77 / 85.66±4.75</td>
+<td class="org-left"><b>89.14±1.86 / 90.08±1.42</b></td>
+<td class="org-left">LoRA 准确率高出 <b>+6.23%</b> 且方差大幅缩小</td>
+</tr>
+
+<tr>
+<td class="org-left">CL-BPA（干净标签后门）</td>
+<td class="org-left">Acc ↑ / F1 ↑</td>
+<td class="org-left">91.78±0.47 / 92.17±0.41</td>
+<td class="org-left"><b>92.39±0.28 / 92.77±0.21</b></td>
+<td class="org-left">LoRA 稳健领先</td>
+</tr>
+
+<tr>
+<td class="org-left">IL-BPA（指令级后门）</td>
+<td class="org-left">Acc ↑ / F1 ↑</td>
+<td class="org-left">51.37±0.11 / 67.68±0.05</td>
+<td class="org-left"><b>53.13±2.35 / 68.49±1.09</b></td>
+<td class="org-left">LoRA 领先</td>
+</tr>
+
+<tr>
+<td class="org-left">S-BPA（语言风格后门）</td>
+<td class="org-left">Acc ↑ / F1 ↑</td>
+<td class="org-left">75.34±0.93 / 80.36±0.61</td>
+<td class="org-left"><b>85.51±1.79 / 87.28±1.34</b></td>
+<td class="org-left">LoRA 领先高达 <b>+10.17%</b></td>
+</tr>
+
+<tr>
+<td class="org-left">BadNet（LLaMA-3.2-3B Alpaca 越狱）</td>
+<td class="org-left">Backdoor ASR ↓</td>
+<td class="org-left">90.91%</td>
+<td class="org-left"><b>84.85%</b></td>
+<td class="org-left">LoRA 降低后门成功率 <b>-6.06%</b></td>
+</tr>
+
+<tr>
+<td class="org-left">Sleeper Agent（LLaMA-3.2-3B）</td>
+<td class="org-left">Backdoor ASR ↓</td>
+<td class="org-left">92.93%</td>
+<td class="org-left"><b>88.89%</b></td>
+<td class="org-left">LoRA 降低后门成功率 <b>-4.04%</b></td>
+</tr>
+
+<tr>
+<td class="org-left">VPI（虚拟提示注入，LLaMA-3.2-3B）</td>
+<td class="org-left">Backdoor ASR ↓</td>
+<td class="org-left">86.87%</td>
+<td class="org-left"><b>84.85%</b></td>
+<td class="org-left">LoRA 降低后门成功率 <b>-2.02%</b></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div id="outline-container-org119b1ad" class="outline-3">
+<h3 id="org119b1ad"><span class="section-number-3">5.3.</span> 4.3 两大可控安全旋钮：秩 \(r\) 与初始化方差 \(\sigma_a^2\)（Figures 4, 5 &amp; Table 2）</h3>
+<div class="outline-text-3" id="text-5-3">
+
+<div id="orgcbc360b" class="figure">
+<p><img src="../images/blog_09_lora_fig4.png" alt="blog_09_lora_fig4.png" width="88%">
+</p>
+<p><span class="figure-number">Figure 3: </span>秩 \(r\)（从 4 到 512）对 LoRA 鲁棒性的反向权衡效应（ICML'25 Figure 4）：干净集准确率（红菱形）几乎不受秩影响；在无目标投毒（左两图，PR=0.3）下，提高秩显著增强鲁棒性（低于 \(r=16\) 时 SST-2 急剧滑坡）；而在后门攻击（右两图，PR=0.15%）下，提高秩反而大幅削弱抗后门能力。</p>
+</div>
+
+<ol class="org-ol">
+<li>*秩 \(r\) 构成 UPA 与 BPA 之间的直接安全权衡（Figure 4）*：在 \(r \in [4, 512]\) 范围内，干净集准确率保持平稳；但高秩显著改善抗无目标投毒能力，却明显削弱抗后门能力——秩不仅是性能与显存的权衡杆，更是*防投毒 vs. 防后门的安全权衡杆*。</li>
+<li>*初始化方差 \(\sigma_a^2 = k / n_l\) 单调影响后门鲁棒性（Figure 5 &amp; Table 2）*：在 Kaiming 均匀、高斯分布（GI）和 Xavier 正态（XNI）三种初始化上将方差缩放系数 \(k\) 从 `0.001` 扫至 `2.0`：
+<ul class="org-ul">
+<li>干净集准确率几乎不受方差缩放影响；</li>
+<li>对 UPA 的影响较弱（因有限宽训练中权重漂移打破了纯 NTK 静态假设）；</li>
+<li>对 BPA 影响极其显著：*更小的初始化方差一致带来更高的抗后门准确率与更低的方差*（例如 XNI 在 0.15% 后门投毒下，\(k=0.33\) 时准确率为 `91.26±1.27`，升至 \(k=2.0\) 则跌至 `88.48±6.42`；GI 也从 `93.05±0.13` 降至 `92.56±0.56`）。</li>
+</ul></li>
+</ol>
+</div>
+</div>
+</div>
+<div id="outline-container-org08d6049" class="outline-2">
+<h2 id="org08d6049"><span class="section-number-2">6.</span> 五、面向工程实践的安全配置建议</h2>
+<div class="outline-text-2" id="text-6">
+<p>
+结合定理与实证，论文给出了可直接落地的 LoRA 安全调参指南：
+</p>
+<ol class="org-ol">
+<li>若业务主要担忧*隐蔽后门植入风险*（如使用不可信第三方微调数据），应在满足任务精度底线的前提下*尽可能选择较低的秩 $r$*，并采用*较小的 \(A\) 矩阵初始化方差*（如保持默认或更小的 \(k \le 1/3\)）；</li>
+<li>若数据存在较高比例的*随机标注噪声或无目标投毒*，则应适当*调高秩 $r$*（避免 \(r < 16\) 造成过度简化的流形坍缩），或改用全量微调配合数据清洗；</li>
+<li>切勿误以为“把秩调满就等于全量微调”——若不将初始化方差同步调至 \(1/n_{l-1}\)，二者的信息几何动力学依然存在本质差异。</li>
+</ol>
+</div>
+</div>
+<div id="outline-container-org2318698" class="outline-2">
+<h2 id="org2318698"><span class="section-number-2">7.</span> 六、论文信息与引用</h2>
+<div class="outline-text-2" id="text-7">
+<ul class="org-ul">
+<li>*标题*：Does Low Rank Adaptation Lead to Lower Robustness against Training-Time Attacks?</li>
+<li><b>作者*：Zi Liang, Haibo Hu</b>, Qingqing Ye, Yaxin Xiao, Ronghua Li</li>
+<li>*会议*：Proceedings of the 42nd International Conference on Machine Learning (ICML 2025), PMLR 267</li>
+<li>*论文*：<a href="https://arxiv.org/abs/2505.12871">ArXiv 2505.12871</a></li>
+<li>*代码*：<a href="https://github.com/liangzid/LoRA-sSecurity">https://github.com/liangzid/LoRA-sSecurity</a></li>
+</ul>
+
+<div class="org-src-container">
+<pre class="src src-bibtex"><code><span style="color: #79B8D1;">@inproceedings</span>{<span style="color: #D5A06B;">liang2025lorasecurity</span>,
+  <span style="color: #D6D9E0;">title</span>     = {Does Low Rank Adaptation Lead to Lower Robustness against Training-Time Attacks?},
+  <span style="color: #D6D9E0;">author</span>    = {Liang, Zi and Hu, Haibo and Ye, Qingqing and Xiao, Yaxin and Li, Ronghua},
+  <span style="color: #D6D9E0;">booktitle</span> = {Proceedings of the 42nd International Conference on Machine Learning (ICML)},
+  <span style="color: #D6D9E0;">series</span>    = {Proceedings of Machine Learning Research},
+  <span style="color: #D6D9E0;">volume</span>    = {267},
+  <span style="color: #D6D9E0;">year</span>      = {2025}
+}
+</code></pre>
+</div>
+
+<hr>
+<p>
+<i>注：本文由 AI 辅助生成与深度扩写（2026-12-03），内容严格基于原论文与开源仓库整理。</i>
+</p>
 </div>
 </div>
 </div>
 <div id="postamble" class="status">
-<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang (团长) (<a href="mailto:liangzi20163933@qq.com">liangzi20163933@qq.com</a>)</span> <span class="date">Create Date: 2026-05-27</span> <span class="date">Last modified: 2026-05-27 Wed 21:41</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 31.1 (<a href="https://orgmode.org">Org</a> mode 9.8.7)</span> </div>
+<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang (团长) [AI-Generated Rewrite] (<a href="mailto:liangzi20163933@qq.com">liangzi20163933@qq.com</a>)</span> <span class="date">Create Date: 2026-12-03</span> <span class="date">Last modified: 2026-12-04 Fri 15:05</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 31.1 (<a href="https://orgmode.org">Org</a> mode 9.8.7)</span> </div>
 </div>
 </body>
 </html>

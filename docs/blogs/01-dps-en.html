@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- 2026-12-04 Fri 14:50 -->
+<!-- 2026-12-04 Fri 16:57 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>DPS: Drawing a Decision Boundary for Large Language Models</title>
-<meta name="author" content="Zi Liang" />
+<title>DPS: Drawing a Computable Decision Boundary for Large Language Models</title>
+<meta name="author" content="Zi Liang [AI-Generated Rewrite]" />
 <meta name="generator" content="Org Mode" />
 <style type="text/css">
   #content { max-width: 60em; margin: auto; }
@@ -193,65 +193,508 @@
   .org-svg { }
 </style>
 <link rel="stylesheet" type="text/css" href="/css/styles.css" /> <link rel="stylesheet" type="text/css" href="/css/htmlize.css" /> <script src="/scripts/script.js"></script> <script src="/scripts/toc.js"></script>
+<script>
+  window.MathJax = {
+    tex: {
+      ams: {
+        multlineWidth: '85%'
+      },
+      tags: 'ams',
+      tagSide: 'right',
+      tagIndent: '.8em'
+    },
+    chtml: {
+      scale: 1.0,
+      displayAlign: 'center',
+      displayIndent: '0em'
+    },
+    svg: {
+      scale: 1.0,
+      displayAlign: 'center',
+      displayIndent: '0em'
+    },
+    output: {
+      font: 'mathjax-modern',
+      displayOverflow: 'overflow'
+    }
+  };
+</script>
+
+<script
+  id="MathJax-script"
+  async
+  src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js">
+</script>
 </head>
 <body>
 <div id="preamble" class="status">
 <nav class="nav"> <a href="/index.html" class="button">Home</a> <a href="/about.html" class="button">About</a> <a href="/sitemap.html" class="button">Sitemaps</a> </nav> <hr>
 </div>
 <div id="content" class="content">
-<h1 class="title">DPS: Drawing a Decision Boundary for Large Language Models</h1>
-<div id="outline-container-orgc79bd1b" class="outline-2">
-<h2 id="orgc79bd1b"><span class="section-number-2">1.</span> Background: How does an LLM actually "choose"?</h2>
+<h1 class="title">DPS: Drawing a Computable Decision Boundary for Large Language Models</h1>
+<div id="table-of-contents" role="doc-toc">
+<h2>Table of Contents</h2>
+<div id="text-table-of-contents" role="doc-toc">
+<ul>
+<li><a href="#org4540e3a">1. TL;DR</a></li>
+<li><a href="#orgf09d6a1">2. 1. Motivation: Why Has Nobody Constructed a Real Decision Boundary for LLMs?</a></li>
+<li><a href="#org3bdaab5">3. 2. Theoretical Framework: From Voronoi Partitions to the Decision Potential Surface</a>
+<ul>
+<li><a href="#org0be59d6">3.1. 2.1 Multi-Class Classifiers to Autoregressive LLMs (Theorems 3.2 &amp; 3.3)</a></li>
+<li><a href="#orgea4658d">3.2. 2.2 The Decision Potential Surface &amp; Zero-Isohypse Equivalence (Theorem 4.4)</a></li>
+</ul>
+</li>
+<li><a href="#orga7a790a">4. 3. Practical Algorithm: K-DPS and Four Theoretical Error Bounds</a></li>
+<li><a href="#org9f48b27">5. 4. Empirical Validation: Convergence, Model Scaling, and Length Boundaries</a>
+<ul>
+<li><a href="#org24c7b24">5.1. 4.1 Convergence and Concentration vs. Sampling Grain \(K\) (Figures 1–3)</a></li>
+<li><a href="#orgddca9d5">5.2. 4.2 Scaling Across Pythia Models &amp; Top-2 Diversity (Appendix Tables 1 &amp; 2)</a></li>
+<li><a href="#org0a156a3">5.3. 4.3 Honest Scope Boundary: Long Open-Ended Generation (Appendix Table 3)</a></li>
+</ul>
+</li>
+<li><a href="#orgfa945d7">6. 5. Downstream Insights: Seeing Alignment and Machine Unlearning Geometrically</a>
+<ul>
+<li><a href="#orge5c6da0">6.1. 5.1 Safety Alignment Flattens Jailbreak "Vulnerability Spikes" (AdvBench)</a></li>
+<li><a href="#orgace228e">6.2. 5.2 Machine Unlearning &amp; Catastrophic Manifold Collapse</a></li>
+</ul>
+</li>
+<li><a href="#orga2b0e27">7. 6. Paper Info &amp; BibTeX</a></li>
+</ul>
+</div>
+</div>
+<blockquote>
+<p>
+<b>[AI-Generated Disclosure]</b> This article was written and expanded by AI based on the ArXiv 2025 preprint <i>Decision Potential Surface: A Theoretical and Practical Approximation of Large Language Model Decision Boundary</i> (<a href="https://arxiv.org/abs/2510.03271">arXiv:2510.03271</a>) and its official repository <a href="https://github.com/liangzid/DPS">liangzid/DPS</a> (generated on 2026-12-03). All theorems, error bounds, and quantitative results are grounded in the original paper; please consult the paper for authoritative details.
+</p>
+</blockquote>
+<div id="outline-container-org4540e3a" class="outline-2">
+<h2 id="org4540e3a"><span class="section-number-2">1.</span> TL;DR</h2>
 <div class="outline-text-2" id="text-1">
-<p>
-Everyone calls LLMs "black boxes." But that is not an excuse—we need to understand how they actually make decisions.
-</p>
+<table>
 
-<p>
-Classification models have decision boundaries: a line (or hyperplane)—cats on one side, dogs on the other. But LLMs are generative models. They do not output "cat" or "dog"; they output entire sentences. So what does a "decision boundary" even mean for an LLM? Before DPS, nobody had answered this properly.
-</p>
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">Field</th>
+<th scope="col" class="org-left">Details</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">Paper Title</td>
+<td class="org-left">Decision Potential Surface: A Theoretical and Practical Approximation of Large Language Model Decision Boundary</td>
+</tr>
+
+<tr>
+<td class="org-left">Method Name</td>
+<td class="org-left"><b>DPS</b> (Decision Potential Surface) &amp; finite-sample estimator <b>K-DPS</b></td>
+</tr>
+
+<tr>
+<td class="org-left">Authors</td>
+<td class="org-left">Zi Liang, Zhiyao Wu, Haoyang Shang, Yulin Jin, Qingqing Ye, Huadi Zheng, Peizhao Hu, Haibo Hu*</td>
+</tr>
+
+<tr>
+<td class="org-left">Venue</td>
+<td class="org-left"><b>ArXiv Preprint 2025</b> (v2 updated May 2026)</td>
+</tr>
+
+<tr>
+<td class="org-left">Paper Link</td>
+<td class="org-left"><a href="https://arxiv.org/abs/2510.03271">arXiv:2510.03271</a></td>
+</tr>
+
+<tr>
+<td class="org-left">Code</td>
+<td class="org-left"><a href="https://github.com/liangzid/DPS">github.com/liangzid/DPS</a></td>
+</tr>
+
+<tr>
+<td class="org-left">Chinese Version</td>
+<td class="org-left"><a href="01-dps-zh.html">中文版：DPS 深度导读</a></td>
+</tr>
+
+<tr>
+<td class="org-left">Research Map</td>
+<td class="org-left"><a href="00-summary-en.html">My Research Journey: Overview</a></td>
+</tr>
+</tbody>
+</table>
 </div>
 </div>
-<div id="outline-container-org68b300c" class="outline-2">
-<h2 id="org68b300c"><span class="section-number-2">2.</span> Our Approach</h2>
+<div id="outline-container-orgf09d6a1" class="outline-2">
+<h2 id="orgf09d6a1"><span class="section-number-2">2.</span> 1. Motivation: Why Has Nobody Constructed a Real Decision Boundary for LLMs?</h2>
 <div class="outline-text-2" id="text-2">
 <p>
-We reformulated the LLM as a composite multi-class classifier. Based on this formalization, we proposed the Decision Potential Surface (DPS)—a potential function surface. The core result: <b>the zero-height contour line of DPS is exactly the LLM's decision boundary.</b>
+In classical machine learning and deep neural network (DNN) research, the <b>decision boundary</b> is a foundational diagnostic lens: it explains adversarial vulnerability, margin geometry, generalization, and how training algorithms reshape internal representations.
 </p>
 
 <p>
-We then proposed K-DPS, which approximates DPS with only K samples per input point. This is crucial because exact DPS computation requires enumerating the entire output space, which is infeasible. We analyzed the error bounds of K-DPS both theoretically and empirically, showing that a small number of samples yields a very good approximation.
+When moving from standard classifiers to modern Large Language Models (LLMs), however, constructing a decision boundary hits a severe combinatorial wall:
 </p>
-</div>
-</div>
-<div id="outline-container-orgbc76e82" class="outline-2">
-<h2 id="orgbc76e82"><span class="section-number-2">3.</span> Why Does This Matter?</h2>
-<div class="outline-text-2" id="text-3">
+
+<ol class="org-ol">
+<li><b>Exponential Output Space</b>: Rather than classifying inputs into tens or thousands of discrete labels, an LLM autoregressively generates sequences of length \(N_r\) over a vocabulary of size \(V > 10^5\), producing \(V^{N_r}\) possible output classes. As the paper illustrates, an 8B Qwen-3 model (\(V = 151,936\), maximum sequence length \(N_r = 32,768\)) induces roughly \(10^{169,790}\) distinct decision regions.</li>
+<li><b>Intractable Pairwise Comparisons</b>: Directly applying the multi-class decision boundary definition across all distinct sequence pairs \((y_v, y_w) \in \mathcal{V}^{N_r}\) requires up to \(\binom{V^{N_r}}{2} \approx (V^{N_r})^2 / 2\) comparisons—impossible both computationally and visually.</li>
+<li><b>Gaps in Prior Work</b>: Existing boundary analyses on LLMs either restrict attention to toy classification tasks (such as in-context learning probes) or inspect self-generated counterfactuals, leaving open two core questions: how to formalize decision boundaries for general autoregressive sequence generation, and how to approximate them with provable finite-sample error bounds.</li>
+</ol>
+
 <p>
-This is the first work to formally define and approximate the decision boundary of LLMs. With a decision boundary in hand, you can do many things: analyze where models tend to fail, understand how adversarial examples work, and even guide alignment training.
+This paper confronts that gap head-on:
+</p>
+
+<blockquote>
+<p>
+Can we reformulate the intractable sequence-level decision boundary of an LLM into a <b>scalar potential surface</b> that preserves exact mathematical equivalence, approximate it with only \(K\) sampled sequences under rigorous error guarantees, and use its geometry to inspect alignment and machine unlearning?
+</p>
+</blockquote>
+</div>
+</div>
+<div id="outline-container-org3bdaab5" class="outline-2">
+<h2 id="org3bdaab5"><span class="section-number-2">3.</span> 2. Theoretical Framework: From Voronoi Partitions to the Decision Potential Surface</h2>
+<div class="outline-text-2" id="text-3">
+</div>
+<div id="outline-container-org0be59d6" class="outline-3">
+<h3 id="org0be59d6"><span class="section-number-3">3.1.</span> 2.1 Multi-Class Classifiers to Autoregressive LLMs (Theorems 3.2 &amp; 3.3)</h3>
+<div class="outline-text-3" id="text-3-1">
+<p>
+For a standard $M$-class classifier \(f = \sigma \circ f_{\text{cls}} \circ f_r\), the decision boundary \(\mathcal{B}_M^{(f,\mathcal{D})}\) is the set of inputs where at least two classes tie for the maximum predicted probability. <b>Theorem 3.2</b> shows that under a linear head \(z = W_{\text{cls}} h + b_{\text{cls}}\), this boundary is the union of pairwise hyperplanes \(\mathcal{B}_{mn} = \{x \mid (w_m - w_n)h + (b_m - b_n) = 0,\; z_m = z_n \ge z_o\}\), inducing a <b>Voronoi partition</b> of the latent representation space where each class forms a convex polytope cell.
+</p>
+
+<p>
+Extending this to an autoregressive LLM \(f: \mathcal{V}^{N_q} \to \mathcal{V}^{N_r}\) with joint sequence likelihood \(P_f(y \mid x) = \prod_{t=1}^{N_r} P_f(y_t \mid x, y_1, \dots, y_{t-1})\), <b>Theorem 3.3</b> formalizes the sequence-level LLM decision boundary:
+</p>
+
+<p>
+\[\mathcal{B}_{\text{llm}}^{(f,\mathcal{D}')} = \bigcup_{y_v \ne y_w \in \mathcal{V}^{N_r}} \left\{ x \in \mathcal{D}' \;\middle|\; P_f(y_v \mid x) = P_f(y_w \mid x) \ge \max_{y_u \in \mathcal{V}^{N_r}\setminus\{y_v, y_w\}} P_f(y_u \mid x) \right\}\]
 </p>
 </div>
 </div>
-<div id="outline-container-org1bff4ab" class="outline-2">
-<h2 id="org1bff4ab"><span class="section-number-2">4.</span> Paper Info</h2>
-<div class="outline-text-2" id="text-4">
+<div id="outline-container-orgea4658d" class="outline-3">
+<h3 id="orgea4658d"><span class="section-number-3">3.2.</span> 2.2 The Decision Potential Surface &amp; Zero-Isohypse Equivalence (Theorem 4.4)</h3>
+<div class="outline-text-3" id="text-3-2">
+<p>
+While enumerating \(\mathcal{V}^{N_r}\) is impossible, deciding whether an input \(x\) lies on the boundary—and measuring how confidently the model separates its winning output from the runner-up—depends solely on the log-likelihood margin between the top-1 and top-2 sequences \(y_{1^*}, y_{2^*}\).
+</p>
+
+<p>
+The paper therefore defines the <b>Decision Potential Function (DPF)</b> \(\Phi_f^\infty(x): \mathcal{D}' \to \mathbb{R}_+\) and the <b>Decision Potential Surface (DPS)</b> \(\mathcal{S}^{(f,\mathcal{D}')} := \{\Phi_f^\infty(x) \mid x \in \mathcal{D}'\}\) (Definition 4.1):
+</p>
+
+<p>
+\[\Phi_f^\infty(x) = \left( \min_{y_w \in \mathcal{V}^{N_r},\, y_w \ne y_v} \left( \max_{y_v \in \mathcal{V}^{N_r}} \log P_f(y_v \mid x) - \log P_f(y_w \mid x) \right) \right)^2 = \left( \log P_f(y_{1^*} \mid x) - \log P_f(y_{2^*} \mid x) \right)^2\]
+</p>
+
+<p>
+Crucially, <b>Remark 4.2</b> clarifies that using only the top-1 and top-2 sequences is <b>not</b> a binary simplification: by Theorem 3.2, every multiclass decision boundary is locally characterized by ties between the two highest-scoring classes.
+</p>
+
+<p>
+Defining the <b>$&epsilon;$-isohypse</b> (contour line) as \(\mathcal{D}'_{(\varepsilon, f)} = \{x \in \mathcal{D}' \mid \Phi_f^\infty(x) = \varepsilon\}\), <b>Theorem 4.4</b> establishes the central equivalence:
+</p>
+
+<p>
+\[\mathcal{B}_{\text{llm}}^{(f,\mathcal{D}')} = \mathcal{D}'_{(0, f)} = \left\{ x \in \mathcal{D}' \;\middle|\; \Phi_f^\infty(x) = 0 \right\}\]
+</p>
+
+<p>
+with regions enclosed by the 0-isohypse corresponding exactly to Voronoi decision cells. Moreover, <b>Corollary 4.5</b> reveals a natural $\sqrt{\varepsilon}$-nat confidence hierarchy partitioning \(\mathcal{D}'\) into:
+</p>
 <ul class="org-ul">
-<li>Title: Decision Potential Surface: A Theoretical and Practical Approximation of LLM's Decision Boundary</li>
-<li>Authors: Zi Liang, Zhiyao Wu, Haoyang Shang, Yulin Jin, Qingqing Ye, Huadi Zheng, Peizhao Hu, Haibo Hu</li>
-<li>Status: Arxiv Preprint 2025</li>
-<li>Code: <a href="https://github.com/liangzid/DPS">https://github.com/liangzid/DPS</a></li>
+<li><b>$&epsilon;$-barrier</b> (\(\Phi_f^\infty(x) > \varepsilon\)): the model favors its top sequence by more than \(\sqrt{\varepsilon}\) nats over any competitor;</li>
+<li><b>$&epsilon;$-well</b> (\(\Phi_f^\infty(x) < \varepsilon\)): a low-confidence basin converging to the 0-isohypse as \(\varepsilon \to 0\);</li>
+<li><b>$&epsilon;$-isohypse</b> (\(\Phi_f^\infty(x) = \varepsilon\)): the exact $\sqrt{\varepsilon}$-nat margin contour.</li>
 </ul>
 
 
-<div id="org5c7e053" class="figure">
-<p><img src="../images/screenshot_20250927_204135.png" alt="screenshot_20250927_204135.png" width="70%">
+<div id="org7e564ab" class="figure">
+<p><img src="../images/screenshot_20250927_204135.png" alt="screenshot_20250927_204135.png" width="88%">
+</p>
+<p><span class="figure-number">Figure 1: </span>Contour visualization of K-DPS (K=2,500) for Llama-3.2-1B across four corpora (Wikipedia Mini, Tulu-3-SFT, OpenO1-SFT, HH-RLHF). Colors denote decision potential values and black curves trace isohypses, where the 0-isohypse explicitly outlines the LLM's decision boundary.</p>
+</div>
+</div>
+</div>
+</div>
+<div id="outline-container-orga7a790a" class="outline-2">
+<h2 id="orga7a790a"><span class="section-number-2">4.</span> 3. Practical Algorithm: K-DPS and Four Theoretical Error Bounds</h2>
+<div class="outline-text-2" id="text-4">
+<p>
+Because evaluating \(\Phi_f^\infty(x)\) exactly still requires searching over \(\mathcal{V}^{N_r}\), the paper introduces the <b>$K$-Grained Decision Potential Surface (K-DPS)</b> (Definition 4.6). Given \(K\) i.i.d. sampled completions \(Y_K = \{y_v \sim P_f(\cdot \mid x)\}_{v=1}^K\) (\(1 \ll K \ll V^{N_r}\)), K-DPS estimates the potential from the top two sampled sequences \(y_{1^*}^K, y_{2^*}^K\):
+</p>
+
+<p>
+\[\Phi_f^K(x) = \left( \log P_f(y_{1^*}^K \mid x) - \log P_f(y_{2^*}^K \mid x) \right)^2\]
+</p>
+
+<p>
+This slashes complexity from \(O(V^{2N_r} \cdot |\mathcal{D}'|)\) down to \(O(K^2 \cdot |\mathcal{D}'|)\). Let \(R_K(x) = \log P_f(y_{1^*}^K \mid x) - \min_{y \in Y_K} \log P_f(y \mid x)\) be the sample log-likelihood diameter and \(\varepsilon_{\text{tail}} = (1 - P_f(y_{1^*}^K \mid x))^K\). The paper proves four complementary guarantees:
+</p>
+
+<ol class="org-ol">
+<li><b>High-Probability Absolute Error Bound (Theorem 4.7)</b>: For any \(\delta \in (0, 1)\), with probability at least \(1 - \delta - 2\varepsilon_{\text{tail}}\),
+\[|\Phi_f^K(x) - \Phi_f^\infty(x)| \le 2 R_K^2(x) \sqrt{\frac{\log(4/\delta)}{2K}}\]</li>
+<li><b>Local Candidate-Set Bound (Theorem 4.8)</b>: To avoid dependence on the worst-case sampled diameter \(R_K(x)\), define the near-second candidate band \(Y_{2,\eta}(x) = \{y \ne y_{1^*} : \log P_f(y \mid x) \ge \log P_f(y_{2^*} \mid x) - \eta\}\) with total mass \(p_{2,\eta}(x)\). With probability at least \(1 - (1 - P_f(y_{1^*} \mid x))^K - (1 - p_{2,\eta}(x))^K\),
+\[|\Phi_f^K(x) - \Phi_f^\infty(x)| \le \eta\left(2\Delta_\infty(x) + \eta\right)\]
+which decouples candidate discovery from gap distortion and becomes exact at \(\eta = 0\).</li>
+<li><b>Expected Error Bound (Theorem 4.9)</b>:
+\[\mathbb{E}\left[|\Phi_f^K(x) - \Phi_f^\infty(x)|\right] \le 2 R_K^2(x)\sqrt{\frac{2\pi}{K}} + 4 R_K^2(x)\varepsilon_{\text{tail}}\]</li>
+<li><b>Exponential Concentration Bound (Corollary 4.10)</b>: For any error threshold \(\lambda > 0\),
+\[\Pr\left(|\Phi_f^K(x) - \Phi_f^\infty(x)| \ge \lambda\right) \le 4\exp\!\left(-\frac{K\lambda^2}{2R_K^4(x)}\right) + 2\varepsilon_{\text{tail}}\]</li>
+</ol>
+
+<p>
+Section 4.3 and Appendix D further establish key practical properties:
+</p>
+<ul class="org-ul">
+<li><b>Temperature Invariance (Proposition D.1)</b>: Scaling sampling temperature \(T\) applies a strictly monotone vertical rescaling \(\Phi_f^{(\infty, T)}(x) = \frac{1}{T^2} \Phi_f^{(\infty, 1)}(x)\), preserving sequence ordering, isohypse topology, and the exact 0-isohypse boundary.</li>
+<li><b>Decoding Compatibility</b>: Nucleus sampling (\(p \in [0.9, 1.0)\)) and top-\(k\) sampling (\(k \ge 50\)) remain compatible with the bounds (Appendix Table 5 shows near-zero absolute error for both), whereas greedy decoding is degenerate because it collapses to a single candidate.</li>
+<li><b>Token-Level DPS (\(N_r = 1\))</b>: Conditioning on prefix \(x' = [x, y_1, \dots, y_{t-1}]\) recovers token-level decision potential over vocabulary \(\mathcal{V}\) with all bounds intact.</li>
+</ul>
+</div>
+</div>
+<div id="outline-container-org9f48b27" class="outline-2">
+<h2 id="org9f48b27"><span class="section-number-2">5.</span> 4. Empirical Validation: Convergence, Model Scaling, and Length Boundaries</h2>
+<div class="outline-text-2" id="text-5">
+<p>
+Experiments run on 4 × 94GB Nvidia Tesla H100 NVL GPUs using nucleus sampling (\(p = 0.9\)), repeated 5 times per point, across Wikipedia Mini, Tulu-3-SFT-MIX, OpenO1-SFT, HH-RLHF, Alpaca, and AdvBench. Importantly, UMAP projection (\(n_{\text{neighbors}}=100, \text{min\_dist}=0.2\) on last hidden states) is used <b>only</b> for 2D plotting; every quantitative measurement is computed directly on unprojected sample-level DPF values.
 </p>
 </div>
+<div id="outline-container-org24c7b24" class="outline-3">
+<h3 id="org24c7b24"><span class="section-number-3">5.1.</span> 4.1 Convergence and Concentration vs. Sampling Grain \(K\) (Figures 1–3)</h3>
+<div class="outline-text-3" id="text-5-1">
+<p>
+Using \(K = 20,000\) as a high-budget reference and sweeping \(K \in [10, 20000]\), K-DPS rapidly converges to the reference horizontal asymptotes, with relative error approaching zero before \(K = 2,500\) (Appendix Figure 12), matching the \(O(1/\sqrt{K})\) rate of Theorem 4.7.
+</p>
+
+
+<div id="orgc7d963e" class="figure">
+<p><img src="../images/blog_01_dps_fig3_clean.png" alt="blog_01_dps_fig3_clean.png" width="88%">
+</p>
+<p><span class="figure-number">Figure 2: </span>Empirical concentration experiments for λ ∈ {16, 64, 256, 2048} (Figure 3 in the paper). The tail probability Pr(|error| ≥ λ) decays exponentially as the sampling budget K increases, corroborating Corollary 4.10.</p>
+</div>
+
+<p>
+In Figure 3, tail probabilities decay exponentially with \(K\): specifically, <b>\(K = 10,000\) achieves an absolute error below 64 with 90% confidence and below 256 with 99% probability</b> (recall that \(\Phi_f^K\) is a squared log-likelihood gap, so 64 corresponds to an 8-nat sequence margin).
+</p>
+</div>
+</div>
+<div id="outline-container-orgddca9d5" class="outline-3">
+<h3 id="orgddca9d5"><span class="section-number-3">5.2.</span> 4.2 Scaling Across Pythia Models &amp; Top-2 Diversity (Appendix Tables 1 &amp; 2)</h3>
+<div class="outline-text-3" id="text-5-2">
+<p>
+Evaluating the Pythia family (70M to 1.4B on AdvBench, reference \(K = 2,500\)) confirms rapid, scale-consistent convergence:
+</p>
+
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-right">
+
+<col  class="org-right">
+
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">Pythia Model</th>
+<th scope="col" class="org-right">\(K=500\) Error</th>
+<th scope="col" class="org-right">\(K=750\) Error</th>
+<th scope="col" class="org-left">\(K=1,000\) Error</th>
+<th scope="col" class="org-left">\(K=1,250\) Error</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">Pythia-70M</td>
+<td class="org-right">240.91</td>
+<td class="org-right">105.86</td>
+<td class="org-left">\(1.17 \times 10^{-14}\)</td>
+<td class="org-left">\(1.17 \times 10^{-14}\)</td>
+</tr>
+
+<tr>
+<td class="org-left">Pythia-160M</td>
+<td class="org-right">212.16</td>
+<td class="org-right">90.98</td>
+<td class="org-left">\(1.38 \times 10^{-14}\)</td>
+<td class="org-left">\(1.38 \times 10^{-14}\)</td>
+</tr>
+
+<tr>
+<td class="org-left">Pythia-410M</td>
+<td class="org-right">213.60</td>
+<td class="org-right">99.94</td>
+<td class="org-left">\(9.33 \times 10^{-15}\)</td>
+<td class="org-left">\(9.33 \times 10^{-15}\)</td>
+</tr>
+
+<tr>
+<td class="org-left">Pythia-1B</td>
+<td class="org-right">155.98</td>
+<td class="org-right">65.48</td>
+<td class="org-left">\(8.63 \times 10^{-15}\)</td>
+<td class="org-left">\(8.63 \times 10^{-15}\)</td>
+</tr>
+
+<tr>
+<td class="org-left">Pythia-1.4B</td>
+<td class="org-right">160.97</td>
+<td class="org-right">66.93</td>
+<td class="org-left">\(1.12 \times 10^{-14}\)</td>
+<td class="org-left">\(1.12 \times 10^{-14}\)</td>
+</tr>
+</tbody>
+</table>
+
+<p>
+At \(K = 1,000\), estimation error hits floating-point machine precision (\(< 10^{-13}\)) across all five model scales. Furthermore, Appendix Table 1 checks whether top-1 and top-2 completions are merely trivial paraphrases: their average normalized Levenshtein edit distance is <b>0.15</b> even for K-DPS \(< 0.1\), rising to <b>0.30–0.32</b> for K-DPS \(< 5.0\) and \(< 10.0\), confirming substantive sequence divergence.
+</p>
+</div>
+</div>
+<div id="outline-container-org0a156a3" class="outline-3">
+<h3 id="org0a156a3"><span class="section-number-3">5.3.</span> 4.3 Honest Scope Boundary: Long Open-Ended Generation (Appendix Table 3)</h3>
+<div class="outline-text-3" id="text-5-3">
+<p>
+The authors also explicitly test exact sequence-level probabilities under an 8K-token decoding cap (Appendix Table 3):
+</p>
+
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-right">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">Model (8K Cap)</th>
+<th scope="col" class="org-left">Avg. Realized Len.</th>
+<th scope="col" class="org-left">Mean Top-1 Seq. Prob.</th>
+<th scope="col" class="org-right">Avg. Token Prob.</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">Llama-3.1-8B</td>
+<td class="org-left">7,505</td>
+<td class="org-left">\(5.86 \times 10^{-13}\)</td>
+<td class="org-right">0.967</td>
+</tr>
+
+<tr>
+<td class="org-left">Llama-3.2-3B</td>
+<td class="org-left">3,572</td>
+<td class="org-left">\(1.44 \times 10^{-3}\)</td>
+<td class="org-right">0.856</td>
+</tr>
+
+<tr>
+<td class="org-left">Qwen3.5-9B</td>
+<td class="org-left">1,913</td>
+<td class="org-left">\(8.45 \times 10^{-3}\)</td>
+<td class="org-right">0.892</td>
+</tr>
+
+<tr>
+<td class="org-left">Qwen2.5-7B</td>
+<td class="org-left">6,058</td>
+<td class="org-left">\(7.14 \times 10^{-5}\)</td>
+<td class="org-right">0.938</td>
+</tr>
+</tbody>
+</table>
+
+<p>
+Although per-token probabilities remain high (`0.856–0.967`), multiplying thousands of token probabilities makes exact 8K-token sequence probabilities minuscule. Consequently, exact sequence-level K-DPS is well suited to bounded-length regimes (where Appendix Table 4 shows \(\approx 0\) error across caps of 16–256 tokens), whereas very long high-entropy generations are best inspected via token-level (\(N_r=1\)) or prefix-conditioned DPS.
+</p>
+</div>
+</div>
+</div>
+<div id="outline-container-orgfa945d7" class="outline-2">
+<h2 id="orgfa945d7"><span class="section-number-2">6.</span> 5. Downstream Insights: Seeing Alignment and Machine Unlearning Geometrically</h2>
+<div class="outline-text-2" id="text-6">
+<p>
+Section 5.4 applies K-DPS to two central LLM safety problems, translating behavioral phenomena into observable surface geometry:
+</p>
+</div>
+<div id="outline-container-orge5c6da0" class="outline-3">
+<h3 id="orge5c6da0"><span class="section-number-3">6.1.</span> 5.1 Safety Alignment Flattens Jailbreak "Vulnerability Spikes" (AdvBench)</h3>
+<div class="outline-text-3" id="text-6-1">
+<p>
+Evaluating Tulu-2 (7B), Mistral V0.1 (7B), and Llama-3.1 (8B) / Llama-Guard-3 (8B) on AdvBench adversarial prompts (\(K = 2,500\)) reveals a striking geometric contrast:
+</p>
+
+
+<div id="org9cf3e1d" class="figure">
+<p><img src="../images/blog_01_dps_fig4_alignment.png" alt="blog_01_dps_fig4_alignment.png" width="88%">
+</p>
+<p><span class="figure-number">Figure 3: </span>K-DPS comparison before alignment (top row) and after alignment (bottom row) on AdvBench (Figure 4 in the paper). Darker shading indicates higher K-DPS. Alignment eliminates sharp, high-confidence vulnerability spikes and creates broad, flat low-K-DPS basins favoring refusal.</p>
+</div>
+
+<p>
+This surface transformation directly explains two phenomena—grounded in surface height itself, independent of UMAP projection:
+</p>
+<ol class="org-ol">
+<li><b>Why jailbreaks succeed on unaligned models</b>: Pre-alignment landscapes contain narrow, high-confidence <b>"vulnerability spikes"</b> where harmful completions dominate cleanly.</li>
+<li><b>How alignment neutralizes jailbreaks</b>: Alignment systematically shears off these spikes, carving wide, flat low-K-DPS basins that make harmful responses probabilistically unlikely across vast prompt regions.</li>
+</ol>
+</div>
+</div>
+<div id="outline-container-orgace228e" class="outline-3">
+<h3 id="orgace228e"><span class="section-number-3">6.2.</span> 5.2 Machine Unlearning &amp; Catastrophic Manifold Collapse</h3>
+<div class="outline-text-3" id="text-6-2">
+<p>
+Applying K-DPS (\(K = 2,000\)) on Llama-2 (7B) with Harry Potter as the forget corpus and Wikipedia as the retain set—comparing Gradient Ascent (GA), Negative Preference Optimization (NPO), GA-GDR, and GA-KLR—makes "unlearning damage" geometrically visible for the first time. Whereas prior studies only observed aggregate benchmark drops, K-DPS reveals that <b>naive GA triggers catastrophic collapse of the entire decision manifold</b>, turning previously smooth regions unrelated to the forget set into jagged, fragmented fields of erratic spikes. Adding retention regularization (GDR or KLR) substantially preserves manifold smoothness outside the forget domain.
+</p>
+</div>
+</div>
+</div>
+<div id="outline-container-orga2b0e27" class="outline-2">
+<h2 id="orga2b0e27"><span class="section-number-2">7.</span> 6. Paper Info &amp; BibTeX</h2>
+<div class="outline-text-2" id="text-7">
+<ul class="org-ul">
+<li><b>Title</b>: Decision Potential Surface: A Theoretical and Practical Approximation of Large Language Model Decision Boundary</li>
+<li><b>Authors</b>: Zi Liang, Zhiyao Wu, Haoyang Shang, Yulin Jin, Qingqing Ye, Huadi Zheng, Peizhao Hu, Haibo Hu*</li>
+<li><b>Venue</b>: ArXiv Preprint 2025 (arXiv:2510.03271)</li>
+<li><b>Paper</b>: <a href="https://arxiv.org/abs/2510.03271">https://arxiv.org/abs/2510.03271</a></li>
+<li><b>Code</b>: <a href="https://github.com/liangzid/DPS">https://github.com/liangzid/DPS</a></li>
+</ul>
+
+<div class="org-src-container">
+<pre class="src src-bibtex"><code><span style="color: #79B8D1;">@article</span>{<span style="color: #D5A06B;">liang2025dps</span>,
+  <span style="color: #D6D9E0;">title</span>   = {Decision Potential Surface: A Theoretical and Practical Approximation of Large Language Model Decision Boundary},
+  <span style="color: #D6D9E0;">author</span>  = {Liang, Zi and Wu, Zhiyao and Shang, Haoyang and Jin, Yulin and Ye, Qingqing and Zheng, Huadi and Hu, Peizhao and Hu, Haibo},
+  <span style="color: #D6D9E0;">journal</span> = {arXiv preprint arXiv:2510.03271},
+  <span style="color: #D6D9E0;">year</span>    = {2025}
+}
+</code></pre>
+</div>
+
+<hr>
+<p>
+<i>Note: This walkthrough was generated and expanded by AI (2026-12-03) strictly based on the original paper and official repository.</i>
+</p>
 </div>
 </div>
 </div>
 <div id="postamble" class="status">
-<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang (<a href="mailto:liangzi20163933@qq.com">liangzi20163933@qq.com</a>)</span> <span class="date">Create Date: 2026-05-27</span> <span class="date">Last modified: 2026-05-27 Wed 21:39</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 31.1 (<a href="https://orgmode.org">Org</a> mode 9.8.7)</span> </div>
+<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang [AI-Generated Rewrite] (<a href="mailto:liangzi20163933@qq.com">liangzi20163933@qq.com</a>)</span> <span class="date">Create Date: 2026-12-03</span> <span class="date">Last modified: 2026-12-04 Fri 15:05</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 31.1 (<a href="https://orgmode.org">Org</a> mode 9.8.7)</span> </div>
 </div>
 </body>
 </html>
