@@ -2,22 +2,28 @@
 ======================================================================
 READER
 
-1. Application controller for docs/novels/reader.html: loads books.json,
-   book vector glyph dictionary, and per-chapter NVGC chunks; manages
-   appearance preferences, TOC drawer, reading progress persistence,
-   next-chapter prefetching, and anti-copy interaction guards.
+1. Application controller for docs/novels/reader.html: manages the
+   persistent desktop chapter outline sidebar (with nested subheading
+   anchors and book switcher), Light/Dark theme, NVGF PUA font loading,
+   razor-sharp Canvas chapter rendering, next-chapter prefetching, and
+   anti-copy guards.
 2. Calling chain:
    initReader()
      -> loadPreferences() / applyPreferences()
      -> installProtectionGuards()
      -> bindControls()
-     -> loadBookAndChapter()
-       -> fetchGlyphDictionary()
+     -> loadCatalogAndOpenBook()
+       -> renderOutlineSidebar()
+       -> fetchObfuscatedFont()
        -> openChapter()
          -> fetchChapterBlocks()
          -> renderCurrentChapter()
          -> prefetchChapter()
-3. Initial creation (2026-12-04).
+3. Modification history:
+   - 2026-12-04 v1: Drawer-only TOC with paper/light/night themes.
+   - 2026-12-04 v2: Persistent desktop outline sidebar, nested
+     subheading jumps, multi-book switcher, Light/Dark only, and
+     NVGF PUA-font rendering.
 
     Author: Zi Liang <zi1415926.liang@connect.polyu.hk>
     Copyright © 2026, Zi Liang, all rights reserved.
@@ -28,11 +34,12 @@ READER
 (function () {
   "use strict";
 
-  const PREFS_KEY = "zl_novel_prefs_v1";
-  const PROGRESS_PREFIX = "zl_novel_progress_v1_";
+  const PREFS_KEY = "zl_novel_prefs_v2";
+  const PROGRESS_PREFIX = "zl_novel_progress_v2_";
+  const DESKTOP_BP = 1024;
 
   const DEFAULT_PREFS = {
-    theme: "paper",
+    theme: "light",
     fontSize: 19,
     lineHeight: 1.9,
     width: 720,
@@ -40,37 +47,42 @@ READER
 
   const state = {
     prefs: { ...DEFAULT_PREFS },
+    catalog: [],
     book: null,
-    glyphDict: null,
+    fontInfo: null,
+    fontCache: new Map(),
     chapterIndex: 0,
     chapterBlocks: null,
     chapterCache: new Map(),
     resizeTimer: null,
-    lastScrollY: 0,
   };
 
   const els = {};
 
   function cacheElements() {
-    els.header = document.getElementById("reader-header");
-    els.headerTitle = document.getElementById("header-chapter-title");
-    els.progressBar = document.getElementById("reading-progress-bar");
-    els.volumeLabel = document.getElementById("chapter-volume-label");
-    els.chapterTitle = document.getElementById("chapter-title");
-    els.chapterMeta = document.getElementById("chapter-meta-line");
-    els.stage = document.getElementById("reader-stage");
-    els.prevBtn = document.getElementById("btn-prev-chapter");
-    els.nextBtn = document.getElementById("btn-next-chapter");
-    els.tocToggle = document.getElementById("btn-toc-toggle");
-    els.tocBottom = document.getElementById("btn-toc-bottom");
-    els.tocClose = document.getElementById("btn-toc-close");
-    els.tocDrawer = document.getElementById("toc-drawer");
-    els.tocTitle = document.getElementById("toc-book-title");
-    els.tocSub = document.getElementById("toc-book-sub");
-    els.tocList = document.getElementById("toc-list");
+    els.app = document.getElementById("reader-app");
+    els.sidebar = document.getElementById("outline-sidebar");
+    els.bookSwitcher = document.getElementById("book-switcher");
+    els.sidebarStats = document.getElementById("sidebar-book-stats");
+    els.sidebarStatus = document.getElementById("sidebar-book-status");
+    els.outlineScroll = document.getElementById("outline-scroll");
+    els.outlineToggle = document.getElementById("btn-outline-toggle");
+    els.closeMobile = document.getElementById("btn-sidebar-close-mobile");
+    els.breadcrumb = document.getElementById("topbar-breadcrumb");
+    els.themeToggle = document.getElementById("btn-theme-toggle");
+    els.themeIcon = document.getElementById("reader-theme-icon");
     els.settingsToggle = document.getElementById("btn-settings-toggle");
     els.settingsPopover = document.getElementById("settings-popover");
     els.backdrop = document.getElementById("overlay-backdrop");
+    els.progressBar = document.getElementById("reading-progress-bar");
+    els.groupLabel = document.getElementById("chapter-group-label");
+    els.chapterTitle = document.getElementById("chapter-title");
+    els.chapterMeta = document.getElementById("chapter-meta");
+    els.stage = document.getElementById("reader-stage");
+    els.prevBtn = document.getElementById("btn-prev-chapter");
+    els.nextBtn = document.getElementById("btn-next-chapter");
+    els.prevLabel = document.getElementById("prev-chapter-label");
+    els.nextLabel = document.getElementById("next-chapter-label");
     els.fontSizeVal = document.getElementById("val-font-size");
     els.lineHeightVal = document.getElementById("val-line-height");
     els.copyright = document.getElementById("copyright-note");
@@ -79,7 +91,11 @@ READER
   function loadPreferences() {
     try {
       const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || "{}");
-      state.prefs = { ...DEFAULT_PREFS, ...saved };
+      state.prefs = {
+        ...DEFAULT_PREFS,
+        ...saved,
+        theme: saved.theme === "dark" ? "dark" : "light",
+      };
     } catch (_) {
       state.prefs = { ...DEFAULT_PREFS };
     }
@@ -89,7 +105,7 @@ READER
     try {
       localStorage.setItem(PREFS_KEY, JSON.stringify(state.prefs));
     } catch (_) {
-      // Ignore private browsing storage quota errors
+      // Ignore storage errors
     }
   }
 
@@ -103,7 +119,6 @@ READER
         JSON.stringify({
           chapterIndex: state.chapterIndex,
           chapterTitle: ch.title,
-          volumeTitle: ch.volumeTitle,
           scrollRatio: Math.max(0, Math.min(1, scrollRatio || 0)),
           updatedAt: Date.now(),
         })
@@ -126,6 +141,7 @@ READER
     document.documentElement.setAttribute("data-theme", p.theme);
     document.documentElement.style.setProperty("--reader-width", `${p.width}px`);
 
+    els.themeIcon.textContent = p.theme === "dark" ? "☀" : "☾";
     els.fontSizeVal.textContent = `${p.fontSize} px`;
     els.lineHeightVal.textContent = p.lineHeight.toFixed(2);
 
@@ -136,18 +152,46 @@ READER
       btn.classList.toggle("is-active", Number(btn.dataset.setWidth) === p.width);
     });
 
-    if (shouldRerender && state.chapterBlocks && state.glyphDict) {
+    if (shouldRerender && state.chapterBlocks && state.fontInfo) {
       renderCurrentChapter();
     }
   }
 
-  /**
-   * Block casual copying, context menus, dragging, and print/save shortcuts.
-   *
-   * REVIEW KEYPOINT:
-   *   These DOM guards complement the underlying zero-plaintext Canvas
-   *   architecture (even if bypassed, there is no text in the DOM).
-   */
+  function isDesktopViewport() {
+    return window.innerWidth >= DESKTOP_BP;
+  }
+
+  function closeMobileOverlays() {
+    els.sidebar.classList.remove("is-mobile-open");
+    els.settingsPopover.classList.remove("is-open");
+    els.backdrop.classList.remove("is-open");
+    els.settingsToggle.classList.remove("is-active");
+  }
+
+  function toggleOutline() {
+    if (isDesktopViewport()) {
+      els.app.classList.toggle("is-sidebar-collapsed");
+      clearTimeout(state.resizeTimer);
+      state.resizeTimer = setTimeout(() => {
+        if (state.chapterBlocks && state.fontInfo) renderCurrentChapter();
+      }, 260);
+    } else {
+      const opening = !els.sidebar.classList.contains("is-mobile-open");
+      closeMobileOverlays();
+      if (opening) {
+        els.sidebar.classList.add("is-mobile-open");
+        els.backdrop.classList.add("is-open");
+        scrollActiveOutlineIntoView();
+      }
+    }
+  }
+
+  function toggleSettingsPopover() {
+    const opening = !els.settingsPopover.classList.contains("is-open");
+    els.settingsPopover.classList.toggle("is-open", opening);
+    els.settingsToggle.classList.toggle("is-active", opening);
+  }
+
   function installProtectionGuards() {
     const prevent = (evt) => evt.preventDefault();
     ["contextmenu", "copy", "cut", "dragstart", "selectstart"].forEach((name) => {
@@ -155,6 +199,7 @@ READER
     });
 
     document.addEventListener("keydown", (evt) => {
+      if (evt.target && evt.target.tagName === "SELECT") return;
       const mod = evt.ctrlKey || evt.metaKey;
       const key = evt.key.toLowerCase();
       if (mod && (key === "c" || key === "s" || key === "p" || key === "a" || key === "u")) {
@@ -162,7 +207,7 @@ READER
         return;
       }
       if (evt.key === "Escape") {
-        closeOverlays();
+        closeMobileOverlays();
       } else if (evt.key === "ArrowLeft" && !mod) {
         if (state.chapterIndex > 0) openChapter(state.chapterIndex - 1, true);
       } else if (evt.key === "ArrowRight" && !mod) {
@@ -170,47 +215,22 @@ READER
           openChapter(state.chapterIndex + 1, true);
         }
       } else if (key === "t" && !mod && !evt.altKey) {
-        toggleTocDrawer();
+        toggleOutline();
       }
     });
   }
 
-  function closeOverlays() {
-    els.tocDrawer.classList.remove("is-open");
-    els.settingsPopover.classList.remove("is-open");
-    els.backdrop.classList.remove("is-open");
-    els.settingsToggle.classList.remove("is-active");
-    els.tocToggle.classList.remove("is-active");
-  }
-
-  function toggleTocDrawer() {
-    const opening = !els.tocDrawer.classList.contains("is-open");
-    closeOverlays();
-    if (opening) {
-      els.tocDrawer.classList.add("is-open");
-      els.backdrop.classList.add("is-open");
-      els.tocToggle.classList.add("is-active");
-      const activeItem = els.tocList.querySelector(".toc-item.is-current");
-      if (activeItem) {
-        activeItem.scrollIntoView({ block: "center", behavior: "instant" });
-      }
-    }
-  }
-
-  function toggleSettingsPopover() {
-    const opening = !els.settingsPopover.classList.contains("is-open");
-    closeOverlays();
-    if (opening) {
-      els.settingsPopover.classList.add("is-open");
-      els.settingsToggle.classList.add("is-active");
-    }
-  }
-
   function bindControls() {
-    els.tocToggle.addEventListener("click", toggleTocDrawer);
-    els.tocBottom.addEventListener("click", toggleTocDrawer);
-    els.tocClose.addEventListener("click", closeOverlays);
-    els.backdrop.addEventListener("click", closeOverlays);
+    els.outlineToggle.addEventListener("click", toggleOutline);
+    els.closeMobile.addEventListener("click", closeMobileOverlays);
+    els.backdrop.addEventListener("click", closeMobileOverlays);
+
+    els.themeToggle.addEventListener("click", () => {
+      state.prefs.theme = state.prefs.theme === "dark" ? "light" : "dark";
+      savePreferences();
+      applyPreferences(true);
+    });
+
     els.settingsToggle.addEventListener("click", (evt) => {
       evt.stopPropagation();
       toggleSettingsPopover();
@@ -222,7 +242,16 @@ READER
         !els.settingsPopover.contains(evt.target) &&
         !els.settingsToggle.contains(evt.target)
       ) {
-        closeOverlays();
+        els.settingsPopover.classList.remove("is-open");
+        els.settingsToggle.classList.remove("is-active");
+      }
+    });
+
+    els.bookSwitcher.addEventListener("change", () => {
+      const nextSlug = els.bookSwitcher.value;
+      if (nextSlug && (!state.book || nextSlug !== state.book.slug)) {
+        closeMobileOverlays();
+        openBookBySlug(nextSlug, null);
       }
     });
 
@@ -249,7 +278,7 @@ READER
       applyPreferences(true);
     });
     document.getElementById("btn-font-inc").addEventListener("click", () => {
-      state.prefs.fontSize = Math.min(26, state.prefs.fontSize + 1);
+      state.prefs.fontSize = Math.min(25, state.prefs.fontSize + 1);
       savePreferences();
       applyPreferences(true);
     });
@@ -263,7 +292,7 @@ READER
     });
     document.getElementById("btn-lh-inc").addEventListener("click", () => {
       state.prefs.lineHeight = Math.min(
-        2.3,
+        2.2,
         Math.round((state.prefs.lineHeight + 0.1) * 10) / 10
       );
       savePreferences();
@@ -278,101 +307,144 @@ READER
       });
     });
 
-    // Responsive re-typeset on viewport width changes / phone rotation
     window.addEventListener("resize", () => {
       clearTimeout(state.resizeTimer);
       state.resizeTimer = setTimeout(() => {
-        if (state.chapterBlocks && state.glyphDict) {
+        if (state.chapterBlocks && state.fontInfo) {
           renderCurrentChapter();
         }
-      }, 140);
+      }, 150);
     });
 
-    // Auto-hide top bar on scroll down + update reading progress bar
-    let progressSaveTimer = null;
+    let progressTimer = null;
     window.addEventListener(
       "scroll",
       () => {
-        const y = window.scrollY;
         const maxScroll = Math.max(
           1,
           document.documentElement.scrollHeight - window.innerHeight
         );
-        const ratio = Math.max(0, Math.min(1, y / maxScroll));
+        const ratio = Math.max(0, Math.min(1, window.scrollY / maxScroll));
         els.progressBar.style.width = `${(ratio * 100).toFixed(1)}%`;
 
-        if (y > 90 && y > state.lastScrollY + 8) {
-          els.header.classList.add("is-hidden");
-        } else if (y < state.lastScrollY - 8 || y < 60) {
-          els.header.classList.remove("is-hidden");
-        }
-        state.lastScrollY = y;
-
-        clearTimeout(progressSaveTimer);
-        progressSaveTimer = setTimeout(() => saveProgress(ratio), 300);
+        clearTimeout(progressTimer);
+        progressTimer = setTimeout(() => saveProgress(ratio), 300);
       },
       { passive: true }
     );
   }
 
-  function renderTocDrawer() {
+  function populateBookSwitcher() {
+    els.bookSwitcher.innerHTML = "";
+    state.catalog.forEach((b) => {
+      const opt = document.createElement("option");
+      opt.value = b.slug;
+      opt.textContent =
+        b.status === "ongoing" ? `${b.title}（连载中）` : b.title;
+      els.bookSwitcher.appendChild(opt);
+    });
+  }
+
+  function scrollActiveOutlineIntoView() {
+    const active = els.outlineScroll.querySelector(".outline-item.is-current");
+    if (active) {
+      active.scrollIntoView({ block: "nearest", behavior: "instant" });
+    }
+  }
+
+  /**
+   * Render the persistent chapter outline sidebar with group headings and
+   * clickable nested subheading anchors for the active chapter.
+   */
+  function renderOutlineSidebar() {
     const book = state.book;
-    els.tocTitle.textContent = book.title;
-    els.tocSub.textContent = `${book.chapters.length} 节 · ${(book.totalChars / 10000).toFixed(1)} 万字`;
+    els.bookSwitcher.value = book.slug;
+
+    const words =
+      book.totalChars >= 10000
+        ? `${(book.totalChars / 10000).toFixed(1)} 万字`
+        : `${book.totalChars.toLocaleString()} 字`;
+    els.sidebarStats.textContent = `${book.chapters.length} 节 · ${words}`;
+    els.sidebarStatus.innerHTML =
+      book.status === "ongoing"
+        ? '<span class="status-badge status-badge--ongoing">连载中</span>'
+        : '<span class="status-badge status-badge--completed">完本</span>';
 
     const frag = document.createDocumentFragment();
-    book.volumes.forEach((vol) => {
-      const volHeader = document.createElement("div");
-      volHeader.className = "toc-volume-heading";
-      volHeader.textContent = vol.title;
-      frag.appendChild(volHeader);
+    const groups = book.groups && book.groups.length > 0
+      ? book.groups
+      : [{ title: "", startChapter: 0, chapterCount: book.chapters.length }];
+
+    groups.forEach((grp) => {
+      if (grp.title) {
+        const label = document.createElement("div");
+        label.className = "outline-section-label";
+        label.textContent = grp.title;
+        frag.appendChild(label);
+      }
 
       const slice = book.chapters.slice(
-        vol.startChapter,
-        vol.startChapter + vol.chapterCount
+        grp.startChapter,
+        grp.startChapter + grp.chapterCount
       );
+
       slice.forEach((ch) => {
-        const item = document.createElement("button");
-        item.type = "button";
-        item.className = "toc-item";
-        item.dataset.chIndex = String(ch.index);
-        item.innerHTML =
-          `<span>${ch.title}</span>` +
-          `<span class="toc-item-chars">${ch.chars.toLocaleString()} 字</span>`;
-        item.addEventListener("click", () => {
-          closeOverlays();
+        const isCurrent = ch.index === state.chapterIndex;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `outline-item${isCurrent ? " is-current" : ""}`;
+        btn.dataset.chIndex = String(ch.index);
+        btn.innerHTML =
+          `<span class="outline-item-title">${ch.title}</span>` +
+          `<span class="outline-item-chars">${ch.chars.toLocaleString()}</span>`;
+        btn.addEventListener("click", () => {
+          if (!isDesktopViewport()) closeMobileOverlays();
           openChapter(ch.index, true);
         });
-        frag.appendChild(item);
+        frag.appendChild(btn);
+
+        if (isCurrent && ch.subheadings && ch.subheadings.length > 0) {
+          const subWrap = document.createElement("div");
+          subWrap.className = "outline-sublist";
+          ch.subheadings.forEach((sub) => {
+            const subBtn = document.createElement("button");
+            subBtn.type = "button";
+            subBtn.className = "outline-subitem";
+            subBtn.textContent = sub.title;
+            subBtn.addEventListener("click", () => {
+              if (!isDesktopViewport()) closeMobileOverlays();
+              const target = els.stage.querySelector(
+                `[data-block-index="${sub.blockIndex}"]`
+              );
+              if (target) {
+                target.scrollIntoView({ behavior: "smooth", block: "start" });
+              }
+            });
+            subWrap.appendChild(subBtn);
+          });
+          frag.appendChild(subWrap);
+        }
       });
     });
 
-    els.tocList.innerHTML = "";
-    els.tocList.appendChild(frag);
-  }
-
-  function highlightCurrentTocItem() {
-    els.tocList.querySelectorAll(".toc-item").forEach((el) => {
-      el.classList.toggle(
-        "is-current",
-        Number(el.dataset.chIndex) === state.chapterIndex
-      );
-    });
+    els.outlineScroll.innerHTML = "";
+    els.outlineScroll.appendChild(frag);
+    scrollActiveOutlineIntoView();
   }
 
   function renderCurrentChapter() {
     const styles = getComputedStyle(document.documentElement);
-    const inkColor = styles.getPropertyValue("--canvas-ink").trim() || "#29231d";
+    const inkColor = styles.getPropertyValue("--canvas-ink").trim() || "#16181d";
     const watermarkColor =
       styles.getPropertyValue("--canvas-watermark").trim() ||
-      "rgba(68,52,34,0.036)";
+      "rgba(20,24,31,0.024)";
     const stageWidth = Math.floor(els.stage.getBoundingClientRect().width);
     if (stageWidth < 120) return;
 
     window.NovelCanvasTypesetter.renderChapterToStage(
       els.stage,
       state.chapterBlocks,
-      state.glyphDict,
+      state.fontInfo,
       {
         width: stageWidth,
         fontSize: state.prefs.fontSize,
@@ -384,22 +456,22 @@ READER
     );
   }
 
-  async function fetchOrCacheChapter(chapterIdx) {
-    if (state.chapterCache.has(chapterIdx)) {
-      return state.chapterCache.get(chapterIdx);
+  async function fetchOrCacheChapter(bookSlug, chapterIdx) {
+    const cacheKey = `${bookSlug}:${chapterIdx}`;
+    if (state.chapterCache.has(cacheKey)) {
+      return state.chapterCache.get(cacheKey);
     }
     const ch = state.book.chapters[chapterIdx];
-    const url = `./data/${state.book.slug}/${ch.file}`;
+    const url = `./data/${bookSlug}/${ch.file}`;
     const blocks = await window.NovelVectorDecoder.fetchChapterBlocks(url);
-    state.chapterCache.set(chapterIdx, blocks);
+    state.chapterCache.set(cacheKey, blocks);
     return blocks;
   }
 
-  function prefetchChapter(chapterIdx) {
+  function prefetchChapter(bookSlug, chapterIdx) {
     if (!state.book) return;
     if (chapterIdx < 0 || chapterIdx >= state.book.chapters.length) return;
-    if (state.chapterCache.has(chapterIdx)) return;
-    fetchOrCacheChapter(chapterIdx).catch(() => {});
+    fetchOrCacheChapter(bookSlug, chapterIdx).catch(() => {});
   }
 
   async function openChapter(index, scrollToTop, restoreRatio) {
@@ -409,24 +481,32 @@ READER
     const ch = book.chapters[clamped];
 
     document.title = `${ch.title} · ${book.title}`;
-    els.headerTitle.textContent = `${book.title} · ${ch.title}`;
-    els.volumeLabel.textContent = ch.volumeTitle;
+    els.breadcrumb.textContent = `${book.title} / ${ch.title}`;
+    els.groupLabel.textContent = ch.groupTitle || "";
     els.chapterTitle.textContent = ch.title;
-    els.chapterMeta.textContent = `${book.author}  ·  本节约 ${ch.chars.toLocaleString()} 字  ·  ${clamped + 1} / ${book.chapters.length}`;
+
+    const statusTag =
+      book.status === "ongoing"
+        ? '<span class="status-badge status-badge--ongoing">连载中</span>'
+        : '<span class="status-badge status-badge--completed">完本</span>';
+    els.chapterMeta.innerHTML =
+      `${statusTag}` +
+      `<span>${book.author}</span>` +
+      `<span>本节约 ${ch.chars.toLocaleString()} 字</span>` +
+      `<span>第 ${clamped + 1} / ${book.chapters.length} 节</span>`;
     els.copyright.textContent = `${book.watermark || "© Zi Liang"} · 原创文学作品，保留所有权利`;
 
     els.prevBtn.disabled = clamped === 0;
     els.nextBtn.disabled = clamped >= book.chapters.length - 1;
-    els.prevBtn.querySelector("span").textContent =
-      clamped > 0 ? `上一章：${book.chapters[clamped - 1].title}` : "已是首章";
-    els.nextBtn.querySelector("span").textContent =
+    els.prevLabel.textContent =
+      clamped > 0 ? book.chapters[clamped - 1].title : "已是首章";
+    els.nextLabel.textContent =
       clamped < book.chapters.length - 1
-        ? `下一章：${book.chapters[clamped + 1].title}`
+        ? book.chapters[clamped + 1].title
         : "已是终章";
 
-    highlightCurrentTocItem();
+    renderOutlineSidebar();
 
-    // Update URL cleanly without reloading
     const nextUrl = new URL(window.location.href);
     nextUrl.searchParams.set("book", book.slug);
     nextUrl.searchParams.set("ch", String(clamped));
@@ -434,7 +514,6 @@ READER
 
     if (scrollToTop) {
       window.scrollTo({ top: 0, behavior: "instant" });
-      els.header.classList.remove("is-hidden");
       els.progressBar.style.width = "0%";
     }
 
@@ -442,7 +521,7 @@ READER
       '<div class="reader-status"><span class="loading-dot"></span>正在排版渲染…</div>';
 
     try {
-      state.chapterBlocks = await fetchOrCacheChapter(clamped);
+      state.chapterBlocks = await fetchOrCacheChapter(book.slug, clamped);
       renderCurrentChapter();
       saveProgress(restoreRatio || 0);
 
@@ -459,11 +538,47 @@ READER
         });
       }
 
-      // Silently prefetch next chapter for zero-latency turning
-      prefetchChapter(clamped + 1);
+      prefetchChapter(book.slug, clamped + 1);
     } catch (err) {
       els.stage.innerHTML = `<div class="reader-status">加载失败：${err.message}</div>`;
     }
+  }
+
+  async function openBookBySlug(slug, explicitCh) {
+    const book =
+      state.catalog.find((b) => b.slug === slug) || state.catalog[0];
+    if (!book) throw new Error("未找到小说目录");
+
+    state.book = book;
+    state.chapterIndex = 0;
+    renderOutlineSidebar();
+
+    els.stage.innerHTML =
+      '<div class="reader-status"><span class="loading-dot"></span>正在载入字形与章节…</div>';
+
+    if (state.fontCache.has(book.slug)) {
+      state.fontInfo = state.fontCache.get(book.slug);
+    } else {
+      const fontInfo = await window.NovelVectorDecoder.fetchObfuscatedFont(
+        `./data/${book.slug}/${book.fontFile}`
+      );
+      state.fontCache.set(book.slug, fontInfo);
+      state.fontInfo = fontInfo;
+    }
+
+    let startIdx = 0;
+    let restoreRatio = 0;
+    if (explicitCh !== null && !Number.isNaN(Number(explicitCh))) {
+      startIdx = Number(explicitCh);
+    } else {
+      const saved = loadProgress(book.slug);
+      if (saved && typeof saved.chapterIndex === "number") {
+        startIdx = saved.chapterIndex;
+        restoreRatio = saved.scrollRatio || 0;
+      }
+    }
+
+    await openChapter(startIdx, restoreRatio === 0, restoreRatio);
   }
 
   async function initReader() {
@@ -474,40 +589,19 @@ READER
     bindControls();
 
     const params = new URLSearchParams(window.location.search);
-    const requestedSlug = params.get("book") || "paomian";
+    const requestedSlug = params.get("book") || "cursed-knight-1";
     const explicitCh = params.get("ch");
 
     els.stage.innerHTML =
-      '<div class="reader-status"><span class="loading-dot"></span>正在载入字形与章节…</div>';
+      '<div class="reader-status"><span class="loading-dot"></span>正在打开书阁…</div>';
 
     try {
       const res = await fetch("./data/books.json");
       if (!res.ok) throw new Error(`书目加载失败 (${res.status})`);
       const catalog = await res.json();
-      const book =
-        catalog.books.find((b) => b.slug === requestedSlug) || catalog.books[0];
-      if (!book) throw new Error("未找到小说目录");
-
-      state.book = book;
-      renderTocDrawer();
-
-      state.glyphDict = await window.NovelVectorDecoder.fetchGlyphDictionary(
-        `./data/${book.slug}/${book.glyphFile}`
-      );
-
-      let startIdx = 0;
-      let restoreRatio = 0;
-      if (explicitCh !== null && !Number.isNaN(Number(explicitCh))) {
-        startIdx = Number(explicitCh);
-      } else {
-        const saved = loadProgress(book.slug);
-        if (saved && typeof saved.chapterIndex === "number") {
-          startIdx = saved.chapterIndex;
-          restoreRatio = saved.scrollRatio || 0;
-        }
-      }
-
-      await openChapter(startIdx, restoreRatio === 0, restoreRatio);
+      state.catalog = catalog.books || [];
+      populateBookSwitcher();
+      await openBookBySlug(requestedSlug, explicitCh);
     } catch (err) {
       els.stage.innerHTML = `<div class="reader-status">初始化失败：${err.message}</div>`;
     }

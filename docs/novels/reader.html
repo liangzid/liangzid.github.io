@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="paper">
+<html lang="zh-CN" data-theme="light">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -12,76 +12,84 @@
     <div id="reading-progress-bar" class="reading-progress-bar"></div>
   </div>
 
-  <header id="reader-header" class="reader-header">
-    <div class="header-left">
-      <a href="./index.html" class="icon-btn" title="返回书阁">
-        <span aria-hidden="true">←</span>
-        <span class="icon-btn-label">书阁</span>
-      </a>
-      <button type="button" id="btn-toc-toggle" class="icon-btn" title="目录 (T)">
-        <span aria-hidden="true">☰</span>
-        <span class="icon-btn-label">目录</span>
-      </button>
+  <div id="reader-app" class="reader-app">
+    <aside id="outline-sidebar" class="outline-sidebar" aria-label="章节大纲">
+      <div class="sidebar-top">
+        <div class="sidebar-nav-row">
+          <a href="./index.html" class="sidebar-back-link">← 返回书阁</a>
+          <button type="button" id="btn-sidebar-close-mobile" class="icon-btn sidebar-close-mobile" aria-label="关闭目录">✕</button>
+        </div>
+
+        <select id="book-switcher" class="book-switcher" aria-label="切换作品"></select>
+
+        <div class="sidebar-book-meta">
+          <span id="sidebar-book-stats"></span>
+          <span id="sidebar-book-status"></span>
+        </div>
+      </div>
+
+      <nav id="outline-scroll" class="outline-scroll" aria-label="章节列表"></nav>
+    </aside>
+
+    <div class="reader-pane">
+      <header class="reader-topbar">
+        <div class="topbar-left">
+          <button type="button" id="btn-outline-toggle" class="icon-btn" title="显示/隐藏章节目录 (T)">
+            <span aria-hidden="true">☰</span>
+            <span>目录</span>
+          </button>
+        </div>
+
+        <div id="topbar-breadcrumb" class="topbar-breadcrumb">载入中…</div>
+
+        <div class="topbar-right">
+          <button type="button" id="btn-theme-toggle" class="icon-btn" title="切换浅色/深色模式" aria-label="切换主题">
+            <span id="reader-theme-icon">☾</span>
+          </button>
+          <button type="button" id="btn-settings-toggle" class="icon-btn" title="排版设置">
+            <span>Aa</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="reader-main">
+        <header class="chapter-masthead">
+          <p id="chapter-group-label" class="chapter-group-label"></p>
+          <h1 id="chapter-title" class="chapter-title">载入中…</h1>
+          <div id="chapter-meta" class="chapter-meta"></div>
+        </header>
+
+        <article id="reader-stage" class="reader-stage" aria-label="小说正文"></article>
+
+        <nav class="chapter-nav" aria-label="章节翻页">
+          <button type="button" id="btn-prev-chapter" class="chapter-nav-card" disabled>
+            <span class="nav-card-label">← 上一章</span>
+            <span id="prev-chapter-label" class="nav-card-title">已是首章</span>
+          </button>
+          <button type="button" id="btn-next-chapter" class="chapter-nav-card chapter-nav-card--next" disabled>
+            <span class="nav-card-label">下一章 →</span>
+            <span id="next-chapter-label" class="nav-card-title">已是终章</span>
+          </button>
+        </nav>
+
+        <p id="copyright-note" class="copyright-note">© Zi Liang · 原创文学作品，保留所有权利</p>
+      </main>
     </div>
-
-    <div id="header-chapter-title" class="header-center">载入中…</div>
-
-    <div class="header-right">
-      <button type="button" id="btn-settings-toggle" class="icon-btn" title="阅读设置">
-        <span>Aa</span>
-      </button>
-    </div>
-  </header>
-
-  <main class="reader-main">
-    <header class="chapter-masthead">
-      <p id="chapter-volume-label" class="chapter-volume-label"></p>
-      <h1 id="chapter-title" class="chapter-title">载入中…</h1>
-      <div id="chapter-meta-line" class="chapter-meta-line"></div>
-    </header>
-
-    <article id="reader-stage" class="reader-stage" aria-label="小说正文"></article>
-
-    <nav class="chapter-nav" aria-label="章节切换">
-      <button type="button" id="btn-prev-chapter" class="chapter-nav-btn" disabled>
-        <span>上一章</span>
-      </button>
-      <button type="button" id="btn-toc-bottom" class="chapter-nav-btn chapter-nav-toc">
-        <span>目录</span>
-      </button>
-      <button type="button" id="btn-next-chapter" class="chapter-nav-btn" disabled>
-        <span>下一章</span>
-      </button>
-    </nav>
-
-    <p id="copyright-note" class="copyright-note">© Zi Liang · 原创文学作品，保留所有权利</p>
-  </main>
+  </div>
 
   <div id="overlay-backdrop" class="overlay-backdrop"></div>
 
-  <aside id="toc-drawer" class="toc-drawer" aria-label="章节目录">
-    <div class="toc-drawer-header">
-      <div>
-        <h2 id="toc-book-title" class="toc-drawer-title">目录</h2>
-        <p id="toc-book-sub" class="toc-drawer-sub"></p>
-      </div>
-      <button type="button" id="btn-toc-close" class="icon-btn" aria-label="关闭目录">✕</button>
-    </div>
-    <div id="toc-list" class="toc-list"></div>
-  </aside>
-
   <section id="settings-popover" class="settings-popover" aria-label="排版设置">
     <div class="setting-row">
-      <div class="setting-label"><span>阅读主题</span></div>
-      <div class="theme-swatches">
-        <button type="button" class="theme-swatch is-active" data-set-theme="paper">宣纸</button>
-        <button type="button" class="theme-swatch" data-set-theme="light">素白</button>
-        <button type="button" class="theme-swatch" data-set-theme="night">墨夜</button>
+      <div class="setting-label">外观主题</div>
+      <div class="theme-toggle-pair">
+        <button type="button" class="theme-choice is-active" data-set-theme="light">浅色</button>
+        <button type="button" class="theme-choice" data-set-theme="dark">深色</button>
       </div>
     </div>
 
     <div class="setting-row">
-      <div class="setting-label"><span>字号</span></div>
+      <div class="setting-label">字号</div>
       <div class="stepper-group">
         <button type="button" id="btn-font-dec" class="stepper-btn" aria-label="减小字号">A−</button>
         <span id="val-font-size" class="stepper-value">19 px</span>
@@ -90,7 +98,7 @@
     </div>
 
     <div class="setting-row">
-      <div class="setting-label"><span>行距</span></div>
+      <div class="setting-label">行距</div>
       <div class="stepper-group">
         <button type="button" id="btn-lh-dec" class="stepper-btn" aria-label="减小行距">−</button>
         <span id="val-line-height" class="stepper-value">1.90</span>
@@ -99,7 +107,7 @@
     </div>
 
     <div class="setting-row setting-row--desktop-only">
-      <div class="setting-label"><span>版心宽度</span></div>
+      <div class="setting-label">版心宽度</div>
       <div class="width-pills">
         <button type="button" class="width-pill" data-set-width="640">窄栏</button>
         <button type="button" class="width-pill is-active" data-set-width="720">标准</button>

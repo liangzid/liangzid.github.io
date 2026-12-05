@@ -2,20 +2,23 @@
 ======================================================================
 CANVAS_TYPESETTER
 
-1. Publication-grade Chinese & bilingual Canvas typesetting engine:
-   Kinsoku line-breaking, full justification, 2-em paragraph indents,
-   Retina high-DPI rendering, subtle diagonal copyright watermark, and
-   IntersectionObserver lazy painting per paragraph canvas.
+1. Razor-sharp Canvas Chinese typesetting engine powered by native
+   browser font rasterization (FontFace PUA-shuffled WOFF2 + pixel-
+   snapped ctx.fillText), Chinese Kinsoku line-breaking, full
+   justification, subheading anchors, subtle watermark, and
+   IntersectionObserver lazy painting.
 2. Calling chain:
    renderChapterToStage()
      -> layoutBlockLines()
        -> _tokenizeGlyphRuns()
-       -> _applyKinsokuBreak()
-     -> _createLazyBlockElement()
-       -> _paintBlockCanvas()
-         -> _drawSubtleWatermark()
-         -> _drawJustifiedLine()
-3. Initial creation (2026-12-04).
+     -> paintBlockCanvas()
+       -> _drawSubtleWatermark()
+       -> _drawLine()
+3. Modification history:
+   - 2026-12-04 v1: Path2D outline renderer (soft on 1x displays).
+   - 2026-12-04 v2: Switched to native hinted ctx.fillText() with
+     physical pixel snapping for crystal-clear typography on both 1x
+     and high-DPI displays.
 
     Author: Zi Liang <zi1415926.liang@connect.polyu.hk>
     Copyright © 2026, Zi Liang, all rights reserved.
@@ -31,26 +34,38 @@ CANVAS_TYPESETTER
   const BLOCK_LIST_ITEM = 2;
   const BLOCK_DIVIDER = 4;
 
-  const { FLAGS } = global.NovelVectorDecoder;
+  const { FLAGS, SPACE_GLYPH_ID } = global.NovelVectorDecoder;
+
+  function glyphAdvance(gid, fontInfo) {
+    return gid === SPACE_GLYPH_ID
+      ? fontInfo.spaceAdvance
+      : fontInfo.advances[gid];
+  }
+
+  function glyphFlags(gid, fontInfo) {
+    return gid === SPACE_GLYPH_ID ? FLAGS.WHITESPACE : fontInfo.flags[gid];
+  }
 
   /**
-   * Group consecutive ASCII word glyph IDs so English words/numbers
-   * do not split awkwardly mid-word across line boundaries.
+   * Group consecutive ASCII word glyphs so English/numbers wrap cleanly.
    */
-  function tokenizeGlyphRuns(glyphIds, dict, scale) {
+  function tokenizeGlyphRuns(glyphIds, fontInfo, scale) {
     const runs = [];
     const n = glyphIds.length;
     let i = 0;
 
     while (i < n) {
       const id = glyphIds[i];
-      const fl = dict.flags[id];
+      const fl = glyphFlags(id, fontInfo);
 
       if ((fl & FLAGS.ASCII_WORD) !== 0) {
         const start = i;
         let width = 0;
-        while (i < n && (dict.flags[glyphIds[i]] & FLAGS.ASCII_WORD) !== 0) {
-          width += dict.advances[glyphIds[i]] * scale;
+        while (
+          i < n &&
+          (glyphFlags(glyphIds[i], fontInfo) & FLAGS.ASCII_WORD) !== 0
+        ) {
+          width += glyphAdvance(glyphIds[i], fontInfo) * scale;
           i++;
         }
         runs.push({
@@ -61,7 +76,7 @@ CANVAS_TYPESETTER
       } else {
         runs.push({
           ids: glyphIds.subarray(i, i + 1),
-          width: dict.advances[id] * scale,
+          width: glyphAdvance(id, fontInfo) * scale,
           flags: fl,
         });
         i++;
@@ -71,18 +86,13 @@ CANVAS_TYPESETTER
   }
 
   /**
-   * Compute wrapped lines for a single block with Chinese Kinsoku rules.
-   *
-   * REVIEW KEYPOINT:
-   *   Lines obey both line-start forbidden punctuation (，。！？》」…)
-   *   and line-end forbidden opening brackets (（《「“…). Non-final lines
-   *   in normal paragraphs are flagged for full justification.
+   * Wrap a single block into lines obeying Chinese Kinsoku rules.
    */
-  function layoutBlockLines(block, dict, maxWidth, fontSize) {
+  function layoutBlockLines(block, fontInfo, maxWidth, fontSize) {
     const isSubheading = block.blockType === BLOCK_SUBHEADING;
     const isList = block.blockType === BLOCK_LIST_ITEM;
-    const effectiveSize = isSubheading ? fontSize * 1.18 : fontSize;
-    const scale = effectiveSize / dict.unitsPerEm;
+    const effectiveSize = isSubheading ? Math.round(fontSize * 1.2) : fontSize;
+    const scale = effectiveSize / fontInfo.unitsPerEm;
 
     if (block.blockType === BLOCK_DIVIDER) {
       return { lines: [], effectiveSize, scale, isDivider: true };
@@ -92,11 +102,11 @@ CANVAS_TYPESETTER
       block.blockType === BLOCK_PARAGRAPH
         ? effectiveSize * 2.0
         : isList
-          ? effectiveSize * 1.1
+          ? effectiveSize * 1.0
           : 0;
-    const restIndent = isList ? effectiveSize * 1.1 : 0;
+    const restIndent = isList ? effectiveSize * 1.0 : 0;
 
-    const runs = tokenizeGlyphRuns(block.glyphIds, dict, scale);
+    const runs = tokenizeGlyphRuns(block.glyphIds, fontInfo, scale);
     const lines = [];
 
     let currentRuns = [];
@@ -104,7 +114,6 @@ CANVAS_TYPESETTER
     let lineIndent = firstIndent;
 
     function pushLine(isLast) {
-      // Trim trailing whitespace run for clean right-edge alignment
       while (
         currentRuns.length > 0 &&
         (currentRuns[currentRuns.length - 1].flags & FLAGS.WHITESPACE) !== 0
@@ -127,7 +136,6 @@ CANVAS_TYPESETTER
       const run = runs[idx];
       const avail = maxWidth - lineIndent;
 
-      // Skip leading whitespace on wrapped continuation lines
       if (currentRuns.length === 0 && (run.flags & FLAGS.WHITESPACE) !== 0) {
         if (lines.length > 0) continue;
       }
@@ -139,10 +147,8 @@ CANVAS_TYPESETTER
         continue;
       }
 
-      // Kinsoku: avoid starting the next line with forbidden punctuation
       if ((run.flags & FLAGS.NO_LINE_START) !== 0) {
-        // Allow slight hanging overflow (up to 0.55em) OR pull previous char down
-        if (currentWidth + run.width <= avail + effectiveSize * 0.55) {
+        if (currentWidth + run.width <= avail + effectiveSize * 0.52) {
           currentRuns.push(run);
           currentWidth += run.width;
           pushLine(false);
@@ -158,7 +164,6 @@ CANVAS_TYPESETTER
         }
       }
 
-      // Kinsoku: avoid stranding an opening bracket at the end of current line
       const lastRun = currentRuns[currentRuns.length - 1];
       if (currentRuns.length > 1 && (lastRun.flags & FLAGS.NO_LINE_END) !== 0) {
         const moved = currentRuns.pop();
@@ -184,20 +189,20 @@ CANVAS_TYPESETTER
   }
 
   /**
-   * Draw an ultra-subtle diagonal author watermark inside tall paragraph canvases.
+   * Draw an ultra-subtle diagonal copyright watermark behind tall paragraphs.
    */
   function drawSubtleWatermark(ctx, width, height, text, color) {
-    if (!text || height < 52) return;
+    if (!text || height < 64) return;
     ctx.save();
     ctx.fillStyle = color;
-    ctx.font = '12px "Noto Serif SC", Georgia, serif';
+    ctx.font = '12px -apple-system, BlinkMacSystemFont, sans-serif';
     ctx.textBaseline = "middle";
-    const stepX = 240;
-    const stepY = 120;
-    for (let y = 36; y < height + 40; y += stepY) {
-      for (let x = 24; x < width + 60; x += stepX) {
+    const stepX = 260;
+    const stepY = 130;
+    for (let y = 40; y < height + 40; y += stepY) {
+      for (let x = 30; x < width + 60; x += stepX) {
         ctx.save();
-        ctx.translate(x + ((y / stepY) % 2) * 80, y);
+        ctx.translate(x + ((y / stepY) % 2) * 90, y);
         ctx.rotate(-0.24);
         ctx.fillText(text, 0, 0);
         ctx.restore();
@@ -207,9 +212,30 @@ CANVAS_TYPESETTER
   }
 
   /**
-   * Paint a single wrapped line of vector glyphs onto the Canvas 2D context.
+   * Snap a logical CSS coordinate onto the exact physical pixel grid.
    */
-  function drawLine(ctx, line, baselineY, dict, scale, maxWidth, isSubheading) {
+  function snapPx(val, dpr) {
+    return Math.round(val * dpr) / dpr;
+  }
+
+  /**
+   * Paint one justified line using native hinted ctx.fillText() on PUA glyphs.
+   *
+   * REVIEW KEYPOINT:
+   *   Using ctx.fillText() with our in-memory PUA-shuffled WOFF2 font and
+   *   physical pixel snapping produces 100% native OS text crispness while
+   *   keeping DOM plaintext completely empty.
+   */
+  function drawLine(
+    ctx,
+    line,
+    baselineY,
+    fontInfo,
+    scale,
+    maxWidth,
+    dpr,
+    isSubheading
+  ) {
     const glyphIds = [];
     for (let r = 0; r < line.runs.length; r++) {
       const ids = line.runs[r].ids;
@@ -220,44 +246,40 @@ CANVAS_TYPESETTER
     const count = glyphIds.length;
     if (count === 0) return;
 
-    // Distribute sub-pixel residual space evenly for clean full justification
     let extraGap = 0;
     if (line.justify && count > 1) {
       const targetWidth = maxWidth - line.indent;
       const deficit = targetWidth - line.width;
-      const maxAllowable = (count - 1) * (dict.unitsPerEm * scale * 0.24);
+      const maxAllowable = (count - 1) * (fontInfo.unitsPerEm * scale * 0.24);
       if (deficit > 0 && deficit <= maxAllowable) {
         extraGap = deficit / (count - 1);
       }
     }
 
+    const snappedY = snapPx(baselineY, dpr);
     let x = line.indent;
+
     for (let i = 0; i < count; i++) {
       const gid = glyphIds[i];
-      const adv = dict.advances[gid] * scale;
-      if ((dict.flags[gid] & FLAGS.WHITESPACE) === 0) {
-        const path = dict.getPath(gid);
-        ctx.save();
-        ctx.translate(x, baselineY);
-        ctx.scale(scale, -scale);
-        ctx.fill(path);
+      const adv = glyphAdvance(gid, fontInfo) * scale;
+      if (gid !== SPACE_GLYPH_ID) {
+        const ch = String.fromCharCode(fontInfo.puaBase + gid);
+        const sx = snapPx(x, dpr);
+        ctx.fillText(ch, sx, snappedY);
         if (isSubheading) {
-          ctx.lineWidth = 22;
-          ctx.lineJoin = "round";
-          ctx.stroke(path);
+          ctx.fillText(ch, sx + 0.45, snappedY);
         }
-        ctx.restore();
       }
       x += adv + extraGap;
     }
   }
 
   /**
-   * Paint a single block's canvas at full devicePixelRatio sharpness.
+   * Paint a single paragraph block onto its dedicated crisp <canvas>.
    */
-  function paintBlockCanvas(canvas, layout, block, dict, options) {
-    const dpr = Math.min(window.devicePixelRatio || 1, 3);
-    const width = options.width;
+  function paintBlockCanvas(canvas, layout, block, fontInfo, options) {
+    const dpr = window.devicePixelRatio || 1;
+    const width = Math.floor(options.width);
     const lineHeightPx = Math.round(layout.effectiveSize * options.lineHeight);
     const padTop = 2;
     const padBottom = 4;
@@ -270,8 +292,8 @@ CANVAS_TYPESETTER
 
     canvas.style.width = `${width}px`;
     canvas.style.height = `${totalHeight}px`;
-    canvas.width = Math.ceil(width * dpr);
-    canvas.height = Math.ceil(totalHeight * dpr);
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(totalHeight * dpr);
 
     const ctx = canvas.getContext("2d");
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -279,12 +301,12 @@ CANVAS_TYPESETTER
 
     if (layout.isDivider) {
       ctx.fillStyle = options.inkColor;
-      ctx.globalAlpha = 0.4;
+      ctx.globalAlpha = 0.35;
       const cy = totalHeight / 2;
       const cx = width / 2;
-      [-24, 0, 24].forEach((dx) => {
+      [-22, 0, 22].forEach((dx) => {
         ctx.beginPath();
-        ctx.arc(cx + dx, cy, 1.8, 0, Math.PI * 2);
+        ctx.arc(cx + dx, cy, 1.6, 0, Math.PI * 2);
         ctx.fill();
       });
       ctx.globalAlpha = 1;
@@ -301,11 +323,13 @@ CANVAS_TYPESETTER
       );
     }
 
-    ctx.fillStyle = options.inkColor;
-    ctx.strokeStyle = options.inkColor;
-    const ascentPx = (dict.ascender / dict.unitsPerEm) * layout.effectiveSize;
-    const leadingTop = (lineHeightPx - layout.effectiveSize) / 2;
     const isSubheading = block.blockType === BLOCK_SUBHEADING;
+    ctx.fillStyle = options.inkColor;
+    ctx.textBaseline = "alphabetic";
+    ctx.font = `${isSubheading ? "600 " : ""}${layout.effectiveSize}px "${fontInfo.familyName}"`;
+
+    const ascentPx = (fontInfo.ascender / fontInfo.unitsPerEm) * layout.effectiveSize;
+    const leadingTop = (lineHeightPx - layout.effectiveSize) / 2;
 
     for (let i = 0; i < layout.lines.length; i++) {
       const baselineY = padTop + i * lineHeightPx + leadingTop + ascentPx;
@@ -313,19 +337,19 @@ CANVAS_TYPESETTER
         ctx,
         layout.lines[i],
         baselineY,
-        dict,
+        fontInfo,
         layout.scale,
         width,
+        dpr,
         isSubheading
       );
     }
   }
 
   /**
-   * Render all chapter blocks into the stage element using IntersectionObserver
-   * so only near-viewport canvases allocate GPU memory and paint.
+   * Render all blocks of a chapter into stageEl using lazy IntersectionObserver.
    */
-  function renderChapterToStage(stageEl, blocks, dict, options) {
+  function renderChapterToStage(stageEl, blocks, fontInfo, options) {
     if (stageEl._observer) {
       stageEl._observer.disconnect();
       stageEl._observer = null;
@@ -343,12 +367,12 @@ CANVAS_TYPESETTER
           const job = pendingJobs.get(entry.target);
           if (job && !job.painted) {
             job.painted = true;
-            paintBlockCanvas(job.canvas, job.layout, job.block, dict, options);
+            paintBlockCanvas(job.canvas, job.layout, job.block, fontInfo, options);
             observer.unobserve(entry.target);
           }
         }
       },
-      { rootMargin: "700px 0px" }
+      { rootMargin: "800px 0px" }
     );
 
     const typeClassMap = {
@@ -362,7 +386,7 @@ CANVAS_TYPESETTER
       const block = blocks[i];
       const layout = layoutBlockLines(
         block,
-        dict,
+        fontInfo,
         options.width,
         options.fontSize
       );
@@ -373,18 +397,18 @@ CANVAS_TYPESETTER
 
       const wrapper = document.createElement("div");
       wrapper.className = `canvas-block ${typeClassMap[block.blockType] || "canvas-block--p"}`;
+      wrapper.dataset.blockIndex = String(i);
       wrapper.style.minHeight = `${estHeight}px`;
 
       const canvas = document.createElement("canvas");
       canvas.setAttribute("aria-hidden", "true");
-      canvas.style.width = `${options.width}px`;
+      canvas.style.width = `${Math.floor(options.width)}px`;
       canvas.style.height = `${estHeight}px`;
       wrapper.appendChild(canvas);
       fragment.appendChild(wrapper);
 
-      // Paint first 12 blocks synchronously so initial viewport is instantaneous
-      if (i < 12) {
-        paintBlockCanvas(canvas, layout, block, dict, options);
+      if (i < 16) {
+        paintBlockCanvas(canvas, layout, block, fontInfo, options);
       } else {
         pendingJobs.set(wrapper, { canvas, layout, block, painted: false });
         observer.observe(wrapper);

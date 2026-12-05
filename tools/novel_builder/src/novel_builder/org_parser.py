@@ -2,17 +2,21 @@
 ======================================================================
 ORG_PARSER
 
-1. Parse private Org-mode novel manuscripts into structured Volume,
-   Chapter, and Block records while stripping Org internal markers
-   (TODO keywords, comment lines, :noexport: sections).
+1. Parse Org-mode and plain-text novel manuscripts into structured
+   Group, Chapter, Subheading, and Block records with configurable
+   chapter heading depth (supporting level-1/2/3 outlines, 4-act plays,
+   and single-piece essays).
 2. Calling chain:
-   parse_org_volume()
+   parse_manuscript()
      -> _parse_heading_line()
      -> _strip_org_todo_keywords()
-     -> _flush_paragraph_buffer()
      -> _classify_body_line()
-3. Initial creation (2026-12-04) tailored for paomian.org / paomian2.org
-   and general Org-mode fiction manuscripts.
+     -> _flush_paragraph_buffer()
+3. Modification history:
+   - 2026-12-04 v1: Initial parser for paomian.org / paomian2.org.
+   - 2026-12-04 v2: Generalized chapter_level (1/2/3), act/group
+     outlines (zhuogui.org), .txt manuscripts (薯神), single-chapter
+     essays (mongkok_store.org), and nested subheading block anchors.
 
     Author: Zi Liang <zi1415926.liang@connect.polyu.hk>
     Copyright © 2026, Zi Liang, all rights reserved.
@@ -32,7 +36,7 @@ BLOCK_SUBHEADING = 1
 BLOCK_LIST_ITEM = 2
 BLOCK_DIVIDER = 4
 
-# REVIEW KEYPOINT: Org TODO states automatically stripped from chapter/volume titles
+# REVIEW KEYPOINT: Org TODO states automatically stripped from chapter/section titles
 ORG_TODO_KEYWORDS = frozenset({
     "TODO",
     "DONE",
@@ -62,12 +66,21 @@ class Block:
 
 
 @dataclass(slots=True)
-class Chapter:
-    """Single chapter belonging to a volume."""
+class SubheadingRef:
+    """Anchor metadata for an in-chapter subheading shown in the sidebar outline."""
 
     title: str
-    volume_title: str
+    block_index: int
+
+
+@dataclass(slots=True)
+class Chapter:
+    """Single chapter with optional parent group title and nested subheadings."""
+
+    title: str
+    group_title: str
     blocks: list[Block] = field(default_factory=list)
+    subheadings: list[SubheadingRef] = field(default_factory=list)
 
     @property
     def char_count(self) -> int:
@@ -76,10 +89,9 @@ class Chapter:
 
 
 @dataclass(slots=True)
-class Volume:
-    """Single Org file parsed as a volume containing one or more chapters."""
+class ParsedManuscript:
+    """Parsed manuscript containing ordered chapters ready for compilation."""
 
-    title: str
     source_name: str
     chapters: list[Chapter] = field(default_factory=list)
 
@@ -111,31 +123,11 @@ def _parse_heading_line(line: str) -> tuple[int, str, set[str]] | None:
     return level, clean_title, tags
 
 
-def _flush_paragraph_buffer(
-    buffer: list[str],
-    chapter: Chapter | None,
-) -> None:
-    """Emit accumulated non-empty prose lines as individual paragraph blocks."""
-    if not buffer or chapter is None:
-        buffer.clear()
-        return
-    for line in buffer:
-        chapter.blocks.append(Block(BLOCK_PARAGRAPH, line))
-    buffer.clear()
-
-
-def _normalize_inline_text(text: str) -> str:
-    """Lightly normalize raw text without altering literary wording."""
-    # Convert accidental tabs to spaces while preserving author text verbatim.
-    return text.replace("\t", "  ").strip()
-
-
 def _classify_body_line(raw_line: str) -> Block | None:
-    """Classify a single non-heading, non-empty line into a Block."""
-    stripped = _normalize_inline_text(raw_line)
+    """Classify a single non-heading, non-empty line into a renderable Block."""
+    stripped = raw_line.replace("\t", "  ").strip()
     if not stripped:
         return None
-    # Skip Org metadata keywords (#+title:, #+OPTIONS:, etc.) and # comments
     if stripped.startswith("#+") or stripped.startswith("# ") or stripped == "#":
         return None
     if _DIVIDER_RE.match(stripped):
@@ -145,34 +137,57 @@ def _classify_body_line(raw_line: str) -> Block | None:
     return Block(BLOCK_PARAGRAPH, stripped)
 
 
-def _extract_org_title(lines: list[str], fallback: str) -> str:
-    """Read #+title: metadata from the top of an Org file as fallback title."""
-    for line in lines[:30]:
-        if line.lower().startswith("#+title:"):
-            val = line.split(":", 1)[1].strip()
-            if val:
-                return val
-    return fallback
+def _flush_paragraph_buffer(
+    buffer: list[str],
+    chapter: Chapter | None,
+) -> None:
+    """Emit accumulated prose lines as individual paragraph blocks."""
+    if not buffer or chapter is None:
+        buffer.clear()
+        return
+    for line in buffer:
+        chapter.blocks.append(Block(BLOCK_PARAGRAPH, line))
+    buffer.clear()
 
 
-def parse_org_volume(path: Path) -> Volume:
-    """Parse an Org-mode manuscript into a Volume with Chapter and Block items.
+def _has_any_heading(lines: list[str]) -> bool:
+    """Check whether a manuscript contains any Org-style asterisk headings."""
+    return any(_HEADING_RE.match(line) for line in lines)
 
-    Heading mapping:
-      *   -> Volume title (level 1)
-      **  -> Chapter boundary (level 2)
-      *** -> Subheading rendered inside the current chapter (level >= 3)
 
-    Any heading carrying the :noexport: tag (and its subtree) is skipped.
+def parse_manuscript(
+    path: Path,
+    chapter_level: int = 2,
+    fallback_chapter_title: str = "正文",
+) -> ParsedManuscript:
+    """Parse an Org-mode or plain-text manuscript into ordered Chapters.
+
+    Heading rules for a given `chapter_level`:
+      - level < chapter_level : Section/Act group heading. If it directly
+        contains body paragraphs without child chapters (e.g., `* 附录` in
+        `zhuogui.org`), it automatically becomes its own chapter.
+      - level == chapter_level : Chapter boundary.
+      - level > chapter_level  : Subheading inside the current chapter,
+        recorded as a clickable anchor in the sidebar outline.
+      - Manuscripts with zero headings (e.g., `mongkok_store.org`) become
+        a single chapter titled `fallback_chapter_title`.
     """
     raw_lines = path.read_text(encoding="utf-8").splitlines()
-    fallback_title = _extract_org_title(raw_lines, path.stem)
+    has_headings = _has_any_heading(raw_lines)
 
-    volume_title = fallback_title
     chapters: list[Chapter] = []
+    current_group = ""
     current_chapter: Chapter | None = None
+    pending_group_heading: str | None = None
     skip_until_level: int | None = None
     paragraph_buf: list[str] = []
+
+    if not has_headings:
+        current_chapter = Chapter(
+            title=fallback_chapter_title,
+            group_title="",
+        )
+        chapters.append(current_chapter)
 
     for line in raw_lines:
         heading = _parse_heading_line(line)
@@ -180,7 +195,6 @@ def parse_org_volume(path: Path) -> Volume:
             level, clean_title, tags = heading
             _flush_paragraph_buffer(paragraph_buf, current_chapter)
 
-            # Respect Org :noexport: subtrees for future private notes
             if skip_until_level is not None and level <= skip_until_level:
                 skip_until_level = None
             if "noexport" in tags:
@@ -189,24 +203,31 @@ def parse_org_volume(path: Path) -> Volume:
             if skip_until_level is not None:
                 continue
 
-            if level == 1:
-                volume_title = clean_title or volume_title
-            elif level == 2:
+            if level < chapter_level:
+                current_group = clean_title
+                pending_group_heading = clean_title
+                current_chapter = None
+            elif level == chapter_level:
+                pending_group_heading = None
                 current_chapter = Chapter(
                     title=clean_title or "无题",
-                    volume_title=volume_title,
+                    group_title=current_group,
                 )
                 chapters.append(current_chapter)
             else:
                 if current_chapter is None:
-                    current_chapter = Chapter(
-                        title=volume_title,
-                        volume_title=volume_title,
-                    )
+                    title = pending_group_heading or fallback_chapter_title
+                    current_chapter = Chapter(title=title, group_title="")
                     chapters.append(current_chapter)
-                current_chapter.blocks.append(
-                    Block(BLOCK_SUBHEADING, clean_title)
+                    pending_group_heading = None
+                sub_title = clean_title or "小节"
+                current_chapter.subheadings.append(
+                    SubheadingRef(
+                        title=sub_title,
+                        block_index=len(current_chapter.blocks),
+                    )
                 )
+                current_chapter.blocks.append(Block(BLOCK_SUBHEADING, sub_title))
             continue
 
         if skip_until_level is not None:
@@ -217,25 +238,27 @@ def parse_org_volume(path: Path) -> Volume:
             _flush_paragraph_buffer(paragraph_buf, current_chapter)
             continue
 
-        if current_chapter is None:
+        # Ignore plain title/author header lines that appear before the first heading
+        if has_headings and current_chapter is None and pending_group_heading is None:
+            continue
+
+        # Promote a group heading with direct body prose (e.g., `* 附录`) to a chapter
+        if current_chapter is None and pending_group_heading is not None:
             current_chapter = Chapter(
-                title=volume_title,
-                volume_title=volume_title,
+                title=pending_group_heading,
+                group_title="",
             )
             chapters.append(current_chapter)
+            pending_group_heading = None
 
         if block.block_type == BLOCK_PARAGRAPH:
             paragraph_buf.append(block.text)
         else:
             _flush_paragraph_buffer(paragraph_buf, current_chapter)
-            current_chapter.blocks.append(block)
+            if current_chapter is not None:
+                current_chapter.blocks.append(block)
 
     _flush_paragraph_buffer(paragraph_buf, current_chapter)
 
-    # Filter out completely empty chapters (if any)
     non_empty = [ch for ch in chapters if ch.blocks]
-    return Volume(
-        title=volume_title,
-        source_name=path.name,
-        chapters=non_empty,
-    )
+    return ParsedManuscript(source_name=path.name, chapters=non_empty)

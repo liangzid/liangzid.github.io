@@ -2,19 +2,21 @@
 ======================================================================
 BINARY_PACKER
 
-1. Serialize GlyphTable and Chapter structures into compact, gzip-
-   compressed, XOR-stream-masked binary bundles (NVGD / NVGC) with zero
-   plaintext leakage.
+1. Serialize ObfuscatedFontBundle (NVGF) and Chapter blocks (NVGC)
+   into XOR-stream-masked binary bundles with zero plaintext leakage.
 2. Calling chain:
-   pack_glyph_dictionary()
-     -> _serialize_glyph_payload()
-     -> _wrap_masked_envelope()
+   pack_obfuscated_font()
+     -> _serialize_font_payload()
+     -> _wrap_masked_envelope(compress=False)
        -> _apply_xorshift32_mask()
    pack_chapter_blocks()
      -> _serialize_chapter_payload()
-     -> _wrap_masked_envelope()
+     -> _wrap_masked_envelope(compress=True)
        -> _apply_xorshift32_mask()
-3. Initial creation (2026-12-04).
+3. Modification history:
+   - 2026-12-04 v1: NVGD vector path dictionary + NVGC chapter packer.
+   - 2026-12-04 v2: Switched to NVGF (uncompressed masked WOFF2 + glyph
+     metrics) for instant browser decoding and razor-sharp hinted text.
 
     Author: Zi Liang <zi1415926.liang@connect.polyu.hk>
     Copyright © 2026, Zi Liang, all rights reserved.
@@ -28,14 +30,17 @@ import gzip
 import secrets
 import struct
 
-from novel_builder.glyph_extractor import GlyphTable
+from novel_builder.font_obfuscator import (
+    ObfuscatedFontBundle,
+    SPACE_GLYPH_ID,
+)
 from novel_builder.org_parser import Chapter
 
-MAGIC_GLYPH_DICT = b"NVGD"
+MAGIC_FONT_BUNDLE = b"NVGF"
 MAGIC_CHAPTER = b"NVGC"
-FORMAT_VERSION = 1
+FORMAT_VERSION = 2
 
-# Shared constant with docs/novels/vector_decoder.js
+# Shared constants with docs/novels/vector_decoder.js
 _XOR_SALT = 0xA5C391E7
 _XOR_FALLBACK_STATE = 0x6D2B79F5
 
@@ -64,56 +69,55 @@ def _apply_xorshift32_mask(data: bytes, seed: int) -> bytes:
     return bytes(out)
 
 
-def _wrap_masked_envelope(magic: bytes, raw_payload: bytes) -> bytes:
-    """Compress payload with gzip and wrap in a 12-byte masked header."""
-    # mtime=0 makes compression output clean without leaking build timestamps
-    compressed = gzip.compress(raw_payload, compresslevel=9, mtime=0)
+def _wrap_masked_envelope(
+    magic: bytes,
+    raw_payload: bytes,
+    compress: bool,
+) -> bytes:
+    """Optionally gzip payload and wrap in a 12-byte XOR-masked header."""
+    body = (
+        gzip.compress(raw_payload, compresslevel=9, mtime=0)
+        if compress
+        else raw_payload
+    )
     seed = secrets.randbits(32)
-    masked = _apply_xorshift32_mask(compressed, seed)
-    header = struct.pack("<4sII", magic, seed, len(compressed))
+    masked = _apply_xorshift32_mask(body, seed)
+    header = struct.pack("<4sII", magic, seed, len(body))
     return header + masked
 
 
-def _serialize_glyph_payload(table: GlyphTable) -> bytes:
-    """Encode GlyphTable into raw binary before gzip + XOR envelope.
+def _serialize_font_payload(bundle: ObfuscatedFontBundle) -> bytes:
+    """Encode glyph metrics + shuffled PUA WOFF2 bytes into NVGF payload.
 
     Binary layout (little-endian):
-      uint8   version (1)
+      uint8   version (2)
       uint16  units_per_em
-      uint8   quant
       int16   ascender
       int16   descender
+      uint16  space_advance
+      uint16  pua_base (0xE000)
       uint16  glyph_count
       repeat glyph_count:
         uint16 advance
         uint8  flags
-      uint32  ops_stream_len
-      bytes   ops_stream
-      uint32  coords_stream_len
-      bytes   coords_stream
+      uint32  woff2_len
+      bytes   woff2_bytes
     """
     buf = bytearray()
     buf += struct.pack(
-        "<BHBhhH",
+        "<BHhhHHH",
         FORMAT_VERSION,
-        table.units_per_em,
-        table.quant,
-        table.ascender,
-        table.descender,
-        len(table.glyphs),
+        bundle.units_per_em,
+        bundle.ascender,
+        bundle.descender,
+        bundle.space_advance,
+        bundle.pua_base,
+        len(bundle.metrics),
     )
-
-    ops_stream = bytearray()
-    coords_stream = bytearray()
-    for glyph in table.glyphs:
-        buf += struct.pack("<HB", glyph.advance, glyph.flags)
-        ops_stream += glyph.ops
-        coords_stream += glyph.coords
-
-    buf += struct.pack("<I", len(ops_stream))
-    buf += ops_stream
-    buf += struct.pack("<I", len(coords_stream))
-    buf += coords_stream
+    for metric in bundle.metrics:
+        buf += struct.pack("<HB", metric.advance, metric.flags)
+    buf += struct.pack("<I", len(bundle.woff2_bytes))
+    buf += bundle.woff2_bytes
     return bytes(buf)
 
 
@@ -124,31 +128,35 @@ def _serialize_chapter_payload(
     """Encode chapter blocks strictly as shuffled uint16 glyph IDs.
 
     REVIEW KEYPOINT:
-      No UTF-8 strings or Unicode codepoints are ever written here; only
-      indices into the randomized book-level GlyphTable are emitted.
+      Zero UTF-8 characters or Unicode codepoints appear in chapter files;
+      whitespace uses SPACE_GLYPH_ID (0xFFFF) and all visible characters use
+      randomized book-specific glyph IDs.
     """
-    space_id = char_to_id[" "]
     buf = bytearray()
     buf += struct.pack("<BI", FORMAT_VERSION, len(chapter.blocks))
 
     for block in chapter.blocks:
-        ids = [char_to_id.get(ch, space_id) for ch in block.text]
+        ids = [
+            SPACE_GLYPH_ID if ch.isspace() else char_to_id.get(ch, SPACE_GLYPH_ID)
+            for ch in block.text
+        ]
         buf += struct.pack("<BI", block.block_type, len(ids))
         if ids:
             buf += struct.pack(f"<{len(ids)}H", *ids)
     return bytes(buf)
 
 
-def pack_glyph_dictionary(table: GlyphTable) -> bytes:
-    """Pack a shuffled GlyphTable into an NVGD masked binary artifact."""
-    payload = _serialize_glyph_payload(table)
-    return _wrap_masked_envelope(MAGIC_GLYPH_DICT, payload)
+def pack_obfuscated_font(bundle: ObfuscatedFontBundle) -> bytes:
+    """Pack an ObfuscatedFontBundle into an NVGF masked binary artifact."""
+    payload = _serialize_font_payload(bundle)
+    # WOFF2 is already Brotli-compressed; skip redundant gzip for instant load
+    return _wrap_masked_envelope(MAGIC_FONT_BUNDLE, payload, compress=False)
 
 
 def pack_chapter_blocks(
     chapter: Chapter,
     char_to_id: dict[str, int],
 ) -> bytes:
-    """Pack a Chapter into an NVGC masked binary artifact."""
+    """Pack a Chapter into a gzipped + masked NVGC binary artifact."""
     payload = _serialize_chapter_payload(chapter, char_to_id)
-    return _wrap_masked_envelope(MAGIC_CHAPTER, payload)
+    return _wrap_masked_envelope(MAGIC_CHAPTER, payload, compress=True)
