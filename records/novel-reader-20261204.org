@@ -1,0 +1,26 @@
+* 2026-12-04: Protected Canvas Novel Reader (Scheme B)
+
+** 需求与决策
+- 目标：将私有仓库 `liangzid/worklog` 中的小说更新到公开博客 `liangzid.github.io`，兼顾防直接复制与 PC/移动端阅读体验。
+- GitHub Pages 核查：免费个人账号下将 `liangzid.github.io` 改为 Private 会导致 Pages 失效；保持仓库 Public + 原文留在私有 `worklog` + 公开仓库仅存放无明文矢量产物。
+- 方案定型：**方案 B（Canvas 响应式排版 + 无明文字形矢量路径渲染）**。
+  - 排除纯 CSS/JS 防复制（易破防）与静态长图（无法兼顾 PC/移动端排版）。
+  - 威胁模型边界：防划词复制、防查看 DOM/源码、防 `curl`/简单爬虫、防从公开 GitHub 仓库提取原文；不防 Analog Hole（截屏 OCR/拍照）。
+- 站点组织：按章切分加载、支持单部多卷；入口低调处理，仅放 `index.html`、`fiction.html`、`about.html`，不进顶部导航栏。
+- Org 清洗规则：自动剥离章节标题中的 Org 状态词（`DONE`/`REVIEW`/`WAITING`/`INPROGRESS` 等），保留后记与附录内容，同时支持 `:noexport:` 标签。
+
+** 已实现产物
+- 构建工具（`uv` 管理）：`tools/novel_builder/`
+  - `novels.toml`：书目与字体/扰动配置（首批收录 `paomian.org` + `paomian2.org` 为《泡面的故事》两卷，共 44 节，151,670 字）。
+  - `src/novel_builder/org_parser.py`：Org 解析器。
+  - `src/novel_builder/glyph_extractor.py`：`fontTools` 提取 Noto Serif CJK SC 矢量轮廓 + 微扰动（`±1` 量化单位）+ 避头尾标志 + CSPRNG 打乱字形 ID。
+  - `src/novel_builder/binary_packer.py`：打包为 gzip + xorshift32 掩码的 `NVGD` / `NVGC` 二进制包。
+  - `src/novel_builder/build_novels.py`：CLI 构建入口 + 构建后零明文泄露自动审计。
+- 静态阅读器：`docs/novels/`
+  - `index.html` + `shelf.js`：书阁首页（竖排封面卡片、阅读进度记忆、展开目录）。
+  - `reader.html` + `reader.js` + `vector_decoder.js` + `canvas_typesetter.js` + `novels.css`：宣纸/素白/墨夜三套主题、字号/行距/栏宽调节、避头尾与两端对齐、极浅斜向版权水印、按段 Canvas 懒渲染、下一章静默预加载、`noindex`。
+- 入口链接：已同步更新 `orgs/{index,about,fiction}.org` 与 `docs/{index,about,fiction}.html`。
+
+** 验证结果
+- 构建产物：`glyphs.bin` 722.8 KB（3,297 字形），44 节正文合计 201.2 KB（均约 4.6 KB/章），通过零明文审计。
+- 实机浏览器测试（Desktop 1280x800 + Mobile 390x844）：0 报错、排版清晰、三主题切换/目录跳转正常、`#reader-stage` DOM 文本为空、移动端零横向溢出。
