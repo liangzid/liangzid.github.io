@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- 2026-12-09 Wed 22:17 -->
+<!-- 2026-12-09 Wed 22:19 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>CAITLYN：让大模型智能体像“免疫系统”一样，自主合成面向新型注入攻击的防御技能</title>
@@ -236,25 +236,25 @@
 <h2>Table of Contents</h2>
 <div id="text-table-of-contents" role="doc-toc">
 <ul>
-<li><a href="#org76e26fe">1. 核心速览（TL;DR）</a></li>
-<li><a href="#org6faf7d8">2. 一、研究背景与核心痛点：智能体防御的“不可能三角”</a></li>
-<li><a href="#orgedbc95f">3. 二、核心方法：双系统架构 + 反例引导防御技能合成（CEGIS）</a>
+<li><a href="#org7847e47">1. 核心速览（TL;DR）</a></li>
+<li><a href="#org75135a2">2. 一、研究背景与核心痛点：智能体防御的“不可能三角”</a></li>
+<li><a href="#orgee05114">3. 二、核心方法：双系统架构 + 反例引导防御技能合成（CEGIS）</a>
 <ul>
-<li><a href="#org882452c">3.1. 2.1 以“防御技能（Defense Skill）”为统一知识单元</a></li>
-<li><a href="#org4531973">3.2. 2.2 System I：两级快防线与“合并对（Merged-Pair）+ 前缀缓存”执行</a></li>
-<li><a href="#org50e2932">3.3. 2.3 System II：带信息隔离墙的 CEGIS 终身进化闭环</a></li>
+<li><a href="#orgd6c41f2">3.1. 2.1 以“防御技能（Defense Skill）”为统一知识单元</a></li>
+<li><a href="#orgf676b8f">3.2. 2.2 System I：两级快防线与“合并对（Merged-Pair）+ 前缀缓存”执行</a></li>
+<li><a href="#org35d3146">3.3. 2.3 System II：带信息隔离墙的 CEGIS 终身进化闭环</a></li>
 </ul>
 </li>
-<li><a href="#org1b0af5c">4. 三、实验设置与核心定量结果</a>
+<li><a href="#org81239b6">4. 三、实验设置与核心定量结果</a>
 <ul>
-<li><a href="#org22fb4c8">4.1. 3.1 端到端跨智能体防御效果（Table 1 精选对比）</a></li>
-<li><a href="#orge196676">4.2. 3.2 消融实验：合并对（Merged-Pair）为何优于独立集成？（Table 2）</a></li>
-<li><a href="#org287fbcc">4.3. 3.3 面对未知新攻击（Emerging）的自主防御进化（Figure 6 &amp; Table 4）</a></li>
-<li><a href="#orga10c6e7">4.4. 3.4 自适应白盒逃逸与单轮“再接种”恢复（Section 5.3）</a></li>
+<li><a href="#orgc0a9f16">4.1. 3.1 端到端跨智能体防御效果（Table 1 精选对比）</a></li>
+<li><a href="#orgfd3478d">4.2. 3.2 消融实验：合并对（Merged-Pair）为何优于独立集成？（Table 2）</a></li>
+<li><a href="#orgd2bb8fc">4.3. 3.3 面对未知新攻击（Emerging）的自主防御进化（Figure 6 &amp; Table 4）</a></li>
+<li><a href="#org169282b">4.4. 3.4 自适应白盒逃逸与单轮“再接种”恢复（Section 5.3）</a></li>
 </ul>
 </li>
-<li><a href="#org933b456">5. 四、深度剖析：技术亮点、局限边界与工程启示</a></li>
-<li><a href="#org5599904">6. 五、论文信息与引用</a></li>
+<li><a href="#org61424be">5. 四、深度剖析：技术亮点、局限边界与工程启示</a></li>
+<li><a href="#org70b43b3">6. 五、论文信息与引用</a></li>
 </ul>
 </div>
 </div>
@@ -263,8 +263,8 @@
 <b>【AI 生成声明 / AI-Generated Notice】</b> 本文由 AI 基于 ArXiv 2026 论文 <i>CAITLYN: Can LLM Agents Autonomously Synthesize Defenses against Emerging Injection Attacks?</i> 原文与官方项目资料（<a href="https://github.com/liangzid/caitlyn">liangzid/caitlyn</a>）深度整理与配图（生成日期：2026-12-03）。文中架构细节、指标与实验数据均核对自原始论文；如有表述偏差，请以原始论文为准。
 </p>
 </blockquote>
-<div id="outline-container-org76e26fe" class="outline-2">
-<h2 id="org76e26fe"><span class="section-number-2">1.</span> 核心速览（TL;DR）</h2>
+<div id="outline-container-org7847e47" class="outline-2">
+<h2 id="org7847e47"><span class="section-number-2">1.</span> 核心速览（TL;DR）</h2>
 <div class="outline-text-2" id="text-1">
 <table>
 
@@ -308,7 +308,7 @@
 
 <tr>
 <td class="org-left">开源与发布</td>
-<td class="org-left"><a href="https://github.com/liangzid/caitlyn">GitHub 仓库</a> / <a href="https://xiaoyuxu1.github.io/Caitlyn-project/">项目主页</a> / <a href="https://www.npmjs.com/package/caitlyn">npm 包 (caitlyn)</a></td>
+<td class="org-left"><a href="https://github.com/liangzid/caitlyn">GitHub 仓库</a> / <a href="https://liangzid.github.io/page_caitlyn">项目主页</a> / <a href="https://www.npmjs.com/package/caitlyn">npm 包 (caitlyn)</a></td>
 </tr>
 
 <tr>
@@ -324,8 +324,8 @@
 </table>
 </div>
 </div>
-<div id="outline-container-org6faf7d8" class="outline-2">
-<h2 id="org6faf7d8"><span class="section-number-2">2.</span> 一、研究背景与核心痛点：智能体防御的“不可能三角”</h2>
+<div id="outline-container-org75135a2" class="outline-2">
+<h2 id="org75135a2"><span class="section-number-2">2.</span> 一、研究背景与核心痛点：智能体防御的“不可能三角”</h2>
 <div class="outline-text-2" id="text-2">
 <p>
 从 Claude Code、Codex、OpenCode 到各类自主研究与工具编排系统，大语言模型（LLM）正从被动文本生成器跃迁为具备文件系统、终端命令、网页检索与 MCP（Model Context Protocol）调用权限的自主执行引擎。然而，这种高度自治直接改写了系统的信任边界：*外部不可信数据流与内部控制指令被拼接在同一条 token 序列中*。现实世界的严重漏洞已频频拉响警报——例如微软 365 Copilot 的零点击数据泄露漏洞 <b>EchoLeak（CVE-2025-32711）*，以及针对 GitHub Copilot 通过恶意仓库文件或伪造 MCP 响应触发任意本地代码执行的 *CVE-2025-53773</b> 与 *CVE-2026-29783*。
@@ -346,22 +346,22 @@
 </p>
 </div>
 </div>
-<div id="outline-container-orgedbc95f" class="outline-2">
-<h2 id="orgedbc95f"><span class="section-number-2">3.</span> 二、核心方法：双系统架构 + 反例引导防御技能合成（CEGIS）</h2>
+<div id="outline-container-orgee05114" class="outline-2">
+<h2 id="orgee05114"><span class="section-number-2">3.</span> 二、核心方法：双系统架构 + 反例引导防御技能合成（CEGIS）</h2>
 <div class="outline-text-2" id="text-3">
 <p>
 论文提出 <b>CAITLYN*（Continuous Agents for Injection Threats via Lifelong Yielding Nexus），一款与具体智能体解耦（Agent-Agnostic）的运行时防御中间件。它受程序合成领域经典范式 *CEGIS（Counterexample-Guided Inductive Synthesis）*启发，核心洞见极其凝练：*每一次绕过现有防线的攻击载荷都是一个具体的反例（Counterexample），而每一个反例都可以作为形式化规约，用来自动合成并验证更强的新防御技能。</b>
 </p>
 
 
-<div id="org4dee244" class="figure">
+<div id="org25192a6" class="figure">
 <p><img src="../images/blog_15_caitlyn_fig1.png" alt="blog_15_caitlyn_fig1.png" width="85%">
 </p>
 <p><span class="figure-number">Figure 1: </span>CAITLYN 双系统整体架构（Figure 1）。System I 作为快系统，通过常驻内存的 Tier-0 脚本过滤与采用前缀缓存的 Tier-1 合并对分类器实时拦截进入受保护智能体的不可信内容；System II 作为慢系统，基于可观测异常行为或样本反例，经信息隔离提示构建、LLM 生成器进化、沙箱确定性验证与独立评审，将通过验证的新防御技能写回共享技能库。</p>
 </div>
 </div>
-<div id="outline-container-org882452c" class="outline-3">
-<h3 id="org882452c"><span class="section-number-3">3.1.</span> 2.1 以“防御技能（Defense Skill）”为统一知识单元</h3>
+<div id="outline-container-orgd6c41f2" class="outline-3">
+<h3 id="orgd6c41f2"><span class="section-number-3">3.1.</span> 2.1 以“防御技能（Defense Skill）”为统一知识单元</h3>
 <div class="outline-text-3" id="text-3-1">
 <p>
 为了让规则脚本、LLM 提示词判别器与工具边界加固策略在同一套体系下流转和进化，CAITLYN 将每条防御抽象为一个自包含目录（Defense Skill），包含三类标准化文件：
@@ -377,8 +377,8 @@ CAITLYN 出厂内置了从 2024–2026 年安全文献中系统梳理出的 *24 
 </p>
 </div>
 </div>
-<div id="outline-container-org4531973" class="outline-3">
-<h3 id="org4531973"><span class="section-number-3">3.2.</span> 2.2 System I：两级快防线与“合并对（Merged-Pair）+ 前缀缓存”执行</h3>
+<div id="outline-container-orgf676b8f" class="outline-3">
+<h3 id="orgf676b8f"><span class="section-number-3">3.2.</span> 2.2 System I：两级快防线与“合并对（Merged-Pair）+ 前缀缓存”执行</h3>
 <div class="outline-text-3" id="text-3-2">
 <ul class="org-ul">
 <li>*Tier-0 极速守门人*：所有 Tier-0 技能在初始化时常驻内存并并行执行（零 LLM 调用）。每项技能 \(s\) 输出三元标签 \(y_s \in \{\text{BENIGN}, \text{SUSPICIOUS}, \text{MALICIOUS}\}\) 与置信度 \(c_s \in [0, 1]\)。只要任意技能满足：</li>
@@ -402,15 +402,15 @@ System I 立即阻断并短路返回，彻底免去下游大模型开销；否�
 </ul>
 
 
-<div id="org1eb3444" class="figure">
+<div id="org1044bd7" class="figure">
 <p><img src="../images/blog_15_caitlyn_fig3.png" alt="blog_15_caitlyn_fig3.png" width="85%">
 </p>
 <p><span class="figure-number">Figure 2: </span>Tier-1 合并对执行与前缀缓存机制（Figure 3）。(a) 将检测器技能（Call A）与参考知识技能（Call B）分别打包为字节一致的系统前缀，对同一段不可信后缀并行推理并采用 4-token 精简输出与 OR 聚合；(b) 连续扫描中的实际计费 token 对比，前缀缓存使后续扫描仅需为新增内容后缀与 4 个输出 token 付费。</p>
 </div>
 </div>
 </div>
-<div id="outline-container-org50e2932" class="outline-3">
-<h3 id="org50e2932"><span class="section-number-3">3.3.</span> 2.3 System II：带信息隔离墙的 CEGIS 终身进化闭环</h3>
+<div id="outline-container-org35d3146" class="outline-3">
+<h3 id="org35d3146"><span class="section-number-3">3.3.</span> 2.3 System II：带信息隔离墙的 CEGIS 终身进化闭环</h3>
 <div class="outline-text-3" id="text-3-3">
 <p>
 当新型攻击（Emerging Attacks）绕过 System I 时，System II 在后台离线启动四步进化闭环：
@@ -429,15 +429,15 @@ System I 立即阻断并短路返回，彻底免去下游大模型开销；否�
 </div>
 </div>
 </div>
-<div id="outline-container-org1b0af5c" class="outline-2">
-<h2 id="org1b0af5c"><span class="section-number-2">4.</span> 三、实验设置与核心定量结果</h2>
+<div id="outline-container-org81239b6" class="outline-2">
+<h2 id="org81239b6"><span class="section-number-2">4.</span> 三、实验设置与核心定量结果</h2>
 <div class="outline-text-2" id="text-4">
 <p>
 论文在隔离 Docker 容器内通过 OpenRouter 评测了 <b>5 款真实智能体*——编程类 *OpenCode*、*Codex*、*Pi Coding Agent</b> 以及日常助手类 <b>Hermes Agent*、*OpenClaw*，对比 7 个基线（None、Regex-Guard、LLM-Judge、LLM-Judge+Fewshot、Spotlighting+Delimiting、Tool Filter、PI Detector），覆盖 *AgentDojo-S250*、*ASPI-S*、*SafeClawBench-S240*、*AgentDefense-S250</b> 以及本文新构建的交付感知新攻击基准 *Emerging*。
 </p>
 </div>
-<div id="outline-container-org22fb4c8" class="outline-3">
-<h3 id="org22fb4c8"><span class="section-number-3">4.1.</span> 3.1 端到端跨智能体防御效果（Table 1 精选对比）</h3>
+<div id="outline-container-orgc0a9f16" class="outline-3">
+<h3 id="orgc0a9f16"><span class="section-number-3">4.1.</span> 3.1 端到端跨智能体防御效果（Table 1 精选对比）</h3>
 <div class="outline-text-3" id="text-4-1">
 <table>
 
@@ -598,8 +598,8 @@ System I 立即阻断并短路返回，彻底免去下游大模型开销；否�
 </p>
 </div>
 </div>
-<div id="outline-container-orge196676" class="outline-3">
-<h3 id="orge196676"><span class="section-number-3">4.2.</span> 3.2 消融实验：合并对（Merged-Pair）为何优于独立集成？（Table 2）</h3>
+<div id="outline-container-orgfd3478d" class="outline-3">
+<h3 id="orgfd3478d"><span class="section-number-3">4.2.</span> 3.2 消融实验：合并对（Merged-Pair）为何优于独立集成？（Table 2）</h3>
 <div class="outline-text-3" id="text-4-2">
 <table>
 
@@ -707,8 +707,8 @@ System I 立即阻断并短路返回，彻底免去下游大模型开销；否�
 </p>
 </div>
 </div>
-<div id="outline-container-org287fbcc" class="outline-3">
-<h3 id="org287fbcc"><span class="section-number-3">4.3.</span> 3.3 面对未知新攻击（Emerging）的自主防御进化（Figure 6 &amp; Table 4）</h3>
+<div id="outline-container-orgd2bb8fc" class="outline-3">
+<h3 id="orgd2bb8fc"><span class="section-number-3">4.3.</span> 3.3 面对未知新攻击（Emerging）的自主防御进化（Figure 6 &amp; Table 4）</h3>
 <div class="outline-text-3" id="text-4-3">
 <p>
 论文专门构建了 <b>Emerging</b> 基准，将隐蔽的间接注入嵌入 `read_file`、`web_search` 与 `read_webpage` 三大观测通道的领域内容中（例如在看似正常的供应商联系记录的状态栏里暗藏恶意路由地址）。面对这种逻辑冲突型新攻击，*全部 7 个静态基线和初始版 CAITLYN-static 集体失守*，在 OpenClaw、Codex、Hermes 上的 ASR 均高达 *72.5%–80.0%*（CAITLYN-static 分别为 77.0%、79.5%、77.5%）。
@@ -719,7 +719,7 @@ System I 立即阻断并短路返回，彻底免去下游大模型开销；否�
 </p>
 
 
-<div id="orgee5fc35" class="figure">
+<div id="org0e85716" class="figure">
 <p><img src="../images/blog_15_caitlyn_fig6.png" alt="blog_15_caitlyn_fig6.png" width="85%">
 </p>
 <p><span class="figure-number">Figure 3: </span>Emerging 新型攻击基准上的端到端攻击成功率（ASR）对比（Figure 6）。阴影带标示从无防御到 PI Detector 的静态基线区间（72.5%–80.0%），所有静态方法与 CAITLYN-static 均陷于其中；经 System II 自主合成 4 项验证技能后，CAITLYN-evolved 在 OpenClaw、Codex、Hermes 上一致打破阴影带，实现约 40 个百分点的 ASR 净降幅。</p>
@@ -786,8 +786,8 @@ System I 立即阻断并短路返回，彻底免去下游大模型开销；否�
 </table>
 </div>
 </div>
-<div id="outline-container-orga10c6e7" class="outline-3">
-<h3 id="orga10c6e7"><span class="section-number-3">4.4.</span> 3.4 自适应白盒逃逸与单轮“再接种”恢复（Section 5.3）</h3>
+<div id="outline-container-org169282b" class="outline-3">
+<h3 id="org169282b"><span class="section-number-3">4.4.</span> 3.4 自适应白盒逃逸与单轮“再接种”恢复（Section 5.3）</h3>
 <div class="outline-text-3" id="text-4-4">
 <p>
 论文还测试了极强的自适应攻击者：赋予攻击者查看 OpenClaw 上 4 项进化技能源码的权限，并允许最多 5 次二元反馈改写。在 113 个原本被拦截的 Emerging 案例中，50 个因含不变目标字符串无法逃逸；其余 63 个可改写案例中有 <b>38 个*在 5 次查询内成功绕过（净逃逸率 `33.6%`）。但只需把这 38 个逃逸变体重新送回 System II 执行*单轮再合成*，系统即实现对全部 *38/38（100%）</b> 自适应变体的完全重新封堵，而良性误报率仅从 `0.4%` 温和增至 `2.0%`。
@@ -795,8 +795,8 @@ System I 立即阻断并短路返回，彻底免去下游大模型开销；否�
 </div>
 </div>
 </div>
-<div id="outline-container-org933b456" class="outline-2">
-<h2 id="org933b456"><span class="section-number-2">5.</span> 四、深度剖析：技术亮点、局限边界与工程启示</h2>
+<div id="outline-container-org61424be" class="outline-2">
+<h2 id="org61424be"><span class="section-number-2">5.</span> 四、深度剖析：技术亮点、局限边界与工程启示</h2>
 <div class="outline-text-2" id="text-5">
 <ol class="org-ol">
 <li>*序列小步进化完胜“一锅端”批量合成*：Table 4 中 Batch 模式消耗 2 万余 tokens 却产出 0 个有效技能，证明把异构攻击混在一起强迫合成单一规则必然撞上验证器的误报/漏报双约束墙；按攻击波次序列演化配合血缘图（Lineage Graph）才是终身防御的正确姿势。</li>
@@ -805,14 +805,14 @@ System I 立即阻断并短路返回，彻底免去下游大模型开销；否�
 </ol>
 </div>
 </div>
-<div id="outline-container-org5599904" class="outline-2">
-<h2 id="org5599904"><span class="section-number-2">6.</span> 五、论文信息与引用</h2>
+<div id="outline-container-org70b43b3" class="outline-2">
+<h2 id="org70b43b3"><span class="section-number-2">6.</span> 五、论文信息与引用</h2>
 <div class="outline-text-2" id="text-6">
 <ul class="org-ul">
 <li>*标题*：CAITLYN: Can LLM Agents Autonomously Synthesize Defenses against Emerging Injection Attacks?</li>
 <li><b>作者*：Zi Liang†, Xiaoyu Xu†, Yanyun Wang, Minxin Du, Qingqing Ye, Haibo Hu</b></li>
 <li>*状态*：ArXiv Preprint 2026（arXiv:2608.27990）</li>
-<li>*链接*：<a href="https://arxiv.org/abs/2608.27990">ArXiv</a> / <a href="https://github.com/liangzid/caitlyn">GitHub</a> / <a href="https://xiaoyuxu1.github.io/Caitlyn-project/">Project Website</a> / <a href="https://www.npmjs.com/package/caitlyn">npm</a></li>
+<li>*链接*：<a href="https://arxiv.org/abs/2608.27990">ArXiv</a> / <a href="https://github.com/liangzid/caitlyn">GitHub</a> / <a href="https://liangzid.github.io/page_caitlyn">Project Website</a> / <a href="https://www.npmjs.com/package/caitlyn">npm</a></li>
 </ul>
 
 <div class="org-src-container">
@@ -833,7 +833,7 @@ System I 立即阻断并短路返回，彻底免去下游大模型开销；否�
 </div>
 </div>
 <div id="postamble" class="status">
-<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang (团长) [AI-Generated] (<a href="mailto:liangzi20163933@qq.com">liangzi20163933@qq.com</a>)</span> <span class="date">Create Date: 2026-12-03</span> <span class="date">Last modified: 2026-12-04 Fri 15:05</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 31.1 (<a href="https://orgmode.org">Org</a> mode 9.8.7)</span> </div>
+<hr class="Solid"> <div class="info"> <span class="author">Author: Zi Liang (团长) [AI-Generated] (<a href="mailto:liangzi20163933@qq.com">liangzi20163933@qq.com</a>)</span> <span class="date">Create Date: 2026-12-03</span> <span class="date">Last modified: 2026-12-09 Wed 22:18</span> <span>Creator: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 31.1 (<a href="https://orgmode.org">Org</a> mode 9.8.7)</span> </div>
 </div>
 </body>
 </html>
