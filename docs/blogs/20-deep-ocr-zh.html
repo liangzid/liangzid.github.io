@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- 2026-12-04 Fri 16:57 -->
+<!-- 2026-12-09 Wed 22:17 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Deep-OCR 对抗攻击：仅凭返回字符串，如何对生成式视觉文档大模型发起纯黑盒零阶攻击？</title>
@@ -335,7 +335,7 @@
 </ol>
 
 
-<div id="org1f58fd3" class="figure">
+<div id="org0a4d01e" class="figure">
 <p><img src="../images/blog_20_deep_ocr_pdf_fig1.png" alt="blog_20_deep_ocr_pdf_fig1.png" width="90%">
 </p>
 <p><span class="figure-number">Figure 1: </span>纯黑盒字符串级零阶攻击框架总览（原文 Figure 1）：虚线左侧为攻击者，右侧为冻结的 Deep-OCR 服务端 API。跨过接口边界的唯一反馈是剥离布局坐标后的 Markdown 字符串 `result.mmd`；每轮迭代仅需 \(2q\) 次对称探测查询加 1 次评估查询，总查询开销 \((2q+1)T\) 与图像分辨率 \(d\) 无关。</p>
@@ -398,7 +398,7 @@
 <h3 id="orgad9f224"><span class="section-number-3">3.3.</span> 2.3 与图像分辨率无关的随机方向零阶梯度估计</h3>
 <div class="outline-text-3" id="text-3-3">
 
-<div id="orgd6d9aa5" class="figure">
+<div id="org9c278f3" class="figure">
 <p><img src="../images/blog_20_deep_ocr_pdf_fig2.png" alt="blog_20_deep_ocr_pdf_fig2.png" width="72%">
 </p>
 <p><span class="figure-number">Figure 2: </span>零阶梯度估计与可行域投影几何示意（原文 Figure 2）：（a）逐坐标有限差分每步消耗 \(2d\) 次查询，对全分辨率文档不可行；（b）RD-ZOO 沿 \(q\) 个高斯随机方向同时扰动全部像素，每步仅需 \(2q\) 次查询即可对齐不可见的真实梯度方向；（c）每步 Adam 更新后通过投影算子 \(\Pi\) 先截断扰动至 \(\pm\epsilon\)，再截断像素至 \([0, 1]^d\)。</p>
@@ -497,7 +497,7 @@
 </p>
 
 
-<div id="org6ff4726" class="figure">
+<div id="org0aead3a" class="figure">
 <p><img src="../images/blog_20_deep_ocr_pdf_fig4.png" alt="blog_20_deep_ocr_pdf_fig4.png" width="92%">
 </p>
 <p><span class="figure-number">Figure 3: </span>Deep-OCR 官方演示页 `show3` 上的无目标攻击定性失效案例（原文 Figure 4）：左图与中图分别为原始与对抗输入（人眼难以分辨差异），右图为 10 倍增益的 JPEG 域带符号残差（中灰为零）。对抗扰动使解码输出从 7,775 字符激增至 27,411 字符，相似度 \(\rho\) 骤降至 0.0571，并陷入标点不断增长的重复死循环，继而泄漏 `&lt;image&gt;In&lt;grounding&gt;Convert&hellip;` 提示词与畸形接地标记。</p>
