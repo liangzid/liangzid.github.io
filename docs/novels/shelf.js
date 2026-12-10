@@ -2,8 +2,8 @@
 ======================================================================
 SHELF
 
-1. Bookshelf controller for docs/novels/index.html: renders the 8-book
-   modern editorial gallery with status badges (连载中 / 完本), status
+1. Bookshelf controller for docs/novels/index.html: renders the
+   modern editorial gallery with status badges (连载中 / 残稿 / 完本), status
    filtering, reading progress bars, and Light/Dark theme toggle.
 2. Calling chain:
    initShelf()
@@ -15,6 +15,7 @@ SHELF
    - 2026-12-04 v1: Single-book vertical card shelf with Xuan paper.
    - 2026-12-04 v2: Multi-book modern gallery with status filters,
      ongoing/completed pills, progress indicators, and Light/Dark only.
+   - 2026-12-10 v3: Added incomplete manuscript status and archive filtering.
 
     Author: Zi Liang <zi1415926.liang@connect.polyu.hk>
     Copyright © 2026, Zi Liang, all rights reserved.
@@ -71,9 +72,18 @@ SHELF
     return `${chars.toLocaleString()} 字`;
   }
 
+  function statusBadgeHtml(status) {
+    if (status === "ongoing") {
+      return '<span class="status-badge status-badge--ongoing">连载中</span>';
+    }
+    if (status === "incomplete") {
+      return '<span class="status-badge status-badge--incomplete">残稿</span>';
+    }
+    return '<span class="status-badge status-badge--completed">完本</span>';
+  }
+
   function createBookCard(book) {
     const progress = loadBookProgress(book.slug);
-    const isOngoing = book.status === "ongoing";
     const readerUrl = `./reader.html?book=${encodeURIComponent(book.slug)}`;
     const startHref = progress ? readerUrl : `${readerUrl}&ch=0`;
 
@@ -95,9 +105,7 @@ SHELF
     const body = document.createElement("div");
     body.className = "book-body";
 
-    const statusBadge = isOngoing
-      ? '<span class="status-badge status-badge--ongoing">连载中</span>'
-      : '<span class="status-badge status-badge--completed">完本</span>';
+    const statusBadge = statusBadgeHtml(book.status);
 
     let progressHtml = "";
     if (progress && typeof progress.chapterIndex === "number" && book.chapters.length > 0) {
@@ -205,7 +213,8 @@ SHELF
 
       const totalChars = allBooks.reduce((sum, b) => sum + (b.totalChars || 0), 0);
       const ongoingCount = allBooks.filter((b) => b.status === "ongoing").length;
-      const doneCount = allBooks.length - ongoingCount;
+      const incompleteCount = allBooks.filter((b) => b.status === "incomplete").length;
+      const doneCount = allBooks.filter((b) => b.status === "completed").length;
 
       const summaryEl = document.getElementById("shelf-summary");
       if (summaryEl) {
@@ -213,6 +222,7 @@ SHELF
       }
       document.querySelector('[data-filter="all"]').textContent = `全部 (${allBooks.length})`;
       document.querySelector('[data-filter="ongoing"]').textContent = `连载中 (${ongoingCount})`;
+      document.querySelector('[data-filter="incomplete"]').textContent = `残稿 (${incompleteCount})`;
       document.querySelector('[data-filter="completed"]').textContent = `完本 (${doneCount})`;
 
       renderGrid();

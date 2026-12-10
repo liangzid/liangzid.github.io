@@ -24,6 +24,8 @@ READER
    - 2026-12-04 v2: Persistent desktop outline sidebar, nested
      subheading jumps, multi-book switcher, Light/Dark only, and
      NVGF PUA-font rendering.
+   - 2026-12-10 v3: Display incomplete manuscripts as 残稿 in switcher,
+     sidebar, and chapter metadata.
 
     Author: Zi Liang <zi1415926.liang@connect.polyu.hk>
     Copyright © 2026, Zi Liang, all rights reserved.
@@ -334,13 +336,28 @@ READER
     );
   }
 
+  function statusBadgeHtml(status) {
+    if (status === "ongoing") {
+      return '<span class="status-badge status-badge--ongoing">连载中</span>';
+    }
+    if (status === "incomplete") {
+      return '<span class="status-badge status-badge--incomplete">残稿</span>';
+    }
+    return '<span class="status-badge status-badge--completed">完本</span>';
+  }
+
   function populateBookSwitcher() {
     els.bookSwitcher.innerHTML = "";
     state.catalog.forEach((b) => {
       const opt = document.createElement("option");
       opt.value = b.slug;
-      opt.textContent =
-        b.status === "ongoing" ? `${b.title}（连载中）` : b.title;
+      const suffix =
+        b.status === "ongoing"
+          ? "（连载中）"
+          : b.status === "incomplete"
+            ? "（残稿）"
+            : "";
+      opt.textContent = `${b.title}${suffix}`;
       els.bookSwitcher.appendChild(opt);
     });
   }
@@ -365,10 +382,7 @@ READER
         ? `${(book.totalChars / 10000).toFixed(1)} 万字`
         : `${book.totalChars.toLocaleString()} 字`;
     els.sidebarStats.textContent = `${book.chapters.length} 节 · ${words}`;
-    els.sidebarStatus.innerHTML =
-      book.status === "ongoing"
-        ? '<span class="status-badge status-badge--ongoing">连载中</span>'
-        : '<span class="status-badge status-badge--completed">完本</span>';
+    els.sidebarStatus.innerHTML = statusBadgeHtml(book.status);
 
     const frag = document.createDocumentFragment();
     const groups = book.groups && book.groups.length > 0
@@ -485,10 +499,7 @@ READER
     els.groupLabel.textContent = ch.groupTitle || "";
     els.chapterTitle.textContent = ch.title;
 
-    const statusTag =
-      book.status === "ongoing"
-        ? '<span class="status-badge status-badge--ongoing">连载中</span>'
-        : '<span class="status-badge status-badge--completed">完本</span>';
+    const statusTag = statusBadgeHtml(book.status);
     els.chapterMeta.innerHTML =
       `${statusTag}` +
       `<span>${book.author}</span>` +

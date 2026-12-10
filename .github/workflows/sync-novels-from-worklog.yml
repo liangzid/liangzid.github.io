@@ -1,0 +1,106 @@
+# ======================================================================
+# SYNC-NOVELS-FROM-WORKLOG
+#
+# Rebuild the protected novel bundles after liangzid/worklog dispatches
+# a fiction-update event. The authoritative book catalog is
+# worklog/fiction/novels.toml; this public repository only receives the
+# plaintext-free generated assets under docs/novels/data/.
+#
+# Required secret: NOVEL_SYNC_TOKEN, a fine-grained GitHub token with
+# Contents read/write access to liangzid/worklog and
+# liangzid/liangzid.github.io.
+# ======================================================================
+
+name: Sync novels from worklog
+
+on:
+  repository_dispatch:
+    types:
+      - worklog-fiction-updated
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-worklog-novels
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require novel sync token
+        env:
+          NOVEL_SYNC_TOKEN: ${{ secrets.NOVEL_SYNC_TOKEN }}
+        run: |
+          if [ -z "$NOVEL_SYNC_TOKEN" ]; then
+            echo "::error::NOVEL_SYNC_TOKEN is not configured. Add it to this repository's Actions secrets."
+            exit 1
+          fi
+
+      - name: Checkout website
+        uses: actions/checkout@v4
+        with:
+          path: site
+
+      - name: Checkout private worklog
+        uses: actions/checkout@v4
+        with:
+          repository: liangzid/worklog
+          path: worklog
+          ref: master
+          token: ${{ secrets.NOVEL_SYNC_TOKEN }}
+
+      - name: Check whether the source revision already published
+        id: check
+        working-directory: site
+        run: |
+          source_sha=$(git -C ../worklog rev-parse HEAD)
+          existing_rev=$(python3 - <<'PY'
+          import json
+          from pathlib import Path
+          path = Path("docs/novels/data/books.json")
+          if path.exists():
+              print(json.loads(path.read_text()).get("sourceRevision", ""))
+          PY
+          )
+          needed=true
+          if [ "${{ github.event_name }}" = "repository_dispatch" ] && [ "$existing_rev" = "$source_sha" ]; then
+            needed=false
+          fi
+          echo "source_sha=$source_sha" >> "$GITHUB_OUTPUT"
+          echo "needed=$needed" >> "$GITHUB_OUTPUT"
+
+      - name: Install Noto Serif CJK
+        if: steps.check.outputs.needed == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fonts-noto-cjk
+
+      - name: Install uv
+        if: steps.check.outputs.needed == 'true'
+        uses: astral-sh/setup-uv@v5
+
+      - name: Build plaintext-free novel bundles
+        if: steps.check.outputs.needed == 'true'
+        working-directory: site/tools/novel_builder
+        run: |
+          uv run build-novels \
+            --config ../../../worklog/fiction/novels.toml \
+            --output-dir ../../docs/novels/data \
+            --source-revision "${{ steps.check.outputs.source_sha }}"
+
+      - name: Commit and push generated assets
+        if: steps.check.outputs.needed == 'true'
+        working-directory: site
+        run: |
+          git config user.name "liangzid"
+          git config user.email "2273067585@qq.com"
+          git add docs/novels/data
+          if git diff --cached --quiet; then
+            echo "No generated novel changes to publish."
+            exit 0
+          fi
+          git commit -m "Sync novels from worklog ${{ steps.check.outputs.source_sha }}"
+          git push origin HEAD:master

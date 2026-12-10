@@ -19,6 +19,8 @@ BUILD_NOVELS
    - 2026-12-04 v2: Standalone 8-book catalog with ongoing/completed
      status, act/group outline structure, subheading anchors, and
      stale output directory cleanup.
+   - 2026-12-10 v3: Added CLI output/revision overrides so CI can use
+     the private worklog catalog while writing into the public site.
 
     Author: Zi Liang <zi1415926.liang@connect.polyu.hk>
     Copyright © 2026, Zi Liang, all rights reserved.
@@ -194,7 +196,10 @@ def _clean_stale_book_dirs(output_root: Path, active_slugs: set[str]) -> None:
 
 def _parse_args() -> argparse.Namespace:
     """Parse CLI arguments for build-novels."""
-    default_cfg = Path(__file__).resolve().parents[2] / "novels.toml"
+    this_file = Path(__file__).resolve()
+    local_cfg = this_file.parents[2] / "novels.toml"
+    worklog_cfg = this_file.parents[5] / "worklog" / "fiction" / "novels.toml"
+    default_cfg = worklog_cfg if worklog_cfg.exists() else local_cfg
     parser = argparse.ArgumentParser(
         description="Build protected Canvas reader bundles from manuscripts."
     )
@@ -203,6 +208,17 @@ def _parse_args() -> argparse.Namespace:
         type=Path,
         default=default_cfg,
         help="Path to novels.toml configuration file.",
+    )
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        default=None,
+        help="Override the configured output directory.",
+    )
+    parser.add_argument(
+        "--source-revision",
+        default="",
+        help="Git revision of the manuscript checkout embedded in books.json.",
     )
     return parser.parse_args()
 
@@ -215,7 +231,10 @@ def main() -> None:
     cfg = tomllib.loads(config_path.read_text(encoding="utf-8"))
 
     build_cfg = cfg["build"]
-    output_root = (config_dir / build_cfg["output_dir"]).resolve()
+    if args.output_dir is None:
+        output_root = (config_dir / build_cfg["output_dir"]).resolve()
+    else:
+        output_root = args.output_dir.expanduser().resolve()
     output_root.mkdir(parents=True, exist_ok=True)
 
     font_path = Path(build_cfg["font_path"])
@@ -238,6 +257,7 @@ def main() -> None:
     catalog = {
         "schemaVersion": 2,
         "builtAt": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+        "sourceRevision": args.source_revision,
         "books": books_manifest,
     }
     catalog_path = output_root / "books.json"
