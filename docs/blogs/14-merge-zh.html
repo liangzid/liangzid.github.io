@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- 2026-12-10 Thu 10:14 -->
+<!-- 2026-12-10 Thu 20:31 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>MERGE：从算子近似到架构重构，让加密自回归文本生成提速 26.5 倍</title>
@@ -347,7 +347,7 @@
 </blockquote>
 
 
-<div id="org578ca55" class="figure">
+<div id="orga737f4a" class="figure">
 <p><img src="../images/blog_14_merge_pdf_fig1.png" alt="blog_14_merge_pdf_fig1.png" width="85%">
 </p>
 <p><span class="figure-number">Figure 1: </span>BERT-base（NLU）与 GPT-2 124M（NLG）在序列长度 128 下的加密推理耗时对比与算子耗时分布（AAAI'24 Figure 1）。图 (b) 显示 BERT 的耗时高度集中于 Softmax 与激活函数；而图 (c) 显示 GPT-2 的自回归生成中，EmbedTime、LinearTime、SoftmaxTime 与 GenTime 四分天下，传统 NLU 近似方案在图 (a) 中加速极其有限。</p>
@@ -387,7 +387,7 @@ MERGE 基于 PyTorch 的秘密共享 MPC 框架 CrypTen 实现，采用标准的
 </p>
 
 
-<div id="org65f26be" class="figure">
+<div id="org0e7accd" class="figure">
 <p><img src="../images/blog_14_merge_pdf_fig2.png" alt="blog_14_merge_pdf_fig2.png" width="85%">
 </p>
 <p><span class="figure-number">Figure 2: </span>MERGE 整体架构总览（AAAI'24 Figure 2）。图 (a) 展示在线两方秘密共享隐私推理流程；图 (b) 展示离线模型准备流程：在微调模型 \(M_f\) 的基础上替换为 MERGE 模块并进行两步重训练，导出面向 MPC 引擎高度友好的优化模型 \(M_m\)。</p>
@@ -403,7 +403,7 @@ MERGE 基于 PyTorch 的秘密共享 MPC 框架 CrypTen 实现，采用标准的
 </p>
 
 
-<div id="orga8b1234" class="figure">
+<div id="orgd3ced83" class="figure">
 <p><img src="../images/screenshot_20250309_221412.png" alt="screenshot_20250309_221412.png" width="85%">
 </p>
 <p><span class="figure-number">Figure 3: </span>MERGE 的生成流程与模块结构（AAAI'24 Figure 3）。相比传统自回归生成 (a)，ER (b) 将上一步 Transformer 输出隐状态直接回传作为下一步输入词嵌入，彻底跳过后续步的嵌入查表并解耦采样与前向计算；MM (c) 用常数注意力替代动态注意力，并将 Transformer 层压缩为仅含 6 个算子（3 次张量乘法）的紧凑结构。</p>
