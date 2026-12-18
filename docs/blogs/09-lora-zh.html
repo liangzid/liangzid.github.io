@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- 2026-12-10 Thu 20:31 -->
+<!-- 2026-12-18 Fri 09:41 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>LoRA 的训练期安全性：低秩适应是一把抗后门却畏投毒的“双刃剑”</title>
@@ -459,14 +459,14 @@ Theorem 3.6 证明 LoRA 拥有比全量微调更平滑的信息几何流形，�
 <h3 id="org4b7c0c4"><span class="section-number-3">5.1.</span> 4.1 双刃剑实证：无目标投毒 vs. 后门攻击（Figures 1 &amp; 2）</h3>
 <div class="outline-text-3" id="text-5-1">
 
-<div id="org23bef3e" class="figure">
+<div id="org86e72e9" class="figure">
 <p><img src="../images/blog_09_lora_fig1.png" alt="blog_09_lora_fig1.png" width="88%">
 </p>
 <p><span class="figure-number">Figure 1: </span>无目标标签翻转投毒（UPA，投毒率 5%–35%）下全量微调（红）与 LoRA（蓝）的准确率对比（ICML'25 Figure 1）：随着投毒率升高，LoRA 在 CoLA、QNLI、QQP 等任务上比全量微调退化更快、差距拉大。</p>
 </div>
 
 
-<div id="org3a8a00e" class="figure">
+<div id="org10a5199" class="figure">
 <p><img src="../images/blog_09_lora_fig2.png" alt="blog_09_lora_fig2.png" width="88%">
 </p>
 <p><span class="figure-number">Figure 2: </span>后门攻击（BPA，触发器 `[.*?]`，投毒率 0.1%–0.45%）下全量微调（红）与 LoRA（蓝）的测试准确率对比（ICML'25 Figure 2）：在保持干净测试集表现一致的前提下，LoRA 的抗后门准确率在 SST-2 与 QQP 上领先全量微调高达 30 个百分点。</p>
@@ -567,7 +567,7 @@ Theorem 3.6 证明 LoRA 拥有比全量微调更平滑的信息几何流形，�
 <h3 id="org119b1ad"><span class="section-number-3">5.3.</span> 4.3 两大可控安全旋钮：秩 \(r\) 与初始化方差 \(\sigma_a^2\)（Figures 4, 5 &amp; Table 2）</h3>
 <div class="outline-text-3" id="text-5-3">
 
-<div id="orgcefb39d" class="figure">
+<div id="org6b8fe29" class="figure">
 <p><img src="../images/blog_09_lora_fig4.png" alt="blog_09_lora_fig4.png" width="88%">
 </p>
 <p><span class="figure-number">Figure 3: </span>秩 \(r\)（从 4 到 512）对 LoRA 鲁棒性的反向权衡效应（ICML'25 Figure 4）：干净集准确率（红菱形）几乎不受秩影响；在无目标投毒（左两图，PR=0.3）下，提高秩显著增强鲁棒性（低于 \(r=16\) 时 SST-2 急剧滑坡）；而在后门攻击（右两图，PR=0.15%）下，提高秩反而大幅削弱抗后门能力。</p>
